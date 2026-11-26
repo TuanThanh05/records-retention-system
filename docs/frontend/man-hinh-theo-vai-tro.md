@@ -1,6 +1,6 @@
 # Màn hình theo vai trò
 
-Tài liệu cho bạn làm frontend: mỗi vai trò thấy màn hình nào, làm được gì, gọi API nào. Đường dẫn API đều có tiền tố `/api`. Chi tiết tham số và dữ liệu gửi lên xem `docs/openapi.json` hoặc Swagger `http://localhost:3000/api/docs`.
+Tài liệu cho bạn làm frontend: mỗi vai trò thấy màn hình nào, làm được gì, gọi API nào. Đường dẫn API đều có tiền tố `/api`. Chi tiết tham số, dữ liệu gửi lên và ví dụ trả về xem [`danh-sach-api.md`](danh-sach-api.md); cách gọi API chung xem [`huong-dan-frontend.md`](huong-dan-frontend.md).
 
 **Nguyên tắc hiện menu**: gọi `GET /api/auth/me`, lấy `permissions` (mảng `{ code, scope }`). Có mã quyền ở cột "Quyền" thì hiện màn hình đó. Một người có thể giữ nhiều vai trò; menu là hợp của các quyền. Backend luôn tự kiểm tra lại (403 nếu không có quyền, 404 nếu đối tượng ngoài phạm vi).
 

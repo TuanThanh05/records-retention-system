@@ -47,7 +47,7 @@ records-retention-system/
   .env.example         biến cho docker compose (MYSQL_ROOT_PASSWORD)
   .gitignore           dùng chung cho cả repo
   database/            records_retention.sql – nguồn chuẩn của CSDL (bảng, trigger, thủ tục, tài khoản)
-  docs/                ke-hoach.md, danh-sach-ham.md, api.http, openapi.json, frontend/ (màn hình theo vai trò)
+  docs/                ke-hoach.md, danh-sach-ham.md, api.http, openapi.json, frontend/ (hướng dẫn, màn hình theo vai trò, danh sách API)
   backend/
     src/
       config/          env.js, database.js (pool)
@@ -207,3 +207,4 @@ Những chỗ code đã khác hoặc chi tiết hơn báo cáo; nhóm sửa báo
 | 26/11/2026 | Xong ngày 9. Thực hiện hủy kiểm tra mỗi phút (hủy đúng giờ hẹn), lỗi thì nghỉ 15 phút, từ lần lỗi thứ 3 báo Quản trị hệ thống và Cán bộ lưu trữ; kiểm tra lần cuối làm trước khi đánh dấu bắt đầu hủy, hết hồ sơ đạt thì đợt về Nháp; biên bản pdfmake 0.3 (phông Roboto, chặn tải URL ngoài); hàng chờ của Giám đốc thêm đề xuất nhãn, đợt chờ cấp 2, đợt đang chờ hủy | Nhóm chốt |
 | 26/11/2026 | Xong ngày 10. Thống kê BM13; xuất danh sách hồ sơ và BM05 (XLSX exceljs, PDF pdfmake); sao lưu bằng mysqldump + tài khoản `backup_retention` chỉ đọc, mã hóa bằng `BACKUP_KEY_BASE64` riêng, script giải mã `restore-backup.js`; OpenAPI 3.1 + Swagger UI `/api/docs` (ngoài production); Dockerfile + service `api` (profile `app`) trong compose; ép `uuid` ≥ 11.1.1 (cảnh báo bảo mật của exceljs); test trọn vòng đời hồ sơ | Nhóm chốt |
 | 26/11/2026 | Chuẩn hóa thành monorepo `records-retention-system`: code backend chuyển vào `backend/`; `database/`, `docs/`, `compose.yaml` ở thư mục gốc; tạo `frontend/` cho bạn frontend; `.env` tách thành `.env` gốc (MYSQL_ROOT_PASSWORD) và `backend/.env`; compose đặt tên dự án cố định `records-retention`; thêm `docs/frontend/man-hinh-theo-vai-tro.md` | Tách rõ hai phía, dùng chung CSDL và tài liệu; bắt đầu repo mới cho sạch |
+| 26/11/2026 | Thêm `docs/frontend/huong-dan-frontend.md` (chạy backend, gọi API, quy ước, mã lỗi, tải file) và `docs/frontend/danh-sach-api.md` (99 API, ví dụ trả về lấy từ bộ test); `frontend/README.md` trỏ về hai tài liệu này | Bàn giao cho bạn frontend làm các trang |

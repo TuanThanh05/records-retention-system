@@ -8,7 +8,7 @@
 backend/     API Node.js 22 + Express 5 + MySQL (mysql2, không ORM)       → backend/README.md
 frontend/    Giao diện React (đang xây dựng)                              → frontend/README.md
 database/    records_retention.sql – nguồn chuẩn của CSDL (bảng, trigger, thủ tục, tài khoản)
-docs/        Kế hoạch, danh sách hàm, ví dụ gọi API, OpenAPI, màn hình theo vai trò
+docs/        Kế hoạch, danh sách hàm, ví dụ gọi API, OpenAPI; docs/frontend/ cho bạn frontend
 compose.yaml Chạy MySQL (và backend) bằng Docker
 ```
 
@@ -41,7 +41,9 @@ Chạy cả MySQL và backend bằng Docker (chế độ production): `docker co
 | Tài liệu | Nội dung |
 |---|---|
 | [`docs/ke-hoach.md`](docs/ke-hoach.md) | Kế hoạch, quyết định kỹ thuật, nhật ký thay đổi, **việc cần cập nhật lại trong báo cáo** |
+| [`docs/frontend/huong-dan-frontend.md`](docs/frontend/huong-dan-frontend.md) | Hướng dẫn làm frontend: chạy backend, gọi API, quyền, quy ước dữ liệu, mã lỗi, tải file |
 | [`docs/frontend/man-hinh-theo-vai-tro.md`](docs/frontend/man-hinh-theo-vai-tro.md) | Mỗi vai trò thấy màn hình nào, làm được gì, gọi API nào |
+| [`docs/frontend/danh-sach-api.md`](docs/frontend/danh-sach-api.md) | Danh sách 99 API: tham số, dữ liệu gửi lên, quyền, ví dụ trả về |
 | [`docs/openapi.json`](docs/openapi.json) | Đặc tả OpenAPI 3.1 (mở bằng Swagger Editor / Postman); sinh lại: `npm run docs:openapi` trong `backend/` |
 | [`docs/api.http`](docs/api.http) | Ví dụ gọi API (REST Client của VS Code) |
 | [`docs/danh-sach-ham.md`](docs/danh-sach-ham.md) | Danh sách hàm backend: tên, file, làm gì, người viết, ngày |
