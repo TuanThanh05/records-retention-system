@@ -1,0 +1,23 @@
+# Thư viện, bản build
+node_modules/
+dist/
+coverage/
+*.log
+
+# Cấu hình bí mật (giữ lại file mẫu)
+.env
+.env.*
+!.env.example
+
+# Backend: kho file mã hóa, bản sao lưu, dữ liệu test
+backend/storage/*
+!backend/storage/.gitkeep
+backend/storage-test/
+backend/backups/
+backend/backups-test/
+
+# Trình soạn thảo, hệ điều hành
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
