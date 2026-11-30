@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hệ thống quản lý lưu trữ và hủy dữ liệu</title>
+<style>
+:root{--bg:#f5f6f3;--card:#fff;--ink:#1d2623;--mut:#66726e;--line:#dde2dd;--pri:#1f5c54;--pri2:#e3efec;--side:#16322e;--warn:#9a5b00;--warn2:#fbefd5;--bad:#a3302a;--bad2:#f8e1df;--ok:#2d6a36;--ok2:#e1f0e3}
+@media(prefers-color-scheme:dark){:root{--bg:#121816;--card:#1a2321;--ink:#e6ece9;--mut:#96a49f;--line:#2c3834;--pri:#5fb3a6;--pri2:#223a36;--side:#0d1a18;--warn:#e3b05a;--warn2:#3a2f17;--bad:#ef8a83;--bad2:#3d1f1d;--ok:#85cf8f;--ok2:#1f3322}}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;font:15px/1.5 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--pri)}
+.app{display:grid;grid-template-columns:230px 1fr;min-height:100%}
+aside{background:var(--side);color:#dbe7e4;padding:18px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+aside h1{font-size:15px;margin:0 8px 18px;line-height:1.3;color:#fff}
+aside a{display:block;padding:9px 12px;border-radius:6px;color:#bcd0cb;text-decoration:none}
+aside a.on{background:#fff2;color:#fff}aside a:hover{background:#fff1}
+main{min-width:0}
+header{display:flex;gap:12px;align-items:center;justify-content:flex-end;padding:10px 24px;background:var(--card);border-bottom:1px solid var(--line)}
+header .who{margin-right:auto;color:var(--mut);font-size:14px}
+.bell{position:relative}.bell b{position:absolute;top:-6px;right:-6px;background:var(--bad);color:#fff;border-radius:9px;font-size:11px;padding:0 5px}
+.page{padding:24px;max-width:1150px}
+h2{margin:0 0 16px;font-size:22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:16px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-bottom:14px}
+label{display:grid;gap:3px;font-size:13px;color:var(--mut)}
+input,select,textarea{padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);min-width:0}
+input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
+.btn{padding:8px 14px;border-radius:6px;border:1px solid var(--pri);background:var(--pri);color:#fff;cursor:pointer}
+@media(prefers-color-scheme:dark){.btn{color:#0d1a18}}
+.btn.alt{background:transparent;color:var(--pri)}.btn.bad{background:var(--bad);border-color:var(--bad);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.tbl{overflow-x:auto}table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:600;white-space:nowrap}
+tr.link{cursor:pointer}tr.link:hover{background:var(--pri2)}
+.chip{display:inline-block;padding:1px 9px;border-radius:10px;font-size:12.5px;background:var(--pri2);color:var(--pri);white-space:nowrap}
+.chip.w{background:var(--warn2);color:var(--warn)}.chip.b{background:var(--bad2);color:var(--bad)}.chip.o{background:var(--ok2);color:var(--ok)}
+.kv{display:grid;grid-template-columns:200px 1fr;gap:6px 14px}.kv dt{color:var(--mut)}.kv dd{margin:0;word-break:break-word}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--pri);border-radius:8px;padding:12px 14px}
+.stat strong{display:block;font-size:26px}.stat span{color:var(--mut);font-size:13px}
+.msg{padding:9px 12px;border-radius:6px;margin-bottom:12px;background:var(--bad2);color:var(--bad)}.msg.ok{background:var(--ok2);color:var(--ok)}
+.pg{display:flex;gap:10px;align-items:center;margin-top:12px;color:var(--mut)}
+@media print{aside,header,.bar,.btn{display:none!important}.app{display:block}}
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);width:min(520px,92vw);padding:20px}
+dialog::backdrop{background:#0008}
+dialog form{display:grid;gap:12px}dialog h3{margin:0}
+.row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.login{max-width:380px;margin:9vh auto;padding:0 16px}
+.login form{display:grid;gap:12px}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.steps span{padding:3px 10px;border-radius:12px;border:1px solid var(--line);font-size:13px;color:var(--mut)}
+.steps .on{background:var(--pri);border-color:var(--pri);color:#fff}
+@media(max-width:760px){.app{grid-template-columns:1fr}aside{position:static;height:auto;display:flex;flex-wrap:wrap;gap:4px}aside h1{width:100%}.kv{grid-template-columns:1fr}.page{padding:14px}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<dialog id="dlg"></dialog>
+<script>
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let BASE = localStorage.getItem('apiBase') ?? '';
+let me = null;
+
+// ---- Nhãn tiếng Việt ----
+const REC = {IN_USE:['Đang sử dụng',''],PENDING_ARCHIVE:['Chờ duyệt lưu trữ','w'],ARCHIVED:['Lưu trữ','o'],EXPIRED:['Hết hạn','w'],PENDING_DISPOSAL:['Chờ duyệt hủy','w'],DISPOSED:['Đã hủy','b'],CANCELLED:['Đã hủy bỏ','b']};
+const BAT = {DRAFT:['Nháp',''],PENDING_LEVEL_1:['Chờ duyệt cấp 1','w'],PENDING_LEVEL_2:['Chờ duyệt cấp 2','w'],APPROVED:['Đã phê duyệt','o'],COMPLETED:['Hoàn tất','o'],CANCELLED:['Đã hủy bỏ','b']};
+const chip = (map, s) => { const [t, c] = map[s] || [s, '']; return `<span class="chip ${c}">${esc(t)}</span>`; };
+const list = x => Array.isArray(x) ? x : (x?.items || x?.data || []);
+const date = v => v ? esc(String(v).slice(0, 10).split('-').reverse().join('/')) : '—';
+const dt = v => v ? esc(new Date(v).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })) : '—';
+const can = code => !!me?.permissions?.some(p => p.code === code);
+const canAny = (...c) => c.some(can);
+
+// ---- Gọi API ----
+async function api(path, { method = 'GET', body, form, query } = {}) {
+  const url = new URL(BASE + path, location.href);
+  for (const [k, v] of Object.entries(query || {})) if (v !== '' && v != null && v !== false) url.searchParams.set(k, v);
+  const opt = { method, credentials: 'include', headers: {} };
+  if (form) opt.body = form;
+  else if (body !== undefined) { opt.body = JSON.stringify(body); opt.headers['Content-Type'] = 'application/json'; }
+  let res;
+  try { res = await fetch(url, opt); } catch { throw new Error('Không kết nối được máy chủ. Kiểm tra địa chỉ API và cấu hình CORS.'); }
+  if (res.status === 204) return null;
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    if (res.status === 401 && path !== '/api/auth/login') { me = null; render(); }
+    const e = data?.error; const det = e?.details ? ' ' + (Array.isArray(e.details) ? e.details.map(d => (d.field ? d.field + ': ' : '') + (d.message || d)).join('; ') : '') : '';
+    throw new Error((e?.message || 'Có lỗi xảy ra (' + res.status + ')') + det);
+  }
+  return data;
+}
+
+// ---- Hộp thoại ----
+function ask(title, fields, okText = 'Xác nhận') {
+  const d = $('#dlg'); d.style.width = '';
+  d.innerHTML = `<form method="dialog"><h3>${esc(title)}</h3><div class="msg" hidden></div>${fields.map(f => f.type === 'check'
+    ? `<label style="grid-auto-flow:column;justify-content:start;gap:8px"><input type="checkbox" name="${f.name}" ${f.value ? 'checked' : ''}> ${esc(f.label)}</label>`
+    : `<label>${esc(f.label)}${f.type === 'textarea' ? `<textarea name="${f.name}" rows="3">${esc(f.value ?? '')}</textarea>`
+      : f.type === 'select' ? `<select name="${f.name}">${f.options.map(o => `<option value="${esc(o[0])}">${esc(o[1])}</option>`).join('')}</select>`
+      : `<input name="${f.name}" type="${f.type || 'text'}" value="${esc(f.value ?? '')}">`}</label>`).join('')}
+    <div class="row"><button type="button" class="btn alt" value="x">Đóng</button><button class="btn" value="ok">${esc(okText)}</button></div></form>`;
+  return new Promise(res => {
+    const f = $('form', d);
+    $('[value=x]', d).onclick = () => { d.close(); res(null); };
+    f.onsubmit = async e => {
+      e.preventDefault();
+      const out = {};
+      fields.forEach(x => { const el = f.elements[x.name]; out[x.name] = x.type === 'check' ? el.checked : x.type === 'file' ? el.files[0] : el.value.trim(); });
+      d.close(); res(out);
+    };
+    d.showModal();
+  });
+}
+async function act(fn, okMsg) {
+  try { await fn(); toast(okMsg || 'Đã thực hiện.'); } catch (e) { toast(e.message, true); }
+}
+function toast(t, bad) {
+  const el = $('#flash'); if (!el) return alert(t);
+  el.className = 'msg' + (bad ? '' : ' ok'); el.textContent = t; el.hidden = false; el.scrollIntoView({ block: 'nearest' });
+}
+
+// ---- Khung giao diện ----
+const NAV = [
+  ['#/dashboard', 'Tổng quan', () => true],
+  ['#/records', 'Hồ sơ', () => can('RECORD.VIEW')],
+  ['#/alerts', 'Cảnh báo hạn', () => can('RECORD.VIEW_EXPIRY_ALERTS')],
+  ['#/approvals', 'Chờ tôi duyệt', () => canAny('RECORD.APPROVE_ARCHIVE', 'DISPOSAL.APPROVE_LEVEL_2')],
+  ['#/expired', 'Hồ sơ hết hạn', () => can('RECORD.REVIEW_EXPIRED')],
+  ['#/disposals', 'Đợt hủy', () => can('DISPOSAL.VIEW')],
+  ['#/policy', 'Chính sách và nhãn', () => canAny('CATALOG.MANAGE', 'LABEL.VIEW')],
+  ['#/extensions', 'Gia hạn', () => can('EXTENSION.VIEW')],
+  ['#/holds', 'Phong tỏa', () => can('HOLD.MANAGE')],
+  ['#/admin', 'Quản trị', () => canAny('ADMIN.USERS', 'ADMIN.DEPARTMENTS', 'ADMIN.SETTINGS')],
+  ['#/reports', 'Thống kê', () => can('REPORT.VIEW')],
+  ['#/audit', 'Nhật ký và toàn vẹn', () => canAny('AUDIT.VIEW', 'AUDIT.VERIFY')],
+];
+function shell(inner) {
+  const cur = location.hash.split('/')[1] || 'dashboard';
+  return `<div class="app"><aside><h1>Quản lý lưu trữ<br>và hủy dữ liệu</h1>${NAV.filter(n => n[2]()).map(n =>
+    `<a href="${n[0]}" class="${n[0] === '#/' + cur ? 'on' : ''}">${n[1]}</a>`).join('')}</aside>
+  <main><header><span class="who">${esc(me.fullName)} · ${esc(me.department?.name || me.department?.code || '')} · ${esc((me.roles || []).map(r => r.name || r).join(', '))}</span>
+  <button class="btn alt bell" id="bell">Thông báo</button><button class="btn alt" id="pw">Đổi mật khẩu</button><button class="btn alt" id="out">Đăng xuất</button></header>
+  <div class="page"><div id="flash" class="msg" hidden></div>${inner}</div></main></div>`;
+}
+function table(cols, rows, onRow) {
+  if (!rows.length) return '<p style="color:var(--mut)">Chưa có dữ liệu phù hợp.</p>';
+  return `<div class="tbl"><table><thead><tr>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.map((r, i) =>
+    `<tr class="${onRow ? 'link' : ''}" data-i="${i}">${cols.map(c => `<td>${c[1](r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+function kv(o, skip = []) {
+  const rows = Object.entries(o || {}).filter(([k, v]) => !skip.includes(k) && (v === null || ['string', 'number', 'boolean'].includes(typeof v) || (v && typeof v === 'object' && !Array.isArray(v))));
+  return `<dl class="kv">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v && typeof v === 'object' ? esc(v.name || v.code || JSON.stringify(v)) : /^\d{4}-\d{2}-\d{2}T/.test(v) ? dt(v) : esc(v === null ? '—' : v)}</dd>`).join('')}</dl>`;
+}
+function pager(el, d, go) {
+  const pages = Math.max(1, Math.ceil((d.total || 0) / (d.pageSize || 20)));
+  el.innerHTML = `<button class="btn alt" ${d.page <= 1 ? 'disabled' : ''} data-p="-1">Trước</button>Trang ${d.page} / ${pages} · ${d.total ?? 0} dòng<button class="btn alt" ${d.page >= pages ? 'disabled' : ''} data-p="1">Sau</button>`;
+  el.querySelectorAll('button').forEach(b => b.onclick = () => go(d.page + Number(b.dataset.p)));
+}
+function done(url) { location.hash = url; render(); }
+
+// ---- Đăng nhập ----
+function loginView(err) {
+  $('#root').innerHTML = `<div class="login card"><h2>Đăng nhập</h2>${err ? `<div class="msg">${esc(err)}</div>` : ''}
+  <form id="lf"><label>Email<input name="email" type="email" required autocomplete="username"></label>
+  <label>Mật khẩu<input name="password" type="password" required autocomplete="current-password"></label>
+  <label>Địa chỉ API (để trống nếu chạy bằng server.js)<input name="base" value="${esc(BASE)}"></label><button class="btn">Đăng nhập</button></form></div>`;
+  $('#lf').onsubmit = async e => {
+    e.preventDefault(); const f = e.target.elements;
+    BASE = f.base.value.trim().replace(/\/$/, ''); localStorage.setItem('apiBase', BASE);
+    try { await api('/api/auth/login', { method: 'POST', body: { email: f.email.value.trim(), password: f.password.value } }); await boot(); }
+    catch (x) { loginView(x.message); }
+  };
+}
+async function changePw(forced) {
+  const v = await ask('Đổi mật khẩu', [{ name: 'currentPassword', label: 'Mật khẩu hiện tại', type: 'password' }, { name: 'newPassword', label: 'Mật khẩu mới', type: 'password' }, { name: 'confirmPassword', label: 'Nhập lại mật khẩu mới', type: 'password' }], 'Đổi mật khẩu');
+  if (!v) return forced ? changePw(true) : null;
+  try { await api('/api/auth/change-password', { method: 'POST', body: v }); await boot(); }
+  catch (e) { alert(e.message); if (forced) changePw(true); }
+}
+
+// ---- Trang: Tổng quan ----
+const bars = rows => { const m = Math.max(1, ...rows.map(r => r[1])); return rows.map(([l, v]) => `<div style="display:grid;grid-template-columns:160px 1fr 36px;gap:8px;align-items:center;margin:5px 0"><span>${esc(l)}</span><div style="background:var(--pri2);border-radius:4px"><div style="width:${v / m * 100}%;height:14px;background:var(--pri);border-radius:4px"></div></div><b>${esc(v)}</b></div>`).join(''); };
+async function pDashboard(el) {
+  const [al, sm] = await Promise.all([
+    can('RECORD.VIEW_EXPIRY_ALERTS') ? api('/api/retention/alerts').catch(() => null) : null,
+    can('REPORT.VIEW') ? api('/api/reports/summary').catch(() => null) : null]);
+  const bs = sm?.byStatus || {};
+  const alerts = al ? [...(al.expired || []), ...(al.upcoming || [])] : [];
+  el.innerHTML = `<h2>Tổng quan</h2>${sm ? `<div class="stats">${[['Tổng hồ sơ', sm.total], ['Đang sử dụng', bs.IN_USE], ['Chờ duyệt lưu trữ', bs.PENDING_ARCHIVE], ['Sắp hết hạn trong 30 ngày', sm.expiringIn30Days], ['Đã hết hạn', bs.EXPIRED], ['Đang phong tỏa', sm.onHold]].map(([l, v]) => `<div class="stat"><strong>${esc(v ?? 0)}</strong><span>${l}</span></div>`).join('')}</div>
+  <div class="card"><h3 style="margin-top:0">Hồ sơ theo trạng thái</h3>${bars(Object.entries(bs).map(([k, v]) => [REC[k]?.[0] || k, v]))}</div>
+  <div class="card"><h3 style="margin-top:0">Hồ sơ theo nhóm</h3>${(sm.byGroup || []).length ? bars(sm.byGroup.map(g => [g.name, g.count])) : '<p style="color:var(--mut)">Chưa có hồ sơ.</p>'}</div>` : ''}
+  ${al ? `<div class="card"><h3 style="margin-top:0">Hồ sơ sắp hoặc đã hết hạn</h3>${table([['Mã', r => `<a href="#/records/${esc(r.code)}">${esc(r.code)}</a>`], ['Tiêu đề', r => esc(r.title)], ['Hết hạn', r => date(r.expiryDate || r.expiry?.expiryDate)]], alerts)}</div>` : ''}
+  ${!al && !sm ? '<div class="card">Chọn một mục ở menu bên trái để bắt đầu.</div>' : ''}`;
+}
+
+// ---- Trang: Hồ sơ ----
+async function pRecords(el) {
+  const q = { page: 1, sortBy: 'createdAt', sortDir: 'desc' };
+  const [gs, ts] = await Promise.all([api('/api/catalog/groups').then(list).catch(() => []), api('/api/catalog/document-types').then(list).catch(() => [])]);
+  const opt = (a, f) => a.map(x => `<option value="${esc(x.code)}">${esc(f(x))}</option>`).join('');
+  const names = ['q', 'groupCode', 'documentTypeCode', 'status', 'validity', 'onHold', 'documentDateFrom', 'documentDateTo'];
+  el.innerHTML = `<h2>Hồ sơ</h2><div class="card"><div class="bar" id="fl">
+  <label>Tìm theo mã hoặc tiêu đề<input name="q"></label>
+  <label>Nhóm<select name="groupCode"><option value="">Tất cả</option>${opt(gs, g => g.name)}</select></label>
+  <label>Loại tài liệu<select name="documentTypeCode"><option value="">Tất cả</option>${opt(ts, t => t.name)}</select></label>
+  <label>Trạng thái<select name="status"><option value="">Tất cả</option>${Object.entries(REC).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</select></label>
+  <label>Hiệu lực<select name="validity"><option value="">Tất cả</option><option value="VALID">Còn hiệu lực</option><option value="ENDED">Hết hiệu lực</option></select></label>
+  <label>Phong tỏa<select name="onHold"><option value="">Tất cả</option><option value="true">Đang phong tỏa</option><option value="false">Không</option></select></label>
+  <label>Ngày tài liệu từ<input type="date" name="documentDateFrom"></label><label>đến<input type="date" name="documentDateTo"></label>
+  <label style="grid-auto-flow:column;gap:6px;align-items:center"><input type="checkbox" name="mine"> Của tôi</label>
+  <button class="btn" id="go">Lọc</button>${can('RECORD.CREATE') ? '<button class="btn alt" id="new">Tạo hồ sơ</button>' : ''}${can('RECORD.EXPORT') ? '<button class="btn alt" id="x1">Xuất Excel</button><button class="btn alt" id="x2">Xuất PDF</button>' : ''}</div>
+  <div id="tb"></div><div class="pg" id="pg"></div></div>`;
+  const g = n => $('#fl [name=' + n + ']');
+  const read = () => { names.forEach(n => q[n] = g(n).value); q.mine = g('mine').checked || ''; };
+  const load = async () => {
+    read();
+    try {
+      const d = await api('/api/records', { query: q });
+      $('#tb').innerHTML = table([['Mã', r => esc(r.code)], ['Tiêu đề', r => esc(r.title)], ['Trạng thái', r => chip(REC, r.status) + (r.isOnHold || r.onHold ? ' <span class="chip b">Phong tỏa</span>' : '')], ['Loại', r => esc(r.documentType?.name)], ['Phòng', r => esc(r.department)], ['Hết hạn', r => date(r.expiry?.expiryDate)]], d.items, true);
+      $('#tb').querySelectorAll('tr.link').forEach(tr => tr.onclick = () => done('#/records/' + d.items[tr.dataset.i].code));
+      pager($('#pg'), d, p => { q.page = p; load(); });
+    } catch (e) { toast(e.message, true); }
+  };
+  $('#go').onclick = () => { q.page = 1; load(); };
+  const exp = fmt => { read(); const u = new URL(BASE + '/api/records/export', location.href); u.searchParams.set('format', fmt); for (const n of [...names, 'mine']) if (q[n]) u.searchParams.set(n, q[n]); window.open(u, '_blank'); };
+  if ($('#x1')) { $('#x1').onclick = () => exp('xlsx'); $('#x2').onclick = () => exp('pdf'); }
+  if ($('#new')) $('#new').onclick = async () => {
+    const v = await ask('Tạo hồ sơ', [{ name: 'title', label: 'Tiêu đề' }, { name: 'documentTypeCode', label: 'Loại tài liệu', type: 'select', options: ts.map(t => [t.code, `${t.code} - ${t.name}`]) },
+      { name: 'documentDate', label: 'Ngày tài liệu', type: 'date' }, { name: 'eventEndDate', label: 'Ngày kết thúc sự kiện (nếu có)', type: 'date' }, { name: 'description', label: 'Mô tả', type: 'textarea' }], 'Xem trước hạn lưu trữ');
+    if (!v) return;
+    for (const k of ['eventEndDate', 'description']) if (!v[k]) delete v[k];
+    const pv = await api('/api/records/expiry-preview', { query: { documentTypeCode: v.documentTypeCode, documentDate: v.documentDate, eventEndDate: v.eventEndDate } }).catch(() => null);
+    if (pv && !confirm(`Nhãn áp dụng: ${pv.label?.name || '—'}\nNgày hết hạn dự kiến: ${pv.expected?.expiryDate ? pv.expected.expiryDate.split('-').reverse().join('/') : 'chưa xác định (phụ thuộc sự kiện)'}\n\nTạo hồ sơ này?`)) return;
+    try { const r = await api('/api/records', { method: 'POST', body: v }); done('#/records/' + (r.code || r.record?.code)); } catch (e) { toast(e.message, true); }
+  };
+  load();
+}
+async function pRecord(el, code) {
+  const r = await api('/api/records/' + code);
+  const st = r.status, E = encodeURIComponent, files = r.files || [], L = r.label;
+  const ex = can('EXTENSION.VIEW') ? list(await api('/api/extensions', { query: { recordCode: code } }).catch(() => [])) : [];
+  const btn = (id, t, cls = '') => `<button class="btn ${cls}" id="${id}">${t}</button>`;
+  const info = [['Mã hồ sơ', esc(r.code)], ['Tiêu đề', esc(r.title)], ['Mô tả', esc(r.description || '—')], ['Loại tài liệu', esc(r.documentType?.name)], ['Nhóm hồ sơ', esc(r.group?.name)], ['Phòng ban', esc(r.department?.name)],
+    ['Người tạo', esc(r.createdBy?.fullName)], ['Ngày tạo', dt(r.createdAt)], ['Ngày tài liệu', date(r.documentDate)], ['Ngày kết thúc sự kiện', date(r.eventEndDate) + (r.eventNote ? ' (' + esc(r.eventNote) + ')' : '')],
+    ['Nhãn lưu trữ', L ? `${esc(L.name)} (phiên bản ${L.versionNo}) · ${L.retentionType === 'PERMANENT' ? 'vĩnh viễn' : esc(L.retentionYears) + ' năm'}` : '—'],
+    ['Ngày hết hạn', r.expiry?.expiryDate ? date(r.expiry.expiryDate) + (r.expiry.official ? '' : ' (dự kiến)') : 'Chưa xác định'],
+    ['Phong tỏa', r.isOnHold ? '<span class="chip b">Đang phong tỏa</span>' : 'Không'], ['Đủ điều kiện hủy', r.isDisposalEligible ? 'Có' : 'Không']];
+  if (r.lastRejectionReason) info.push(['Lý do từ chối gần nhất', esc(r.lastRejectionReason)]);
+  if (r.cancelReason) info.push(['Lý do hủy bỏ', esc(r.cancelReason)]);
+  const latest = f => Math.max(...f.versions.map(v => v.versionNo));
+  const edit = st === 'IN_USE' && can('RECORD.UPDATE');
+  el.innerHTML = `<p><a href="#/records">← Danh sách hồ sơ</a></p><h2>${esc(r.code)} ${chip(REC, st)}</h2>
+  <div class="card"><div class="row" style="justify-content:flex-start;margin-bottom:12px">
+  ${st === 'IN_USE' ? btn('sub', 'Gửi yêu cầu lưu trữ') + btn('ed', 'Sửa thông tin', 'alt') + btn('mk', 'Ghi nhận ngày kết thúc', 'alt') + btn('can', 'Hủy bỏ hồ sơ', 'bad') : ''}
+  ${st === 'PENDING_ARCHIVE' ? btn('wd', 'Rút yêu cầu', 'alt') + (can('RECORD.APPROVE_ARCHIVE') ? btn('ap', 'Duyệt lưu trữ') + btn('rj', 'Từ chối', 'bad') : '') : ''}
+  ${st === 'EXPIRED' && can('EXTENSION.REQUEST') ? btn('ext', 'Đề xuất gia hạn') : ''}</div>
+  ${st === 'IN_USE' && !files.length ? '<p style="color:var(--warn)">Cần tải lên ít nhất một tệp trước khi gửi yêu cầu lưu trữ.</p>' : ''}<dl class="kv">${info.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div>
+  <div class="card"><h3 style="margin-top:0">Tệp đính kèm</h3>${files.length ? table([['Tên tệp', f => esc(f.originalName)], ['Phiên bản', f => f.versions.map(v => v.contentAvailable === false ? `<span title="Nội dung đã bị hủy">v${v.versionNo} (đã hủy)</span>` : `<a href="${BASE}/api/records/${E(code)}/files/${f.id}/content?version=${v.versionNo}" target="_blank" title="Tải phiên bản ${v.versionNo}">v${v.versionNo}</a>`).join(' ')],
+    ['Kích thước', f => esc(Math.max(1, Math.round(f.versions.find(v => v.versionNo === latest(f)).sizeBytes / 1024))) + ' KB'], ['SHA-256 (bản mới nhất)', f => { const h = f.versions.find(v => v.versionNo === latest(f)).sha256; return `<code title="${esc(h)}">${esc(h.slice(0, 16))}…</code>`; }],
+    ['', f => (can('RECORD.DOWNLOAD') && f.versions.some(v => v.contentAvailable !== false) ? `<a href="${BASE}/api/records/${E(code)}/files/${f.id}/content?download=0" target="_blank">Xem</a> · <a href="${BASE}/api/records/${E(code)}/files/${f.id}/content" target="_blank">Tải xuống</a> ` : '') + (edit ? B('nv', files, f, 'Phiên bản mới') + B('rm', files, f, 'Xóa') : '')]], files) : '<p style="color:var(--mut)">Chưa có tệp nào.</p>'}
+  ${edit ? '<div class="bar"><label>Tải lên tệp mới (PDF, Word, Excel, ảnh)<input type="file" id="up"></label></div>' : ''}</div>
+  <div class="card"><h3 style="margin-top:0">Lịch sử xử lý</h3>${table([['Thời điểm', h => dt(h.at)], ['Thao tác', h => esc(h.action)], ['Người thực hiện', h => esc(h.by)], ['Kết quả', h => esc(h.result)], ['Lý do', h => esc(h.reason || '')]], r.history || [])}</div>
+  ${ex.length ? `<div class="card"><h3 style="margin-top:0">Lịch sử gia hạn</h3>${table(auto(ex), ex)}</div>` : ''}`;
+  const post = (p, body, m, go) => act(async () => { await api(`/api/records/${code}/${p}`, { method: 'POST', body }); done(go || location.hash); }, m);
+  const on = (id, fn) => $('#' + id) && ($('#' + id).onclick = fn);
+  on('sub', () => post('submit', undefined, 'Đã gửi yêu cầu lưu trữ.'));
+  on('ext', () => requestExt(code));
+  on('ed', async () => { const v = await ask('Sửa hồ sơ', [{ name: 'title', label: 'Tiêu đề', value: r.title }, { name: 'documentDate', label: 'Ngày tài liệu', type: 'date', value: String(r.documentDate || '').slice(0, 10) }, { name: 'eventEndDate', label: 'Ngày kết thúc sự kiện', type: 'date', value: String(r.eventEndDate || '').slice(0, 10) }, { name: 'description', label: 'Mô tả', type: 'textarea', value: r.description }], 'Lưu'); if (v) act(async () => { await api('/api/records/' + code, { method: 'PATCH', body: clean(v) }); done(location.hash); }, 'Đã lưu.'); });
+  on('wd', () => post('withdraw', undefined, 'Đã rút yêu cầu.'));
+  on('ap', () => post('approve', undefined, 'Đã duyệt lưu trữ.'));
+  on('rj', async () => { const v = await ask('Từ chối lưu trữ', [{ name: 'reason', label: 'Lý do (10–500 ký tự)', type: 'textarea' }]); v && post('reject', v); });
+  on('mk', async () => { const v = await ask('Ghi nhận ngày kết thúc sự kiện', [{ name: 'eventEndDate', label: 'Ngày kết thúc', type: 'date' }, { name: 'eventNote', label: 'Ghi chú' }]); if (v) { if (!v.eventNote) delete v.eventNote; post('mark-ended', v); } });
+  on('can', async () => { const v = await ask('Hủy bỏ hồ sơ', [{ name: 'reason', label: 'Lý do (10–500 ký tự)', type: 'textarea' }, { name: 'confirm', label: 'Tôi hiểu thao tác này không thể hoàn tác', type: 'check' }], 'Hủy bỏ hồ sơ'); v && post('cancel', v, 'Đã hủy bỏ hồ sơ.'); });
+  if ($('#up')) $('#up').onchange = e => act(async () => { const fd = new FormData(); fd.append('file', e.target.files[0]); await api(`/api/records/${code}/files`, { method: 'POST', form: fd }); done(location.hash); }, 'Đã tải tệp lên.');
+  bind(el, files, {
+    nv: async f => { const v = await ask('Tải phiên bản mới của ' + f.originalName, [{ name: 'file', label: 'Tệp', type: 'file' }], 'Tải lên'); if (v?.file) { const fd = new FormData(); fd.append('file', v.file); act(async () => { await api(`/api/records/${code}/files/${f.id}/versions`, { method: 'POST', form: fd }); done(location.hash); }, 'Đã tải phiên bản mới.'); } },
+    rm: f => confirm('Xóa tệp ' + f.originalName + '?') && act(async () => { await api(`/api/records/${code}/files/${f.id}/remove`, { method: 'POST', body: {} }); done(location.hash); }, 'Đã xóa tệp.') });
+}
+async function pApprovals(el) {
+  const d = await api('/api/records/approvals'), secs = [];
+  const dis = [['Mã đợt', r => esc(r.code)], ['Phòng ban', r => esc(r.department)], ['Số hồ sơ', r => esc(r.recordCount)], ['Người lập', r => esc(r.createdBy || '')]];
+  const sec = (t, rows, cols, href) => { if (!rows?.length) return ''; secs.push({ rows, href }); return `<div class="card" data-s="${secs.length - 1}"><h3 style="margin-top:0">${t} (${rows.length})</h3>${table(cols, rows, true)}</div>`; };
+  const html = sec('Yêu cầu lưu trữ chờ duyệt', d.items, [['Mã', r => esc(r.code)], ['Tiêu đề', r => esc(r.title)], ['Phòng ban', r => esc(r.department)], ['Người tạo', r => esc(r.createdBy?.fullName)], ['Chờ (ngày)', r => esc(r.waitingDays)]], r => '#/records/' + r.code)
+    + sec('Đề xuất gia hạn chờ duyệt', d.extensions, auto(d.extensions || []), () => '#/extensions')
+    + sec('Đợt hủy chờ duyệt cấp 1', d.disposals, dis, r => '#/disposals/' + r.code) + sec('Đợt hủy chờ duyệt cấp 2', d.disposalsLevel2, dis, r => '#/disposals/' + r.code)
+    + sec('Đề xuất nhãn chờ duyệt', d.labelProposals, auto(d.labelProposals || []), () => '#/policy')
+    + sec('Đợt hủy đã duyệt, sắp thực hiện', d.disposalsScheduled, [...dis.slice(0, 3), ['Còn lại', r => esc(Math.floor(r.minutesLeft / 60)) + ' giờ ' + esc(r.minutesLeft % 60) + ' phút']], r => '#/disposals/' + r.code);
+  el.innerHTML = `<h2>Chờ tôi xử lý</h2>${html || '<div class="card">Hiện không có việc nào cần bạn xử lý.</div>'}`;
+  el.querySelectorAll('.card[data-s]').forEach(c => c.querySelectorAll('tr.link').forEach(tr => tr.onclick = () => { const s = secs[c.dataset.s]; done(s.href(s.rows[tr.dataset.i])); }));
+}
+
+// ---- Trang: Hồ sơ hết hạn ----
+let EXQ = {};
+async function pExpired(el) {
+  const d = await api('/api/retention/expired', { query: EXQ }), rows = d.items || [];
+  const xv = n => esc(EXQ[n] || '');
+  el.innerHTML = `<h2>Hồ sơ hết hạn</h2><div class="card"><div class="bar" id="xq"><label>Phòng ban<input name="departmentCode" size="8" value="${xv('departmentCode')}"></label><label>Nhóm<input name="groupCode" size="10" value="${xv('groupCode')}"></label><label>Nhãn<input name="labelCode" size="8" value="${xv('labelCode')}"></label><label>Hết hạn từ<input type="date" name="expiryDateFrom" value="${xv('expiryDateFrom')}"></label><label>đến<input type="date" name="expiryDateTo" value="${xv('expiryDateTo')}"></label><label style="grid-auto-flow:column;gap:6px;align-items:center"><input type="checkbox" name="eligibleOnly" ${EXQ.eligibleOnly ? 'checked' : ''}> Chỉ hồ sơ đủ điều kiện hủy</label><button class="btn alt" id="xf">Lọc</button></div></div>
+  <div class="card"><div class="bar"><button class="btn" id="yes">Đánh dấu đủ điều kiện hủy</button><button class="btn alt" id="no">Bỏ dấu</button><button class="btn alt" id="mk">Lập đợt hủy từ hồ sơ đã chọn</button></div>
+  ${table([['', r => r.canMark ? `<input type="checkbox" data-i="${rows.indexOf(r)}" aria-label="Chọn ${esc(r.code)}">` : ''], ['Mã', r => `<a href="#/records/${esc(r.code)}">${esc(r.code)}</a>`], ['Tiêu đề', r => esc(r.title)], ['Phòng', r => esc(r.department)], ['Hết hạn', r => date(r.expiryDate)], ['Quá hạn (ngày)', r => esc(r.overdueDays)],
+    ['Tình trạng', r => [r.isDisposalEligible ? '<span class="chip o">Đủ điều kiện hủy</span>' : '', r.isOnHold ? '<span class="chip b">Phong tỏa</span>' : '', r.pendingExtension ? '<span class="chip w">Chờ gia hạn</span>' : '', r.inBatch ? '<span class="chip">Trong đợt hủy</span>' : ''].join(' ')]], rows)}</div>`;
+  const sel = () => [...el.querySelectorAll('input[data-i]:checked')].map(c => rows[c.dataset.i]);
+  const send = eligible => { const recordCodes = sel().map(r => r.code); if (!recordCodes.length) return toast('Chọn ít nhất 1 hồ sơ.', true);
+    act(async () => { await api('/api/retention/eligibility', { method: 'POST', body: { recordCodes, eligible } }); render(); }, 'Đã cập nhật.'); };
+  $('#yes').onclick = () => send(true); $('#no').onclick = () => send(false);
+  $('#xf').onclick = () => { const g = n => $('#xq [name=' + n + ']'); EXQ = clean({ departmentCode: g('departmentCode').value.toUpperCase(), groupCode: g('groupCode').value.toUpperCase(), labelCode: g('labelCode').value.toUpperCase(), expiryDateFrom: g('expiryDateFrom').value, expiryDateTo: g('expiryDateTo').value, eligibleOnly: g('eligibleOnly').checked ? 'true' : '' }); render(); };
+  $('#mk').onclick = async () => { const s = sel(); if (!s.length) return toast('Chọn ít nhất 1 hồ sơ.', true);
+    const v = await ask('Lập đợt hủy', [{ name: 'departmentCode', label: 'Mã phòng ban', value: s[0].department }, { name: 'reason', label: 'Lý do đề xuất hủy (10–1000 ký tự)', type: 'textarea' }, { name: 'recordCodes', label: 'Hồ sơ trong đợt', type: 'textarea', value: s.map(r => r.code).join(', ') }], 'Lập đợt');
+    if (v) act(async () => { const r = await api('/api/disposals', { method: 'POST', body: { ...v, recordCodes: codes(v.recordCodes) } }); done('#/disposals/' + r.code); }, 'Đã lập đợt hủy.'); };
+}
+
+// ---- Trang: Đợt hủy ----
+async function pDisposals(el) {
+  el.innerHTML = `<h2>Đợt hủy</h2><div class="card"><div class="bar"><label>Trạng thái<select id="st"><option value="">Tất cả</option>${Object.entries(BAT).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</select></label><button class="btn" id="go">Lọc</button><button class="btn alt" id="new">Lập đợt hủy</button></div><div id="tb"></div></div>`;
+  const load = async () => { try { const d = await api('/api/disposals', { query: { status: $('#st').value } });
+    $('#tb').innerHTML = table([['Mã đợt', r => esc(r.code)], ['Phòng ban', r => esc(r.department)], ['Trạng thái', r => chip(BAT, r.status)], ['Số hồ sơ', r => esc(r.recordCount)], ['Ngày lập', r => dt(r.createdAt)]], d.items, true);
+    $('#tb').querySelectorAll('tr.link').forEach(tr => tr.onclick = () => done('#/disposals/' + d.items[tr.dataset.i].code)); } catch (e) { toast(e.message, true); } };
+  $('#go').onclick = load;
+  $('#new').onclick = async () => { const v = await ask('Lập đợt hủy', [{ name: 'departmentCode', label: 'Mã phòng ban' }, { name: 'reason', label: 'Lý do đề xuất hủy (10–1000 ký tự)', type: 'textarea' }, { name: 'recordCodes', label: 'Mã hồ sơ, cách nhau bằng dấu phẩy', type: 'textarea' }], 'Lập đợt');
+    if (!v) return; v.recordCodes = v.recordCodes.split(/[\s,;]+/).filter(Boolean);
+    try { const r = await api('/api/disposals', { method: 'POST', body: v }); done('#/disposals/' + r.code); } catch (e) { toast(e.message, true); } };
+  load();
+}
+async function pBatch(el, code) {
+  const b = await api('/api/disposals/' + code), st = b.status, recs = b.records || [];
+  const steps = ['DRAFT', 'PENDING_LEVEL_1', 'PENDING_LEVEL_2', 'APPROVED', 'COMPLETED'];
+  const btn = (id, t, cls = '') => `<button class="btn ${cls}" id="${id}">${t}</button>`;
+  const lv = l => l ? `${esc(l.approver)} · ${dt(l.approvedAt)}${l.comment ? ' · ' + esc(l.comment) : ''}` : '—';
+  const left = b.scheduledAt && st === 'APPROVED' ? Math.max(0, Math.round((new Date(b.scheduledAt) - Date.now()) / 36e5)) : null;
+  const info = [['Phòng ban', esc(b.departmentName || b.department)], ['Lý do đề xuất', esc(b.reason)], ['Người lập', esc(b.createdBy)], ['Ngày lập', dt(b.createdAt)], ['Gửi phê duyệt', dt(b.submittedAt)], ['Duyệt cấp 1', lv(b.level1)], ['Duyệt cấp 2', lv(b.level2)],
+    ['Dự kiến thực hiện hủy', b.scheduledAt ? dt(b.scheduledAt) + (left != null ? ` (còn khoảng ${left} giờ, Giám đốc có thể thu hồi)` : '') : '—'], ['Hoàn tất', dt(b.completedAt)]];
+  if (b.lastReturnReason) info.push(['Lý do bị trả lại', esc(b.lastReturnReason)]);
+  if (b.cancelReason) info.push(['Lý do hủy bỏ đợt', esc(b.cancelReason)]);
+  el.innerHTML = `<p><a href="#/disposals">← Danh sách đợt hủy</a></p><h2>${esc(b.code)} ${chip(BAT, st)}</h2>
+  <div class="steps">${steps.map(s => `<span class="${s === st ? 'on' : ''}">${BAT[s][0]}</span>`).join('')}</div>
+  <div class="card"><div class="row" style="justify-content:flex-start;margin-bottom:12px">
+  ${st === 'DRAFT' ? btn('sub', 'Gửi phê duyệt') + btn('ed', 'Sửa đợt', 'alt') + btn('cx', 'Hủy bỏ đợt', 'bad') : ''}
+  ${st === 'PENDING_LEVEL_1' ? btn('a1', 'Đồng ý (cấp 1)') + btn('r1', 'Trả lại', 'bad') : ''}
+  ${st === 'PENDING_LEVEL_2' ? btn('a2', 'Phê duyệt (cấp 2)') + btn('r2', 'Trả lại', 'bad') : ''}
+  ${st === 'APPROVED' ? btn('rv', 'Thu hồi quyết định', 'bad') : ''}
+  ${st === 'COMPLETED' ? `<a class="btn" href="${BASE}/api/disposals/${encodeURIComponent(code)}/certificate" target="_blank" style="text-decoration:none">Tải biên bản hủy (PDF)</a>` : ''}
+  ${can('DISPOSAL.EXPORT') ? ['xlsx', 'pdf'].map(f => `<a class="btn alt" href="${BASE}/api/disposals/${encodeURIComponent(code)}/export?format=${f}" target="_blank" style="text-decoration:none">Xuất ${f === 'pdf' ? 'PDF' : 'Excel'}</a>`).join('') : ''}</div>
+  <dl class="kv">${info.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div>
+  <div class="card"><h3 style="margin-top:0">Hồ sơ trong đợt (${recs.length})</h3>${table([['Mã', r => `<a href="#/records/${esc(r.code)}">${esc(r.code)}</a>`], ['Tiêu đề', r => esc(r.title)], ['Hết hạn', r => date(r.expiryDate)], ['Trạng thái hồ sơ', r => chip(REC, r.recordStatus)], ['Trong đợt', r => r.itemStatus === 'INCLUDED' ? (r.exclusionRequested ? '<span class="chip w">Đề nghị loại</span>' : 'Có') : esc(r.itemStatus)], ['Lý do', r => esc(r.reason || r.lastError || '')],
+    ['', r => st === 'PENDING_LEVEL_1' && r.itemStatus === 'INCLUDED' ? (r.exclusionRequested ? B('un', recs, r, 'Bỏ loại') : B('ex', recs, r, 'Loại khỏi đợt')) : '']], recs)}</div>
+  <div class="card"><h3 style="margin-top:0">Lịch sử xử lý</h3>${table([['Thời điểm', h => dt(h.at)], ['Thao tác', h => esc(h.action)], ['Người thực hiện', h => esc(h.by)], ['Kết quả', h => esc(h.result)]], b.history || [])}</div>`;
+  const post = (p, body, m) => act(async () => { await api(`/api/disposals/${code}/${p}`, { method: 'POST', body }); done(location.hash); }, m);
+  const on = (id, fn) => $('#' + id) && ($('#' + id).onclick = fn);
+  const reason = (t, p) => async () => { const v = await ask(t, [{ name: 'reason', label: 'Lý do (10–500 ký tự)', type: 'textarea' }]); v && post(p, v); };
+  const approve = p => async () => { const v = await ask('Ý kiến (không bắt buộc)', [{ name: 'comment', label: 'Ý kiến', type: 'textarea' }], 'Đồng ý'); if (v) post(p, v.comment ? v : {}); };
+  on('sub', () => post('submit')); on('cx', reason('Hủy bỏ đợt hủy', 'cancel'));
+  on('ed', async () => { const v = await ask('Sửa đợt hủy', [{ name: 'reason', label: 'Lý do đề xuất hủy', type: 'textarea', value: b.reason }, { name: 'addRecordCodes', label: 'Thêm hồ sơ (mã, cách nhau bằng dấu phẩy)', type: 'textarea' }, { name: 'removeRecordCodes', label: 'Bỏ hồ sơ khỏi đợt (mã)', type: 'textarea' }, { name: 'removeReason', label: 'Lý do bỏ hồ sơ (nếu có bỏ)' }], 'Lưu');
+    if (!v) return; const body = clean({ reason: v.reason === b.reason ? '' : v.reason, addRecordCodes: v.addRecordCodes ? codes(v.addRecordCodes.toUpperCase()) : null, removeRecordCodes: v.removeRecordCodes ? codes(v.removeRecordCodes.toUpperCase()) : null, removeReason: v.removeReason });
+    act(async () => { await api('/api/disposals/' + code, { method: 'PATCH', body }); done(location.hash); }, 'Đã lưu đợt hủy.'); });
+  on('a1', approve('approve-level-1')); on('r1', reason('Trả lại đợt hủy', 'return-level-1'));
+  on('a2', () => confirm('Sau khi phê duyệt, hệ thống sẽ hủy hồ sơ khi hết thời gian chờ. Chỉ Giám đốc thu hồi được trước thời điểm đó. Tiếp tục?') && approve('approve-level-2')()); on('r2', reason('Trả lại đợt hủy', 'return-level-2'));
+  on('rv', async () => { const v = await ask('Thu hồi quyết định hủy', [{ name: 'reason', label: 'Lý do (10–500 ký tự)', type: 'textarea' }, { name: 'confirm', label: 'Tôi xác nhận thu hồi quyết định hủy', type: 'check' }], 'Thu hồi'); v && post('revoke', v); });
+  bind(el, recs, {
+    ex: async r => { const v = await ask('Loại ' + r.code + ' khỏi đợt', [{ name: 'reason', label: 'Lý do (10–500 ký tự)', type: 'textarea' }], 'Loại hồ sơ'); v && post('exclusions', { recordCode: r.code, reason: v.reason }); },
+    un: r => post('exclusions/remove', { recordCode: r.code }) });
+}
+
+// ---- Trang: Nhật ký ----
+async function pAudit(el) {
+  const q = { page: 1 };
+  el.innerHTML = `<h2>Nhật ký và toàn vẹn</h2>${can('AUDIT.VERIFY') ? `<div class="card"><h3 style="margin-top:0">Kiểm tra toàn vẹn chuỗi băm (BM19)</h3><div class="bar"><label>Từ bản ghi số<input type="number" id="fs" min="1" style="width:110px"></label><label>Đến bản ghi số<input type="number" id="ts" min="1" style="width:110px"></label><button class="btn" id="vf">Kiểm tra</button></div><div id="vr"></div><h3>Lịch sử kiểm tra</h3><div id="ck"></div><div class="pg" id="cp"></div></div>` : ''}
+  ${can('AUDIT.VIEW') ? `<div class="card"><h3 style="margin-top:0">Nhật ký hệ thống (BM18)</h3><div class="bar" id="fl"><label>Từ<input type="datetime-local" name="from"></label><label>Đến<input type="datetime-local" name="to"></label><label>Email người dùng<input name="userEmail"></label><label>Mã thao tác<input name="actions" placeholder="LOGIN,RECORD_CREATE"></label><label>Mã đối tượng<input name="objectCode"></label><label>IP<input name="ip" size="12"></label><label>Kết quả<select name="result"><option value="">Tất cả</option><option value="SUCCESS">Thành công</option><option value="FAILURE">Thất bại</option></select></label><button class="btn" id="go">Lọc</button></div><div id="tb"></div><div class="pg" id="pg"></div></div>` : ''}`;
+  const loadChecks = async (p = 1) => { try { const d = await api('/api/audit/checks', { query: { page: p } });
+    $('#ck').innerHTML = table([['Thời điểm', r => dt(r.checkedAt)], ['Người kiểm tra', r => esc(r.checkedBy)], ['Phạm vi', r => `${esc(r.fromSeq)} → ${esc(r.toSeq)} (${esc(r.checkedCount)} bản ghi)`], ['Kết quả', r => r.result === 'INTACT' ? '<span class="chip o">Toàn vẹn</span>' : `<span class="chip b">Sai lệch tại bản ghi ${esc(r.firstBadSeq)}</span>`], ['Mã băm cuối', r => `<code title="${esc(r.lastHash)}">${esc((r.lastHash || '').slice(0, 12))}…</code>`]], d.items);
+    pager($('#cp'), d, loadChecks); } catch (e) { toast(e.message, true); } };
+  if ($('#vf')) { loadChecks(); $('#vf').onclick = () => act(async () => {
+    const r = await api('/api/audit/verify', { method: 'POST', body: clean({ fromSeq: $('#fs').value ? +$('#fs').value : null, toSeq: $('#ts').value ? +$('#ts').value : null }) });
+    $('#vr').innerHTML = `<div class="msg ${r.result === 'INTACT' ? 'ok' : ''}">${r.result === 'INTACT' ? 'Chuỗi nhật ký toàn vẹn, không phát hiện sửa đổi.' : 'Phát hiện sai lệch tại bản ghi ' + esc(r.firstBadSeq ?? r.firstBad?.seq ?? r.firstBad)}</div><dl class="kv"><dt>Đã kiểm tra</dt><dd>${esc(r.checkedCount)} bản ghi (từ ${esc(r.fromSeq)} đến ${esc(r.toSeq)})</dd><dt>Mã băm cuối</dt><dd><code>${esc(r.lastHash)}</code></dd><dt>Người kiểm tra</dt><dd>${esc(r.checkedBy)} · ${dt(r.checkedAt)}</dd></dl>`; loadChecks(); }, 'Đã chạy kiểm tra.'); }
+  if (!$('#tb')) return;
+  const load = async () => { const g = n => $('#fl [name=' + n + ']').value.trim(); const iso = n => g(n) ? new Date(g(n)).toISOString() : '';
+    Object.assign(q, { from: iso('from'), to: iso('to'), userEmail: g('userEmail'), actions: g('actions').toUpperCase(), objectCode: g('objectCode'), ip: g('ip'), result: g('result') });
+    try { const d = await api('/api/audit/logs', { query: q });
+      $('#tb').innerHTML = table([['Seq', r => esc(r.seq)], ['Thời điểm', r => dt(r.occurredAt)], ['Người dùng', r => esc(r.user?.email || '—')], ['Thao tác', r => esc(r.action)], ['Đối tượng', r => esc(r.objectCode || r.objectType)], ['IP', r => esc(r.ip || '')], ['Kết quả', r => chip({ SUCCESS: ['Thành công', 'o'], FAILURE: ['Thất bại', 'b'] }, r.result)]], d.items);
+      pager($('#pg'), d, p => { q.page = p; load(); }); } catch (e) { toast(e.message, true); } };
+  $('#go').onclick = () => { q.page = 1; load(); }; load();
+}
+
+// ---- Tiện ích dùng chung cho các màn hình quản lý ----
+const ROLE = { EMPLOYEE: 'Nhân viên', DEPARTMENT_HEAD: 'Trưởng phòng', RECORDS_OFFICER: 'Cán bộ lưu trữ', DIRECTOR: 'Giám đốc', SYSTEM_ADMIN: 'Quản trị hệ thống' };
+const ST = { PENDING: ['Chờ duyệt', 'w'], APPROVED: ['Đã duyệt', 'o'], REJECTED: ['Từ chối', 'b'], ACTIVE: ['Đang hiệu lực', 'o'], RELEASED: ['Đã gỡ', ''], DRAFT: ['Nháp', ''], RETIRED: ['Ngừng áp dụng', ''], INACTIVE: ['Ngừng sử dụng', 'b'], LOCKED: ['Bị khóa', 'b'] };
+const ALL = { ...REC, ...BAT, ...ST };
+const isOn = r => r.status ? r.status === 'ACTIVE' : r.isActive !== false;
+const clean = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && v != null));
+const B = (a, rows, r, t) => `<button class="btn alt" style="padding:3px 9px;margin:0 4px 4px 0" data-a="${a}" data-i="${rows.indexOf(r)}">${t}</button>`;
+const bind = (root, rows, h) => root.querySelectorAll('[data-a]').forEach(b => b.onclick = () => h[b.dataset.a](rows[b.dataset.i]));
+const auto = rows => !rows.length ? [] : Object.keys(rows[0]).filter(k => rows[0][k] === null || typeof rows[0][k] !== 'object').slice(0, 7).map(k => [esc(k), r => /^\d{4}-\d{2}-\d{2}T/.test(r[k]) ? dt(r[k]) : /status/i.test(k) && ALL[r[k]] ? chip(ALL, r[k]) : esc(r[k] ?? '—')]);
+const codes = s => s.split(/[\s,;]+/).filter(Boolean);
+const run = (fn, msg, reload) => act(async () => { await fn(); reload && reload(); }, msg);
+function info(title, o) { const d = $('#dlg'); d.style.width = ''; d.innerHTML = `<form method="dialog"><h3>${esc(title)}</h3>${kv(o)}<div class="row"><button class="btn alt">Đóng</button></div></form>`; d.showModal(); }
+function tabs(el, defs) {
+  el.innerHTML = `<div class="steps">${defs.map((d, i) => `<span role="button" tabindex="0" data-t="${i}" style="cursor:pointer">${d[0]}</span>`).join('')}</div><div id="tab"></div>`;
+  const go = i => { el.querySelectorAll('.steps span').forEach((s, j) => s.classList.toggle('on', i === j)); defs[i][1]($('#tab'), () => go(i)).catch(e => $('#tab').innerHTML = `<div class="msg">${esc(e.message)}</div>`); };
+  el.querySelectorAll('.steps span').forEach(s => { s.onclick = () => go(+s.dataset.t); s.onkeydown = e => e.key === 'Enter' && s.click(); });
+  go(0);
+}
+async function showNotifs() {
+  const d = $('#dlg'); d.style.width = '';
+  const route = n => ({ RECORD: '#/records/', DISPOSAL_BATCH: '#/disposals/', EXTENSION: '#/extensions', LEGAL_HOLD: '#/holds' })[n.objectType] ?? null;
+  try {
+    const rows = list(await api('/api/notifications'));
+    d.innerHTML = `<form method="dialog"><h3>Thông báo</h3>${rows.length ? `<ul style="padding-left:0;list-style:none;max-height:55vh;overflow:auto;margin:0">${rows.map((n, i) => `<li style="padding:8px 0;border-bottom:1px solid var(--line);${n.isRead ? 'color:var(--mut)' : ''}"><div>${n.isRead ? '' : '<b>● </b>'}${esc(n.message)}</div><small>${dt(n.createdAt)}${route(n) ? ` · <a href="#" data-n="${i}">Mở</a>` : ''}</small></li>`).join('')}</ul>` : '<p>Không có thông báo.</p>'}<div class="row"><button type="button" class="btn alt" id="ra">Đánh dấu đã đọc tất cả</button><button class="btn">Đóng</button></div></form>`;
+    d.querySelectorAll('[data-n]').forEach(a => a.onclick = e => { e.preventDefault(); const n = rows[a.dataset.n]; api(`/api/notifications/${n.id}/read`, { method: 'POST' }).catch(() => {}); d.close(); const r = route(n); location.hash = r.endsWith('/') ? r + n.objectCode : r; render(); });
+    $('#ra').onclick = async () => { await api('/api/notifications/read-all', { method: 'POST' }); $('#bell').textContent = 'Thông báo'; d.close(); };
+    d.showModal();
+  } catch (e) { toast(e.message, true); }
+}
+
+// ---- MH04: Chính sách và nhãn lưu trữ ----
+async function pPolicy(el) {
+  el.innerHTML = '<h2>Chính sách và nhãn lưu trữ</h2><div id="tb"></div>';
+  const M = can('CATALOG.MANAGE');
+  const catalog = (kind, label, getExtra, cols) => async (box, rl) => {
+    const p = '/api/catalog/' + kind, rows = list(await api(p)), extra = await getExtra();
+    box.innerHTML = `<div class="card">${M ? `<div class="bar"><button class="btn" id="n">Thêm ${label}</button></div>` : ''}${table([['Mã', r => esc(r.code)], ['Tên', r => esc(r.name)], ...cols, ['Trạng thái', r => chip(ALL, isOn(r) ? 'ACTIVE' : 'INACTIVE')], ['', r => M ? B('e', rows, r, 'Sửa') + B('t', rows, r, isOn(r) ? 'Ngừng' : 'Kích hoạt') : '']], rows)}</div>`;
+    bind(box, rows, {
+      e: async r => { const v = await ask('Sửa ' + label, [{ name: 'name', label: 'Tên', value: r.name }, { name: 'description', label: 'Mô tả', type: 'textarea', value: r.description }]); v && run(() => api(`${p}/${r.code}`, { method: 'PATCH', body: clean(v) }), 'Đã lưu.', rl); },
+      t: r => run(() => api(`${p}/${r.code}/${isOn(r) ? 'deactivate' : 'activate'}`, { method: 'POST' }), 'Đã cập nhật.', rl) });
+    if ($('#n', box)) $('#n', box).onclick = async () => { const v = await ask('Thêm ' + label, [{ name: 'code', label: 'Mã (chữ in hoa)' }, ...extra, { name: 'name', label: 'Tên' }, { name: 'description', label: 'Mô tả', type: 'textarea' }], 'Thêm'); v && run(() => api(p, { method: 'POST', body: clean({ ...v, code: v.code.toUpperCase() }) }), 'Đã thêm.', rl); };
+  };
+  const groups = async () => list(await api('/api/catalog/groups'));
+  tabs($('#tb'), [
+    ['Nhóm hồ sơ', catalog('groups', 'nhóm hồ sơ', async () => [], [])],
+    ['Loại tài liệu', catalog('document-types', 'loại tài liệu', async () => [{ name: 'groupCode', label: 'Nhóm hồ sơ', type: 'select', options: (await groups()).map(g => [g.code, `${g.code} - ${g.name}`]) }], [['Nhóm', r => esc(r.group?.code || r.groupCode || r.group || '—')]])],
+    ['Đề xuất nhãn', async (box, rl) => {
+      const rows = list(await api('/api/labels/proposals')), P = can('LABEL.PROPOSE'), A = can('LABEL.APPROVE');
+      box.innerHTML = `<div class="card">${P ? '<div class="bar"><button class="btn" id="n">Lập đề xuất nhãn</button></div>' : ''}${table([...auto(rows), ['', r => B('v', rows, r, 'Xem') + (['DRAFT', 'REJECTED'].includes(r.status) && P ? B('e', rows, r, 'Sửa') : '') + (r.status === 'DRAFT' && P ? B('s', rows, r, 'Gửi duyệt') : '') + (r.status === 'PENDING' && P ? B('w', rows, r, 'Rút') : '') + (r.status === 'PENDING' && A ? B('a', rows, r, 'Duyệt') + B('r', rows, r, 'Từ chối') : '')]], rows)}</div>`;
+      const post = (r, p, body) => run(() => api(`/api/labels/proposals/${r.id}/${p}`, { method: 'POST', body }), 'Đã thực hiện.', rl);
+      bind(box, rows, {
+        v: r => showProposal(r.id, rl), e: r => editProposal(r.id, rl),
+        s: r => post(r, 'submit'), w: r => post(r, 'withdraw'), a: r => post(r, 'approve', {}),
+        r: async r => { const v = await ask('Từ chối đề xuất', [{ name: 'reason', label: 'Lý do (10–500 ký tự)', type: 'textarea' }]); v && post(r, 'reject', v); } });
+      if ($('#n', box)) $('#n', box).onclick = async () => {
+        const v = await ask('Lập đề xuất nhãn (BM02)', [
+          { name: 'proposalType', label: 'Loại đề xuất', type: 'select', options: [['CREATE', 'Tạo nhãn mới'], ['UPDATE', 'Sửa nhãn'], ['DEACTIVATE', 'Ngừng áp dụng']] },
+          { name: 'labelCode', label: 'Mã nhãn' }, { name: 'groupCode', label: 'Mã nhóm hồ sơ (chỉ khi tạo mới)' }, { name: 'labelName', label: 'Tên nhãn' }, { name: 'legalBasis', label: 'Căn cứ pháp lý' },
+          { name: 'retentionType', label: 'Kiểu thời hạn', type: 'select', options: [['FIXED', 'Có thời hạn'], ['PERMANENT', 'Vĩnh viễn']] }, { name: 'retentionYears', label: 'Số năm lưu trữ', type: 'number' },
+          { name: 'startTrigger', label: 'Mốc tính thời hạn', type: 'select', options: [['', '—'], ['ARCHIVED_DATE', 'Ngày lưu trữ'], ['FISCAL_YEAR_END', 'Hết năm tài chính'], ['EVENT_END', 'Kết thúc sự kiện']] },
+          { name: 'eventName', label: 'Tên sự kiện (nếu mốc là kết thúc sự kiện)' }, { name: 'warningDays', label: 'Cảnh báo trước (ngày)', type: 'number' },
+          { name: 'containsPersonalData', label: 'Có chứa dữ liệu cá nhân', type: 'check' }, { name: 'documentTypeCodes', label: 'Mã loại tài liệu áp dụng, cách nhau bằng dấu phẩy', type: 'textarea' },
+          { name: 'proposalReason', label: 'Lý do đề xuất (10–1000 ký tự)', type: 'textarea' }], 'Lưu nháp');
+        if (!v) return;
+        const rule = { labelName: v.labelName, legalBasis: v.legalBasis, retentionType: v.retentionType, retentionYears: v.retentionYears ? +v.retentionYears : null, startTrigger: v.startTrigger || null, eventName: v.eventName || null, warningDays: v.warningDays ? +v.warningDays : null, containsPersonalData: v.containsPersonalData, documentTypeCodes: codes(v.documentTypeCodes.toUpperCase()), proposalReason: v.proposalReason };
+        const lc = v.labelCode.toUpperCase();
+        const body = v.proposalType === 'DEACTIVATE' ? clean({ proposalType: 'DEACTIVATE', labelCode: lc, legalBasis: v.legalBasis, proposalReason: v.proposalReason })
+          : v.proposalType === 'CREATE' ? { proposalType: 'CREATE', labelCode: lc, groupCode: v.groupCode.toUpperCase(), ...rule } : { proposalType: 'UPDATE', labelCode: lc, ...rule };
+        run(() => api('/api/labels/proposals', { method: 'POST', body }), 'Đã lưu đề xuất nháp.', rl);
+      };
+    }],
+    ['Nhãn đang áp dụng', async box => { const rows = list(await api('/api/labels')); box.innerHTML = `<div class="card">${table([...auto(rows), ['', r => B('h', rows, r, 'Phiên bản và so sánh')]], rows)}</div>`; bind(box, rows, { h: r => showLabel(r.code || r.labelCode) }); }],
+  ]);
+}
+
+// ---- MH05: Gia hạn và phong tỏa ----
+async function requestExt(code) {
+  const v = await ask('Đề xuất gia hạn (BM03)', [{ name: 'recordCode', label: 'Mã hồ sơ', value: code || '' }, { name: 'newExpiryDate', label: 'Ngày hết hạn mới', type: 'date' }, { name: 'reason', label: 'Lý do (10–500 ký tự)', type: 'textarea' }], 'Gửi đề xuất');
+  if (v) act(async () => { await api('/api/extensions', { method: 'POST', body: { ...v, recordCode: v.recordCode.toUpperCase() } }); render(); }, 'Đã gửi đề xuất gia hạn.');
+}
+async function pExtensions(el) {
+  el.innerHTML = `<h2>Gia hạn hồ sơ</h2><div class="card"><div class="bar"><label>Trạng thái<select id="st"><option value="">Tất cả</option>${['PENDING', 'APPROVED', 'REJECTED'].map(s => `<option value="${s}">${ST[s][0]}</option>`).join('')}</select></label><button class="btn" id="go">Lọc</button>${can('EXTENSION.REQUEST') ? '<button class="btn alt" id="n">Đề xuất gia hạn</button>' : ''}</div><div id="tb"></div></div>`;
+  const load = async () => {
+    try {
+      const rows = list(await api('/api/extensions', { query: { status: $('#st').value } }));
+      $('#tb').innerHTML = table([...auto(rows), ['', r => r.status === 'PENDING' && can('EXTENSION.APPROVE') ? B('a', rows, r, 'Duyệt') + B('r', rows, r, 'Từ chối') : '']], rows);
+      const post = (r, p, body) => run(() => api(`/api/extensions/${r.code}/${p}`, { method: 'POST', body }), 'Đã xử lý đề xuất.', load);
+      bind($('#tb'), rows, {
+        a: async r => { const v = await ask('Duyệt gia hạn', [{ name: 'comment', label: 'Ý kiến (không bắt buộc)', type: 'textarea' }], 'Duyệt'); v && post(r, 'approve', clean(v)); },
+        r: async r => { const v = await ask('Từ chối gia hạn (BM10)', [{ name: 'comment', label: 'Lý do (10–500 ký tự)', type: 'textarea' }]); v && post(r, 'reject', v); } });
+    } catch (e) { toast(e.message, true); }
+  };
+  $('#go').onclick = load; if ($('#n')) $('#n').onclick = () => requestExt(); load();
+}
+async function pHolds(el) {
+  const q = { page: 1 };
+  el.innerHTML = `<h2>Phong tỏa hồ sơ</h2><div class="card"><div class="bar"><label>Trạng thái<select id="st"><option value="">Tất cả</option><option value="ACTIVE">Đang phong tỏa</option><option value="RELEASED">Đã gỡ</option></select></label><button class="btn" id="go">Lọc</button><button class="btn alt" id="n">Đặt phong tỏa</button></div><div id="tb"></div><div class="pg" id="pg"></div></div>`;
+  const load = async () => {
+    try {
+      q.status = $('#st').value; const d = await api('/api/holds', { query: q }), rows = list(d);
+      $('#tb').innerHTML = table([...auto(rows), ['', r => B('v', rows, r, 'Xem') + (r.hasEvidence !== false ? `<a href="${BASE}/api/holds/${encodeURIComponent(r.code)}/evidence" target="_blank">Căn cứ</a> ` : '') + (r.status === 'ACTIVE' ? B('x', rows, r, 'Gỡ') : '')]], rows);
+      bind($('#tb'), rows, {
+        v: async r => info('Lệnh ' + r.code, await api('/api/holds/' + r.code)),
+        x: async r => { const v = await ask('Gỡ phong tỏa', [{ name: 'reason', label: 'Lý do (10–500 ký tự)', type: 'textarea' }, { name: 'recordCodes', label: 'Chỉ gỡ các mã hồ sơ này (bỏ trống = gỡ tất cả)', type: 'textarea' }], 'Gỡ phong tỏa');
+          v && run(() => api(`/api/holds/${r.code}/release`, { method: 'POST', body: clean({ reason: v.reason, recordCodes: v.recordCodes ? codes(v.recordCodes.toUpperCase()) : null }) }), 'Đã gỡ phong tỏa.', load); } });
+      if (d.total) pager($('#pg'), d, p => { q.page = p; load(); });
+    } catch (e) { toast(e.message, true); }
+  };
+  $('#go').onclick = () => { q.page = 1; load(); };
+  $('#n').onclick = async () => {
+    const v = await ask('Đặt phong tỏa (BM04)', [{ name: 'recordCodes', label: 'Mã hồ sơ, cách nhau bằng dấu phẩy', type: 'textarea' }, { name: 'reason', label: 'Lý do (10–1000 ký tự)', type: 'textarea' }, { name: 'legalBasis', label: 'Căn cứ pháp lý' }, { name: 'expectedReleaseDate', label: 'Ngày dự kiến gỡ', type: 'date' }, { name: 'evidence', label: 'Tệp căn cứ pháp lý', type: 'file' }, { name: 'confirm', label: 'Tôi xác nhận đặt phong tỏa các hồ sơ trên', type: 'check' }], 'Đặt phong tỏa');
+    if (!v) return; if (!v.confirm) return toast('Cần tích xác nhận trước khi đặt phong tỏa.', true);
+    const fd = new FormData(); v.recordCodes = codes(v.recordCodes.toUpperCase()).join(',');
+    for (const [k, x] of Object.entries(v)) if (x && k !== 'confirm') fd.append(k, x);
+    run(() => api('/api/holds', { method: 'POST', form: fd }), 'Đã đặt phong tỏa.', load);
+  };
+  load();
+}
+
+// ---- MH08: Quản trị hệ thống ----
+async function pAdmin(el) {
+  el.innerHTML = '<h2>Quản trị hệ thống</h2><div id="tb"></div>';
+  const depts = async () => list(await api('/api/admin/departments'));
+  const roleFields = cur => Object.entries(ROLE).map(([k, t]) => ({ name: k, label: t, type: 'check', value: cur?.includes(k) }));
+  const picked = v => Object.keys(ROLE).filter(k => v[k]);
+  const roleOf = r => (r.roles || []).map(x => x.code || x);
+  tabs($('#tb'), [
+    ['Tài khoản', async (box, rl) => {
+      const rows = list(await api('/api/admin/users')), ds = await depts();
+      box.innerHTML = `<div class="card"><div class="bar"><button class="btn" id="n">Tạo tài khoản</button></div>${table([['Email', r => esc(r.email)], ['Họ tên', r => esc(r.fullName)], ['Phòng ban', r => esc(r.department?.name || r.department?.code || r.departmentCode || '')], ['Vai trò', r => esc(roleOf(r).map(x => ROLE[x] || x).join(', '))], ['Trạng thái', r => chip(ALL, r.status === 'LOCKED' || r.isLocked ? 'LOCKED' : 'ACTIVE')],
+        ['', r => B('e', rows, r, 'Sửa') + B('p', rows, r, 'Vai trò') + B('l', rows, r, r.status === 'LOCKED' || r.isLocked ? 'Mở khóa' : 'Khóa') + B('x', rows, r, 'Đặt lại mật khẩu')]], rows)}</div>`;
+      const dopt = ds.map(d => [d.code, `${d.code} - ${d.name}`]);
+      bind(box, rows, {
+        e: async r => { const v = await ask('Sửa tài khoản', [{ name: 'fullName', label: 'Họ tên', value: r.fullName }, { name: 'departmentCode', label: 'Phòng ban', type: 'select', options: dopt }]); v && run(() => api('/api/admin/users/' + r.id, { method: 'PATCH', body: v }), 'Đã lưu.', rl); },
+        p: async r => { const v = await ask('Gán vai trò cho ' + r.email, roleFields(roleOf(r)), 'Lưu vai trò'); v && run(() => api(`/api/admin/users/${r.id}/roles`, { method: 'PUT', body: { roles: picked(v) } }), 'Đã cập nhật vai trò.', rl); },
+        l: r => run(() => api(`/api/admin/users/${r.id}/${r.status === 'LOCKED' || r.isLocked ? 'unlock' : 'lock'}`, { method: 'POST' }), 'Đã cập nhật.', rl),
+        x: r => confirm('Đặt lại mật khẩu cho ' + r.email + '?') && act(async () => { const o = await api(`/api/admin/users/${r.id}/reset-password`, { method: 'POST' }); if (o) info('Mật khẩu tạm (chỉ hiện một lần)', o); }, 'Đã đặt lại mật khẩu.') });
+      $('#n', box).onclick = async () => { const v = await ask('Tạo tài khoản (BM21)', [{ name: 'email', label: 'Email', type: 'email' }, { name: 'fullName', label: 'Họ tên' }, { name: 'departmentCode', label: 'Phòng ban', type: 'select', options: dopt }, ...roleFields()], 'Tạo tài khoản');
+        if (!v) return; const body = { email: v.email, fullName: v.fullName, departmentCode: v.departmentCode, roles: picked(v) };
+        act(async () => { const o = await api('/api/admin/users', { method: 'POST', body }); rl(); if (o) info('Tài khoản đã tạo (lưu lại mật khẩu tạm)', o); }, 'Đã tạo tài khoản.'); };
+    }],
+    ['Phòng ban', async (box, rl) => {
+      const rows = await depts();
+      box.innerHTML = `<div class="card"><div class="bar"><button class="btn" id="n">Thêm phòng ban</button></div>${table([['Mã', r => esc(r.code)], ['Tên', r => esc(r.name)], ['Phòng cha', r => esc(r.parentCode || r.parent?.code || '—')], ['Trạng thái', r => chip(ALL, isOn(r) ? 'ACTIVE' : 'INACTIVE')], ['', r => B('e', rows, r, 'Sửa') + B('t', rows, r, isOn(r) ? 'Ngừng' : 'Kích hoạt')]], rows)}</div>`;
+      bind(box, rows, {
+        e: async r => { const v = await ask('Sửa phòng ban', [{ name: 'name', label: 'Tên', value: r.name }, { name: 'parentCode', label: 'Mã phòng cha', value: r.parentCode }]); v && run(() => api('/api/admin/departments/' + r.code, { method: 'PATCH', body: { name: v.name, parentCode: v.parentCode ? v.parentCode.toUpperCase() : null } }), 'Đã lưu.', rl); },
+        t: r => run(() => api(`/api/admin/departments/${r.code}/${isOn(r) ? 'deactivate' : 'activate'}`, { method: 'POST' }), 'Đã cập nhật.', rl) });
+      $('#n', box).onclick = async () => { const v = await ask('Thêm phòng ban (BM20)', [{ name: 'code', label: 'Mã (chữ in hoa hoặc số, tối đa 10)' }, { name: 'name', label: 'Tên' }, { name: 'parentCode', label: 'Mã phòng cha (nếu có)' }], 'Thêm');
+        v && run(() => api('/api/admin/departments', { method: 'POST', body: clean({ code: v.code.toUpperCase(), name: v.name, parentCode: v.parentCode.toUpperCase() }) }), 'Đã thêm.', rl); };
+    }],
+    ['Tham số', async (box, rl) => {
+      const rows = list(await api('/api/admin/settings'));
+      box.innerHTML = `<div class="card">${table([['Khóa', r => esc(r.key)], ['Giá trị', r => esc(r.value)], ['Mô tả', r => esc(r.description || r.label || '')], ['', r => B('e', rows, r, 'Sửa')]], rows)}</div>`;
+      bind(box, rows, { e: async r => { const v = await ask('Sửa tham số ' + r.key, [{ name: 'value', label: 'Giá trị', value: r.value }]); v && run(() => api('/api/admin/settings/' + r.key, { method: 'PATCH', body: v }), 'Đã lưu tham số.', rl); } });
+    }],
+    ['Tác vụ và sao lưu', async (box, rl) => {
+      const [jr, bk] = await Promise.all([api('/api/admin/jobs/runs').then(list).catch(() => []), api('/api/admin/backups').then(list).catch(() => [])]);
+      box.innerHTML = `<div class="card"><div class="bar"><button class="btn" id="j">Chạy quét hạn ngay</button><button class="btn alt" id="b">Sao lưu ngay</button></div><h3>Lịch sử chạy tác vụ</h3>${table(auto(jr), jr)}<h3>Bản sao lưu</h3>${table(auto(bk), bk)}</div>`;
+      $('#j', box).onclick = () => run(() => api('/api/admin/jobs/expiry-scan/run', { method: 'POST' }), 'Đã chạy tác vụ.', rl);
+      $('#b', box).onclick = () => run(() => api('/api/admin/backups/run', { method: 'POST' }), 'Đã sao lưu.', rl);
+    }],
+  ]);
+}
+
+// ---- So sánh phiên bản nhãn, cảnh báo hạn, thống kê ----
+function diffTable(ch) {
+  const f = v => v === null || v === undefined ? '—' : typeof v === 'boolean' ? (v ? 'Có' : 'Không') : Array.isArray(v) ? v.join(', ') : v;
+  return ch.length ? `<div class="tbl"><table><thead><tr><th>Trường</th><th>Giá trị cũ</th><th>Giá trị mới</th></tr></thead><tbody>${ch.map(c => `<tr><td>${esc(c.label || c.field)}</td><td>${esc(f(c.old))}</td><td><b>${esc(f(c.new))}</b></td></tr>`).join('')}</tbody></table></div>` : '<p>Không có thay đổi.</p>';
+}
+async function showLabel(code) {
+  try {
+    const L = await api('/api/labels/' + code), V = L.versions || [], d = $('#dlg'); d.style.width = 'min(780px,94vw)';
+    const opt = V.map(v => `<option value="${v.versionNo}">Phiên bản ${v.versionNo}</option>`).join('');
+    d.innerHTML = `<form method="dialog"><h3>${esc(L.code)} – ${esc(L.name)}</h3>${table([['Phiên bản', v => 'v' + v.versionNo], ['Trạng thái', v => chip(ALL, v.status)], ['Tên nhãn', v => esc(v.labelName)], ['Thời hạn', v => v.retentionType === 'PERMANENT' ? 'Vĩnh viễn' : esc(v.retentionYears) + ' năm'], ['Có hiệu lực từ', v => dt(v.effectiveAt)], ['Hồ sơ đang gắn', v => esc(v.recordCount ?? '—')]], V)}
+    <div class="bar" style="margin-top:12px"><label>So sánh<select id="cf">${opt}</select></label><label>với<select id="ct">${opt}</select></label><button type="button" class="btn" id="cb">So sánh</button></div><div id="cr"></div><div class="row"><button class="btn alt">Đóng</button></div></form>`;
+    const nums = V.map(v => v.versionNo); $('#cf', d).value = Math.min(...nums); $('#ct', d).value = Math.max(...nums);
+    $('#cb', d).onclick = async () => { try { const r = await api(`/api/labels/${code}/compare`, { query: { from: $('#cf', d).value, to: $('#ct', d).value } }); $('#cr', d).innerHTML = diffTable(r.changes || []); } catch (e) { $('#cr', d).innerHTML = `<div class="msg">${esc(e.message)}</div>`; } };
+    d.showModal();
+  } catch (e) { toast(e.message, true); }
+}
+async function showProposal(id, rl) {
+  try {
+    const p = await api('/api/labels/proposals/' + id), d = $('#dlg'); d.style.width = 'min(780px,94vw)';
+    const ap = p.status === 'PENDING' && can('LABEL.APPROVE'), kind = { CREATE: 'tạo mới', UPDATE: 'sửa', DEACTIVATE: 'ngừng áp dụng' }[p.proposalType];
+    const rows = [['Nhóm hồ sơ', p.groupCode], ['Tên nhãn', p.labelName], ['Căn cứ pháp lý', p.legalBasis], ['Thời hạn', p.retentionType === 'PERMANENT' ? 'Vĩnh viễn' : p.retentionYears + ' năm'], ['Mốc tính', p.startTrigger], ['Cảnh báo trước', p.warningDays != null ? p.warningDays + ' ngày' : ''], ['Loại tài liệu áp dụng', (p.documentTypes || []).join(', ')], ['Lý do đề xuất', p.proposalReason], ['Người lập', p.createdBy], ['Gửi duyệt', dt(p.submittedAt)], ['Ý kiến duyệt', p.reviewComment]];
+    d.innerHTML = `<form method="dialog"><h3>Đề xuất ${esc(kind)} nhãn ${esc(p.labelCode)} (v${esc(p.versionNo)}) ${chip(ALL, p.status)}</h3>
+    ${(p.warnings || []).map(w => `<div class="msg"><b>⚠ ${esc(w.message)}</b>${w.old != null ? ` (${esc(w.old)} → ${esc(w.new)})` : ''}${(w.affectedRecords ?? w.recordCount ?? w.count) != null ? ` – ${esc(w.affectedRecords ?? w.recordCount ?? w.count)} hồ sơ đang lưu trữ bị ảnh hưởng (vẫn giữ phiên bản nhãn cũ)` : ''}</div>`).join('')}
+    <h4 style="margin:6px 0">So sánh với phiên bản đang hiệu lực${p.comparison ? ' (v' + esc(p.comparison.againstVersionNo) + ')' : ''}</h4>${p.comparison ? diffTable(p.comparison.changes || []) : '<p>Đề xuất tạo mới hoặc ngừng áp dụng, không có phiên bản để so sánh.</p>'}
+    <dl class="kv">${rows.filter(r => r[1]).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+    <div class="row">${ap ? '<button type="button" class="btn" id="pa">Phê duyệt</button><button type="button" class="btn bad" id="pr">Từ chối</button>' : ''}<button class="btn alt">Đóng</button></div></form>`;
+    if (ap) {
+      $('#pa', d).onclick = () => { d.close(); run(() => api(`/api/labels/proposals/${id}/approve`, { method: 'POST', body: {} }), 'Đã phê duyệt nhãn.', rl); };
+      $('#pr', d).onclick = async () => { d.close(); const v = await ask('Từ chối đề xuất', [{ name: 'reason', label: 'Lý do (10–500 ký tự)', type: 'textarea' }]); v && run(() => api(`/api/labels/proposals/${id}/reject`, { method: 'POST', body: v }), 'Đã từ chối.', rl); };
+    }
+    d.showModal();
+  } catch (e) { toast(e.message, true); }
+}
+async function editProposal(id, rl) {
+  const p = await api('/api/labels/proposals/' + id);
+  const v = await ask('Sửa đề xuất nhãn ' + p.labelCode, [{ name: 'labelName', label: 'Tên nhãn', value: p.labelName }, { name: 'legalBasis', label: 'Căn cứ pháp lý', value: p.legalBasis }, { name: 'retentionYears', label: 'Số năm lưu trữ', type: 'number', value: p.retentionYears }, { name: 'warningDays', label: 'Cảnh báo trước (ngày)', type: 'number', value: p.warningDays }, { name: 'documentTypeCodes', label: 'Mã loại tài liệu, cách nhau bằng dấu phẩy', value: (p.documentTypes || []).join(', ') }, { name: 'proposalReason', label: 'Lý do đề xuất', type: 'textarea', value: p.proposalReason }], 'Lưu');
+  if (!v) return;
+  const body = clean({ labelName: v.labelName, legalBasis: v.legalBasis, retentionYears: v.retentionYears ? +v.retentionYears : null, warningDays: v.warningDays ? +v.warningDays : null, documentTypeCodes: v.documentTypeCodes ? codes(v.documentTypeCodes.toUpperCase()) : null, proposalReason: v.proposalReason });
+  run(() => api('/api/labels/proposals/' + id, { method: 'PATCH', body }), 'Đã lưu đề xuất.', rl);
+}
+async function pAlerts(el) {
+  const al = await api('/api/retention/alerts');
+  el.innerHTML = '<h2>Cảnh báo hạn lưu trữ</h2><div id="tb"></div>';
+  const mk = (title, key, extra, canMark) => [`${title} (${(al[key] || []).length})`, async box => {
+    const rows = al[key] || [];
+    box.innerHTML = `<div class="card">${table([['Mã', r => `<a href="#/records/${esc(r.code)}">${esc(r.code)}</a>`], ['Tiêu đề', r => esc(r.title)], ['Loại', r => esc(r.documentType?.name)], ['Hết hạn', r => date(r.expiryDate)], extra, ['', r => canMark && can('RECORD.MARK_ENDED') ? B('m', rows, r, 'Đánh dấu hết hiệu lực') : '']], rows)}</div>`;
+    bind(box, rows, { m: async r => { const v = await ask('Đánh dấu hết hiệu lực (BM11) – ' + r.code, [{ name: 'eventEndDate', label: 'Ngày kết thúc sự kiện', type: 'date' }, { name: 'eventNote', label: 'Ghi chú' }], 'Xác nhận'); v && run(() => api(`/api/records/${r.code}/mark-ended`, { method: 'POST', body: clean(v) }), 'Đã ghi nhận.', render); } });
+  }];
+  tabs($('#tb'), [mk('Sắp hết hạn', 'upcoming', ['Còn lại (ngày)', r => esc(r.daysLeft)], false), mk('Đã hết hạn', 'expired', ['Quá hạn (ngày)', r => esc(r.overdueDays)], false), mk('Chưa xác định hạn', 'undetermined', ['Sự kiện', r => esc(r.eventName || '—')], true)]);
+}
+async function pReports(el) {
+  el.innerHTML = '<h2>Thống kê</h2><div class="card"><div class="bar"><label>Từ ngày<input type="date" id="f"></label><label>Đến ngày<input type="date" id="t"></label><button class="btn" id="go">Xem</button><button class="btn alt" id="pr">In báo cáo</button></div></div><div id="rs"></div>';
+  const load = async () => { try {
+    const s = await api('/api/reports/summary', { query: { from: $('#f').value, to: $('#t').value } }), bs = s.byStatus || {};
+    $('#rs').innerHTML = `<p style="color:var(--mut)">Phạm vi: ${s.scope === 'ALL' ? 'toàn doanh nghiệp' : 'phòng ban của bạn'} · tính đến ${date(s.asOf)}</p><div class="stats">${[['Tổng hồ sơ', s.total], ['Đang sử dụng', bs.IN_USE], ['Lưu trữ', bs.ARCHIVED], ['Hết hạn', bs.EXPIRED], ['Đã hủy', bs.DISPOSED], ['Phong tỏa', s.onHold], ['Hết hạn trong 30 ngày', s.expiringIn30Days], ['Hết hạn trong 90 ngày', s.expiringIn90Days], ['Chưa xác định hạn', s.undetermined]].map(([l, v]) => `<div class="stat"><strong>${esc(v ?? 0)}</strong><span>${l}</span></div>`).join('')}</div>
+    <div class="card"><h3 style="margin-top:0">Theo trạng thái</h3>${bars(Object.entries(bs).map(([k, v]) => [REC[k]?.[0] || k, v]))}</div>
+    <div class="card"><h3 style="margin-top:0">Theo nhóm hồ sơ</h3>${(s.byGroup || []).length ? bars(s.byGroup.map(g => [g.name, g.count])) : '<p style="color:var(--mut)">Chưa có dữ liệu.</p>'}</div>
+    ${(s.byDepartment || []).length ? `<div class="card"><h3 style="margin-top:0">Theo phòng ban</h3>${table([['Phòng ban', r => esc(r.name)], ['Tổng', r => esc(r.total)], ['Đang dùng', r => esc(r.byStatus?.IN_USE)], ['Lưu trữ', r => esc(r.byStatus?.ARCHIVED)], ['Hết hạn', r => esc(r.byStatus?.EXPIRED)], ['Đã hủy', r => esc(r.byStatus?.DISPOSED)], ['Phong tỏa', r => esc(r.onHold)]], s.byDepartment)}</div>` : ''}
+    ${(s.disposedByYear || []).length ? `<div class="card"><h3 style="margin-top:0">Hồ sơ đã hủy theo năm</h3>${bars(s.disposedByYear.map(x => [x.year ?? x.label, x.count ?? x.total ?? 0]))}</div>` : ''}
+    ${['disposals', 'disposalBatches', 'extensions'].filter(k => s[k] && typeof s[k] === 'object').map(k => `<div class="card"><h3 style="margin-top:0">${k === 'extensions' ? 'Gia hạn trong kỳ' : 'Đợt hủy'}</h3>${kv(Array.isArray(s[k]) ? Object.fromEntries(s[k].map(x => [x.status || x.label, x.count])) : s[k])}</div>`).join('')}`;
+  } catch (e) { toast(e.message, true); } };
+  $('#go').onclick = load; $('#pr').onclick = () => window.print(); load();
+}
+
+// ---- Điều hướng ----
+async function render() {
+  if (!me) return loginView();
+  if (me.mustChangePassword) { $('#root').innerHTML = shell('<div class="card">Bạn cần đổi mật khẩu trước khi tiếp tục.</div>'); return changePw(true); }
+  const [, page = 'dashboard', arg] = location.hash.split('/');
+  $('#root').innerHTML = shell('<div id="view">Đang tải…</div>');
+  $('#out').onclick = async () => { await api('/api/auth/logout', { method: 'POST' }).catch(() => {}); me = null; render(); };
+  $('#pw').onclick = () => changePw(false);
+  $('#bell').onclick = showNotifs;
+  api('/api/notifications/unread-count').then(n => { const c = n?.unreadCount; if (c > 0) $('#bell').innerHTML = `Thông báo <b>${esc(c)}</b>`; }).catch(() => {});
+  const v = $('#view');
+  const pages = { dashboard: pDashboard, records: arg ? el => pRecord(el, decodeURIComponent(arg)) : pRecords, approvals: pApprovals, expired: pExpired, disposals: arg ? el => pBatch(el, decodeURIComponent(arg)) : pDisposals, audit: pAudit, alerts: pAlerts, reports: pReports, policy: pPolicy, extensions: pExtensions, holds: pHolds, admin: pAdmin };
+  try { await (pages[page] || pDashboard)(v); } catch (e) { v.innerHTML = `<div class="msg">${esc(e.message)}</div>`; }
+}
+async function boot() { try { me = await api('/api/auth/me'); } catch { me = null; } render(); }
+window.addEventListener('hashchange', () => me && render());
+boot();
+</script>
+</body>
+</html>
