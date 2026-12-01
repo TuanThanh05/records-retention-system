@@ -9,8 +9,8 @@ export default defineConfig({
         codeSplitting: {
           groups: [
             { priority: 2, name: 'react', test: /node_modules\/(react|react-dom|scheduler)\// },
-            { name: 'antd', test: /node_modules\/antd\// },
-            { priority: 1, name: 'components', test: /node_modules\/@(ant-design|rc-component)\// },
+            { name: 'antd', maxSize: 1400000, test: /node_modules\/antd\// },
+            { priority: 1, name: 'components', maxSize: 1400000, test: /node_modules\/@(ant-design|rc-component)\// },
           ],
         },
       },

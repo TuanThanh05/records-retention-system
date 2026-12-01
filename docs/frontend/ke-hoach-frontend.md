@@ -35,7 +35,7 @@ Gặp chỗ đặc tả không rõ hoặc thiếu API: **dừng lại và hỏi*
 
 | # | Phần việc | Nhánh | Phụ thuộc | Đặc tả | Trạng thái |
 |---|---|---|---|---|---|
-| FE-01 | Khung ứng dụng: khởi tạo dự án, theme, gọi API, đăng nhập, đổi mật khẩu, layout, menu theo quyền, thông báo | `feature/fe-01-khung` | – | Sẵn sàng | [ ] |
+| FE-01 | Khung ứng dụng: khởi tạo dự án, theme, gọi API, đăng nhập, đổi mật khẩu, layout, menu theo quyền, thông báo | `feature/fe-01-khung` | – | Sẵn sàng | [x] 01/12 |
 | FE-02 | Hồ sơ: tra cứu, tạo, chi tiết, sửa, file và phiên bản, gửi / rút, hủy bỏ, xuất danh sách | `feature/fe-02-ho-so` | FE-01 | Sẵn sàng | [ ] |
 | FE-03 | Hàng chờ duyệt và duyệt / từ chối lưu trữ | `feature/fe-03-hang-cho` | FE-02 | Phác thảo | [ ] |
 | FE-04 | Danh mục (nhóm, loại tài liệu) và nhãn lưu trữ (đề xuất, duyệt, so sánh phiên bản) | `feature/fe-04-nhan` | FE-01 | Phác thảo | [ ] |
@@ -196,20 +196,22 @@ Menu mong đợi theo vai trò (dùng để nghiệm thu):
 
 File `api/records.js` và `api/catalog.js` (chỉ phần đọc).
 
+**Route:** thay route chờ `/records/:objectCode?` của FE-01 bằng 3 route `/records` (tra cứu), `/records/new` (tạo, khai báo **trước** route chi tiết), `/records/:code` (chi tiết). Mục menu "Hồ sơ" vẫn sáng khi đang ở trang con.
+
 **1. Tra cứu** (`/records`, BM07), quyền `RECORD.VIEW`:
 - **PageHeader** "Hồ sơ", mô tả theo phạm vi `scopeOf('RECORD.VIEW')`:
   - `DEPARTMENT`: "Hồ sơ của phòng {tên phòng}"
   - `ALL`: "Hồ sơ toàn doanh nghiệp"
 - **Nút** bên phải PageHeader:
   - "Tạo hồ sơ" (primary), khi có `RECORD.CREATE`.
-  - "Xuất danh sách" (Dropdown: Excel / PDF), khi có `RECORD.EXPORT`. Gọi `GET /records/export` với bộ lọc hiện tại cộng `format`, dùng `downloadFile`.
+  - "Xuất danh sách" (Dropdown: Excel / PDF), khi có `RECORD.EXPORT`. Gọi `GET /records/export` với bộ lọc và sắp xếp hiện tại (bỏ `page`) cộng `format=xlsx` hoặc `format=pdf`, dùng `downloadFile`.
 - **Khung lọc** nền `surface`:
   - Hàng chính: ô tìm `q` ("Mã hoặc tiêu đề"), `status` (chọn nhiều), nút "Lọc thêm" mở các ô còn lại.
   - Ô trong "Lọc thêm":
     - `groupCode` lấy từ `GET /catalog/groups`.
     - `documentTypeCode` lấy từ `GET /catalog/document-types?groupCode=…`, đổi nhóm thì xóa loại.
     - `validity`, `onHold`.
-    - Khoảng ngày tài liệu, khoảng ngày hết hạn (`RangePicker`). Gửi lên dạng `YYYY-MM-DD`; "từ" không được lớn hơn "đến".
+    - Khoảng ngày tài liệu (`documentDateFrom`, `documentDateTo`) và khoảng ngày hết hạn (`expiryDateFrom`, `expiryDateTo`), dùng `RangePicker`. Gửi lên dạng `YYYY-MM-DD`; "từ" không được lớn hơn "đến".
     - "Chỉ hồ sơ do tôi tạo" (`mine=true`).
   - Sắp xếp: `sortBy` (Ngày tạo / Ngày hết hạn / Mã) và `sortDir`.
   - **Bộ lọc, sắp xếp và `page` đồng bộ với query string** của URL: tải lại trang hoặc bấm Back vẫn giữ nguyên.
@@ -266,7 +268,7 @@ Các nút duyệt, đánh dấu hết hiệu lực và gia hạn sẽ được t
 
 - **Thẻ "Thông tin"** (lưới 2 cột nhãn–giá trị): Loại tài liệu, Nhóm, Phòng ban (`department.name`), Người tạo (`createdBy.fullName` kèm email), Ngày tạo, Ngày tài liệu, Ngày kết thúc sự kiện, Nội dung sự kiện, Mô tả.
   - Có `lastRejectionReason` và `status === 'IN_USE'` thì hiện `Alert` vàng "Lần duyệt trước bị từ chối: {lý do}".
-  - `CANCELLED` thì hiện "Lý do hủy bỏ: {cancelReason}" và thời điểm hủy bỏ.
+  - `CANCELLED` thì hiện "Lý do hủy bỏ: {cancelReason}" và thời điểm hủy bỏ `formatDateTime(cancelledAt)`.
 - **Thẻ "Thời hạn lưu trữ":**
   - Nhãn (`label.code` – `label.name`, phiên bản), thời hạn và mốc (như form tạo).
   - "Mốc tính" là `expiry.startDate` nếu có.
@@ -275,12 +277,13 @@ Các nút duyệt, đánh dấu hết hiệu lực và gia hạn sẽ được t
 - **Thẻ "Tệp"** (dùng `canEditFiles = status === 'IN_USE' && isOwner && can('RECORD.UPDATE')`):
   - Mỗi file một dòng: tên gốc, phiên bản hiện tại (`v{versionNo}`), định dạng, `formatBytes(sizeBytes)`, `MonoText` sha256, người tải, thời điểm.
   - File `isActive === false` ghi mờ, có thẻ "Đã gỡ", xếp cuối.
+  - **Xem** và **Tải về** chỉ hiện khi `can('RECORD.DOWNLOAD')`.
   - **Xem**: chỉ với PDF, JPG, PNG và `contentAvailable`. Mở `Modal` rộng 960px chứa `<iframe>` (PDF) hoặc `<img>`, `src = /api/records/{code}/files/{id}/content?download=0&version={n}`.
   - **Tải về**: `downloadFile` với `?version={n}`.
   - **Các phiên bản**: mở rộng xem danh sách phiên bản cũ, mỗi phiên bản có nút Tải về.
   - **Thay file**: khi `canEditFiles`, tải lên bản mới qua `POST …/files/{id}/versions`.
   - **Gỡ**: khi `canEditFiles`, xác nhận rồi gọi `POST …/files/{id}/remove`.
-  - **Tải file lên**: khi `canEditFiles`, dùng `Upload` của antd với `customRequest`, gửi `FormData` trường `file`, có thanh tiến trình. `accept=".pdf,.docx,.xlsx,.jpg,.jpeg,.png"`, file trên 20 MB thì chặn trước khi gửi.
+  - **Tải file lên**: khi `canEditFiles`, dùng `Upload` của antd với `customRequest`, gửi `FormData` trường `file`, có thanh tiến trình. `accept=".pdf,.docx,.xlsx,.jpg,.jpeg,.png"`. Không tự chặn theo dung lượng ở giao diện (giới hạn là tham số `MAX_FILE_SIZE_MB` do Quản trị viên đổi được); lỗi 413 hoặc 409 từ máy chủ thì hiện `message`.
   - `contentAvailable === false` thì thay nút Xem và Tải bằng chữ "Nội dung đã hủy".
   - Lỗi khi xem hoặc tải:
     - `FILE_INTEGRITY_FAILED` (409): `Alert` đỏ "File không khớp mã băm – đã cảnh báo Quản trị hệ thống và Giám đốc".
