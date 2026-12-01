@@ -36,3 +36,12 @@ export function formatBytes(bytes) {
 export function fromNow(iso) {
   return dayjs(iso).fromNow()
 }
+
+// Hiển thị thời gian còn lại trước giờ hủy theo ngày, giờ hoặc phút.
+export function formatDuration(minutes) {
+  if (minutes <= 0) return 'Sắp đến giờ'
+  const hours = Math.floor(minutes / 60)
+  if (hours >= 24) return Math.floor(hours / 24) + ' ngày ' + hours % 24 + ' giờ'
+  if (hours >= 1) return hours + ' giờ ' + minutes % 60 + ' phút'
+  return minutes + ' phút'
+}

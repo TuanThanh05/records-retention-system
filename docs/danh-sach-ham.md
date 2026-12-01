@@ -374,7 +374,7 @@ Cột **File** tính từ `frontend/src/`, ví dụ `api/client.js`, `pages/reco
 | `exportRecords` | `api/records.js` | Xuất toàn bộ kết quả phù hợp với bộ lọc và thứ tự hiện tại | TuanThanh05 | 01/12/2026 |
 | `previewExpiry` | `api/records.js` | Lấy hạn lưu trữ dự kiến theo loại tài liệu và các ngày đã chọn | TuanThanh05 | 01/12/2026 |
 | `saveRecord` | `api/records.js` | Tạo hồ sơ hoặc cập nhật các trường đã thay đổi | TuanThanh05 | 01/12/2026 |
-| `transitionRecord` | `api/records.js` | Gửi, rút hoặc hủy bỏ hồ sơ theo thao tác đã xác nhận | TuanThanh05 | 01/12/2026 |
+| `transitionRecord` | `api/records.js` | Gửi, rút, hủy bỏ, duyệt hoặc từ chối hồ sơ theo thao tác đã xác nhận | TuanThanh05 | 01/12/2026 |
 | `uploadFile` | `api/records.js` | Gửi tệp mới hoặc phiên bản thay thế và theo dõi tiến trình | TuanThanh05 | 01/12/2026 |
 | `removeFile` | `api/records.js` | Gỡ tệp khỏi danh sách đang sử dụng | TuanThanh05 | 01/12/2026 |
 | `contentPath` | `api/records.js` | Lấy đường dẫn nội dung tệp dùng chung cho xem và tải | TuanThanh05 | 01/12/2026 |
@@ -410,3 +410,11 @@ Cột **File** tính từ `frontend/src/`, ví dụ `api/client.js`, `pages/reco
 | `renderExpiry` | `pages/records/recordValues.js` | Hiển thị hạn dự kiến hoặc chính thức của hồ sơ | TuanThanh05 | 01/12/2026 |
 | `retentionText` | `pages/records/recordValues.js` | Mô tả thời hạn và mốc tính theo nhãn lưu trữ | TuanThanh05 | 01/12/2026 |
 | `showFieldErrors` | `pages/records/recordValues.js` | Gắn các lỗi kiểm tra dữ liệu của máy chủ vào trường tương ứng | TuanThanh05 | 01/12/2026 |
+| `getApprovals` | `api/records.js` | Lấy hàng chờ duyệt của tài khoản đang đăng nhập | TuanThanh05 | 01/12/2026 |
+| `formatDuration` | `utils/format.js` | Hiển thị thời gian còn lại trước giờ hủy theo ngày, giờ hoặc phút | TuanThanh05 | 01/12/2026 |
+| `codeColumn` | `pages/approvals/ApprovalQueue.jsx` | Tạo cột mã nghiệp vụ liên kết tới trang chi tiết tương ứng | TuanThanh05 | 01/12/2026 |
+| `ApprovalQueue` | `pages/approvals/ApprovalQueue.jsx` | Hiển thị các nhóm việc chờ mà máy chủ trả về theo quyền của tài khoản | TuanThanh05 | 01/12/2026 |
+| `RecordApproval` | `pages/records/RecordApproval.jsx` | Duyệt hoặc từ chối hồ sơ đang nằm trong hàng chờ của tài khoản | TuanThanh05 | 01/12/2026 |
+| `onSuccess` | `pages/records/RecordApproval.jsx` | Áp dụng chi tiết mới và đồng bộ hàng chờ, danh sách hồ sơ và thông báo | TuanThanh05 | 01/12/2026 |
+| `onError` | `pages/records/RecordApproval.jsx` | Hiện lỗi trường nhập hoặc nạp lại quyền duyệt khi hồ sơ đã thay đổi | TuanThanh05 | 01/12/2026 |
+| `confirmApproval` | `pages/records/RecordApproval.jsx` | Xác nhận nhãn và hạn dự kiến trước khi duyệt lưu trữ | TuanThanh05 | 01/12/2026 |

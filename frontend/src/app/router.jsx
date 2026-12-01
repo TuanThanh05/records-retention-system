@@ -1,4 +1,5 @@
 import { createBrowserRouter, Navigate } from 'react-router'
+import { ComingSoon } from '../components/ComingSoon'
 import { Result } from 'antd'
 import { menu } from './menu'
 import { RequirePermission } from '../auth/RequirePermission'
@@ -25,6 +26,7 @@ export const router = createBrowserRouter([
     { path: '/change-password', element: <RequirePermission anyOf={['ACCOUNT.CHANGE_PASSWORD']}><ChangePassword /></RequirePermission> },
     { path: '/records/new', element: <RequirePermission anyOf={['RECORD.CREATE']}><RecordCreate /></RequirePermission> },
     { path: '/records/:code', element: <RequirePermission anyOf={['RECORD.VIEW']}><RecordDetail /></RequirePermission> },
+    { path: '/labels/proposals/:id', element: <RequirePermission anyOf={['LABEL.VIEW']}><ComingSoon title="Đề xuất nhãn" task="FE-04" /></RequirePermission> },
     ...menu.map(({ path, anyOf, element }) => ({
       path: detailPaths.has(path) ? path + '/:objectCode?' : path,
       element: <RequirePermission anyOf={anyOf}>{element}</RequirePermission>,
