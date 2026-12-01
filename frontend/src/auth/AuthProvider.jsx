@@ -51,7 +51,7 @@ export function AuthProvider({ router, children }) {
     // Kiểm tra cookie khi tương tác kể cả trên các trang chờ chưa gọi API.
     function checkSession() {
       if (!cache.getQueryData(['me'])) return
-      cache.fetchQuery({ queryKey: ['me'], queryFn: getMe, staleTime: 0 }).catch((error) => {
+      cache.fetchQuery({ queryKey: ['me'], queryFn: getMe, staleTime: 10000 }).catch((error) => {
         if (error.status === 401) expireSession()
       })
     }

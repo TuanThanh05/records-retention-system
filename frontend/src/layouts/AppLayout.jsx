@@ -4,6 +4,7 @@ import { Link, Outlet, useLocation } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
 import { menu } from '../app/menu'
 import { NotificationBell } from '../components/NotificationBell'
+import { colors } from '../styles/theme'
 import { ROLE_VN } from '../utils/labels'
 
 // Hiển thị đầu trang, tài khoản và thanh điều hướng theo quyền hiện hành.
@@ -13,7 +14,10 @@ export function AppLayout() {
   const entries = menu.filter((item) => canAny(...item.anyOf))
   const roles = me.roles.map((role) => ROLE_VN[role.code] ?? role.name).join(', ')
   const accountMenu = [
-    { key: 'info', disabled: true, label: <div>{me.fullName}<br />{[me.department?.name, roles].filter(Boolean).join(' · ')}</div> },
+    { key: 'info', disabled: true, label: <div>
+      <span style={{ color: colors.text, fontWeight: 500 }}>{me.fullName}</span><br />
+      <span style={{ color: colors.textMuted, fontSize: 12 }}>{[me.department?.name, roles].filter(Boolean).join(' · ')}</span>
+    </div> },
     { type: 'divider' },
     ...(can('ACCOUNT.CHANGE_PASSWORD') ? [{ key: 'password', icon: <KeyOutlined />, label: <Link to="/change-password">Đổi mật khẩu</Link> }] : []),
     { key: 'logout', icon: <LogoutOutlined />, label: 'Đăng xuất', onClick: () => logout() },
