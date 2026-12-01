@@ -11,11 +11,13 @@ Tài liệu gốc của phần giao diện React: chia việc, đặc tả từn
 
 ## 1. Cách làm mỗi phần việc
 
+Nhánh tích hợp **`frontend`**: mọi phần việc FE merge vào đây trước. Khi xong cả FE-01…FE-08 và nghiệm thu toàn bộ, mở một Pull Request duy nhất `frontend` → `main`. Backend có sửa gì trên `main` thì merge `main` vào `frontend` để cập nhật.
+
 1. Đặc tả của phần việc được viết ở mục 4 trước khi bắt đầu. Trong đặc tả ghi trạng thái **Sẵn sàng**.
-2. Làm trên nhánh `feature/fe-<số>-<tên>`, tạo từ `main` mới nhất. Chỉ sửa trong `frontend/` và phần Frontend của `docs/danh-sach-ham.md`.
+2. Làm trên nhánh `feature/fe-<số>-<tên>`, tạo từ `frontend` mới nhất. Chỉ sửa trong `frontend/` và phần Frontend của `docs/danh-sach-ham.md`.
 3. Xong thì tự kiểm theo mục 2, rồi commit và push nhánh.
 4. Review: tải nhánh về, build và lint, chạy giao diện với backend thật theo từng vai trò, đối chiếu API, quyền và quy ước. Kết quả là danh sách lỗi ghi `file:dòng – lý do – cách sửa`.
-5. Sửa hết lỗi rồi review lại. Đạt thì mở Pull Request vào `main`, merge, cập nhật trạng thái ở mục 3.
+5. Sửa hết lỗi rồi review lại. Đạt thì mở Pull Request vào `frontend`, merge, cập nhật trạng thái ở mục 3.
 
 Gặp chỗ đặc tả không rõ hoặc thiếu API: **dừng lại và hỏi**, không tự đoán, không tự thêm API hay thư viện.
 
@@ -345,4 +347,5 @@ Các nút duyệt, đánh dấu hết hiệu lực và gia hạn sẽ được t
 | 01/12/2026 | Giao diện React 19 + Vite 8, JavaScript, Ant Design 6, React Router 8 (gói `react-router`), Axios, TanStack Query 5 | Khớp bảng 1.3 của báo cáo; phiên bản ổn định mới nhất lúc bắt đầu |
 | 01/12/2026 | Phong cách tối giản đen trắng, nhấn tím, khung terminal cho nhật ký; token cố định trong `styles/theme.js` | Nhóm chọn; token đã dựng thử và build qua |
 | 01/12/2026 | Phông Inter và JetBrains Mono tự host qua `@fontsource` | Không phụ thuộc CDN bên ngoài, hợp với chính sách bảo mật nội dung |
+| 01/12/2026 | Dùng nhánh tích hợp `frontend`: phần việc FE merge vào `frontend`, xong hết mới merge vào `main` | `main` chỉ nhận giao diện đã hoàn chỉnh |
 | 01/12/2026 | Bỏ bản HTML thuần (`feature/fe-giao-dien`), chỉ giữ làm tham khảo; không merge | Báo cáo ghi React |
