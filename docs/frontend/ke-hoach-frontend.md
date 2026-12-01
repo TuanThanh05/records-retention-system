@@ -37,8 +37,8 @@ Gặp chỗ đặc tả không rõ hoặc thiếu API: **dừng lại và hỏi*
 |---|---|---|---|---|---|
 | FE-01 | Khung ứng dụng: khởi tạo dự án, theme, gọi API, đăng nhập, đổi mật khẩu, layout, menu theo quyền, thông báo | `feature/fe-01-khung` | – | Sẵn sàng | [x] 01/12 |
 | FE-02 | Hồ sơ: tra cứu, tạo, chi tiết, sửa, file và phiên bản, gửi / rút, hủy bỏ, xuất danh sách | `feature/fe-02-ho-so` | FE-01 | Sẵn sàng | [x] 01/12 |
-| FE-03 | Hàng chờ duyệt và duyệt / từ chối lưu trữ | `feature/fe-03-hang-cho` | FE-02 | Sẵn sàng | [ ] |
-| FE-04 | Danh mục (nhóm, loại tài liệu) và nhãn lưu trữ (đề xuất, duyệt, so sánh phiên bản) | `feature/fe-04-nhan` | FE-01 | Phác thảo | [ ] |
+| FE-03 | Hàng chờ duyệt và duyệt / từ chối lưu trữ | `feature/fe-03-hang-cho` | FE-02 | Sẵn sàng | [x] 01/12 |
+| FE-04 | Danh mục (nhóm, loại tài liệu) và nhãn lưu trữ (đề xuất, duyệt, so sánh phiên bản) | `feature/fe-04-nhan` | FE-03 | Sẵn sàng | [ ] |
 | FE-05 | Cảnh báo hạn, đánh dấu hết hiệu lực, rà soát hết hạn, gia hạn, phong tỏa | `feature/fe-05-han` | FE-02 | Phác thảo | [ ] |
 | FE-06 | Đợt hủy: lập, duyệt cấp 1 / cấp 2, thu hồi, biên bản, xuất BM05 | `feature/fe-06-dot-huy` | FE-05 | Phác thảo | [ ] |
 | FE-07 | Nhật ký, kiểm tra toàn vẹn, điểm neo | `feature/fe-07-nhat-ky` | FE-01 | Phác thảo | [ ] |
@@ -388,11 +388,161 @@ Thêm vào `api/records.js` hàm `getApprovals()`. Duyệt và từ chối dùng
 
 ---
 
-### FE-04 → FE-08 (phác thảo)
+### FE-04 – Danh mục và nhãn lưu trữ
+
+**Mục tiêu:** Cán bộ lưu trữ quản lý nhóm hồ sơ, loại tài liệu và lập đề xuất nhãn (BM02, BM14, BM15); Giám đốc xem so sánh, cảnh báo rút ngắn thời hạn rồi phê duyệt hoặc từ chối; mọi người có `LABEL.VIEW` xem nhãn, lịch sử phiên bản và so sánh hai phiên bản.
+
+**API dùng** (chi tiết trong `danh-sach-api.md`, nhóm 3 và 4):
+- Danh mục: `GET/POST /catalog/groups`, `PATCH /catalog/groups/{code}`, `POST …/deactivate`, `POST …/activate`; `GET/POST /catalog/document-types`, `PATCH /catalog/document-types/{code}`, `POST …/deactivate`, `POST …/activate`.
+- Nhãn: `GET /labels`, `GET /labels/{code}`, `GET /labels/{code}/compare?from=&to=`.
+- Đề xuất: `GET/POST /labels/proposals`, `GET/PATCH /labels/proposals/{id}`, `POST …/submit`, `…/withdraw`, `…/approve` (không body), `…/reject` (`{ comment }`, 10–500 ký tự).
+
+**Chuẩn bị:**
+- `api/catalog.js` thêm các hàm ghi của danh mục; tạo `api/labels.js`.
+- Chuyển `retentionText` từ `pages/records/recordValues.js` sang `utils/format.js` và `showFieldErrors` sang `utils/form.js` (file mới), sửa import ở `pages/records/`. Cập nhật cột File trong `danh-sach-ham.md`.
+- Query key: `['catalog', 'groups']`, `['catalog', 'types', params]`, `['labels', 'list']`, `['labels', 'detail', code]`, `['labels', 'proposals', params]`, `['labels', 'proposal', id]`. Sau mỗi thao tác ghi thì `invalidateQueries` cho `['catalog']` và `['labels']`; thao tác gửi, rút, duyệt, từ chối đề xuất thì thêm `['approvals']` và `['notifications']`.
+- `retentionText` dùng được cho cả nhãn hồ sơ lẫn `active` của danh sách nhãn và từng phiên bản (các trường `retentionType`, `retentionYears`, `startTrigger`, `eventName` trùng tên).
+- Trạng thái nhóm và loại tài liệu dùng `CATALOG_VN`; trạng thái và loại đề xuất dùng `PROPOSAL_VN`; tông màu theo `toneOf`.
+
+**Route** (khai báo đúng thứ tự, thay route chờ `/labels/proposals/:id` của FE-03 và route `/labels/:objectCode?`):
+
+| Đường dẫn | Màn hình | Quyền |
+|---|---|---|
+| `/catalog` | Danh mục (2 tab) | `CATALOG.MANAGE` |
+| `/labels` | Nhãn lưu trữ (2 tab) | `LABEL.VIEW` |
+| `/labels/proposals/new` | Lập đề xuất | `LABEL.PROPOSE` |
+| `/labels/proposals/:id` | Chi tiết đề xuất | `LABEL.VIEW` |
+| `/labels/:code` | Chi tiết nhãn | `LABEL.VIEW` |
+
+Tab đang mở ghi vào query string `?tab=`, tải lại trang vẫn giữ.
+
+**1. Danh mục** (`/catalog`), PageHeader "Danh mục", mô tả "Nhóm hồ sơ và loại tài liệu dùng để gắn nhãn lưu trữ".
+
+*Tab "Nhóm hồ sơ"* (`?tab=groups`, mặc định):
+- Nút "Thêm nhóm" (primary) mở `Modal` BM14:
+  - Mã: bắt buộc, tự đổi chữ in hoa khi gõ, mẫu `^[A-Z0-9_-]{1,20}$`, ghi chú "Chữ in hoa, số, `_` hoặc `-`, tối đa 20 ký tự".
+  - Tên: bắt buộc, tối đa 150. Mô tả: tối đa 500, có bộ đếm.
+  - Gọi `POST /catalog/groups`. Mô tả để trống thì không gửi trường này.
+- Bảng: Mã (`MonoText`), Tên, Mô tả, Số loại tài liệu (`typeCount`), Nhãn hiệu lực (`activeLabels`), Trạng thái (`StatusTag`), Thao tác.
+- Thao tác:
+  - **Sửa**: cùng Modal, ô Mã chỉ đọc; `PATCH` chỉ gửi trường đã đổi.
+  - **Ngừng sử dụng** (khi `ACTIVE`) hoặc **Mở lại** (khi `INACTIVE`): `Modal.confirm` rồi gọi API tương ứng.
+
+*Tab "Loại tài liệu"* (`?tab=types`):
+- Lọc: nhóm (Select lấy từ `GET /catalog/groups`), trạng thái (`ACTIVE` / `INACTIVE`). Bộ lọc ghi vào query string cùng `tab`.
+- Nút "Thêm loại tài liệu" (primary) mở `Modal` BM15: Mã (như nhóm), Tên, Nhóm (bắt buộc, chỉ nhóm `ACTIVE`), Mô tả. Gọi `POST /catalog/document-types`.
+- Bảng:
+
+| Cột | Hiển thị |
+|---|---|
+| Mã | `MonoText` |
+| Tên | |
+| Nhóm | `group.name` |
+| Nhãn | có `label`: `MonoText` link `/labels/{label.code}` ghi "{code} v{versionNo}" và `retentionText(label)` ở dòng dưới; `null`: `StatusTag tone="warning"` "Chưa có nhãn" |
+| Tạo hồ sơ | `usable` đúng: `StatusTag tone="success"` "Dùng được"; sai: chữ `textMuted` "Chưa dùng được" |
+| Trạng thái | `StatusTag` |
+| Thao tác | Sửa (Tên, Mô tả; ô Mã và Nhóm chỉ đọc), Ngừng sử dụng / Mở lại |
+
+- Lỗi 409 (ví dụ ngừng nhóm còn nhãn đang hiệu lực, mở lại loại tài liệu khi nhóm đã ngừng, mã trùng) hiện `message`; lỗi 422 tô đỏ ô.
+
+**2. Nhãn lưu trữ** (`/labels`), PageHeader "Nhãn lưu trữ"; nút "Lập đề xuất" (primary, khi `can('LABEL.PROPOSE')`) tới `/labels/proposals/new`.
+
+*Tab "Nhãn"* (`?tab=labels`, mặc định), dữ liệu `GET /labels`:
+
+| Cột | Hiển thị |
+|---|---|
+| Mã nhãn | `MonoText` link `/labels/{code}` |
+| Tên | `name` |
+| Nhóm | `group.name` |
+| Phiên bản hiệu lực | `active` có: "v{active.versionNo}"; `null`: `StatusTag` neutral "Đã ngừng áp dụng" |
+| Thời hạn | `retentionText(active)`; `active` null thì "—" |
+| Cảnh báo trước | `active.warningDays` có: "{n} ngày"; không thì "—" |
+| Dữ liệu cá nhân | `active.containsPersonalData`: "Có" / "Không" |
+| Loại tài liệu | số phần tử `documentTypes`; `Tooltip` liệt kê các mã |
+| Hiệu lực từ | `formatDateTime(active.effectiveAt)` |
+| Đề xuất đang mở | `openProposal` có: link `/labels/proposals/{openProposal.id}` ghi "v{versionNo} – {PROPOSAL_VN[proposalType]} – {PROPOSAL_VN[status]}"; không thì "—" |
+
+*Tab "Đề xuất"* (`?tab=proposals`), dữ liệu `GET /labels/proposals?status=`, lọc trạng thái ghi vào query string:
+
+| Cột | Hiển thị |
+|---|---|
+| Đề xuất | link `/labels/proposals/{id}` ghi "{labelCode} v{versionNo}" (dạng `MonoText`) |
+| Loại | `PROPOSAL_VN[proposalType]` |
+| Tên nhãn | `labelName` |
+| Trạng thái | `StatusTag` |
+| Người lập | `createdBy` |
+| Ngày gửi | `formatDateTime(submittedAt)`, chưa gửi thì "—" |
+| Người duyệt | `reviewedBy` hoặc "—" |
+
+**3. Chi tiết nhãn** (`/labels/:code`), dữ liệu `GET /labels/{code}`; 404 thì hiện "Không tìm thấy nhãn" và nút "Về danh sách".
+- PageHeader: tiêu đề `name`, mô tả `MonoText` mã nhãn.
+- Nút (khi `can('LABEL.PROPOSE')`, nhãn có phiên bản `ACTIVE` và không có phiên bản `DRAFT`/`PENDING`/`REJECTED` nào trong `versions`):
+  - "Đề xuất sửa" tới `/labels/proposals/new?type=UPDATE&label={code}`.
+  - "Đề xuất ngừng áp dụng" tới `/labels/proposals/new?type=DEACTIVATE&label={code}`.
+- Thẻ "Lịch sử phiên bản": bảng mỗi phiên bản một dòng, mới nhất trên cùng:
+  - Phiên bản (link `/labels/proposals/{id}`), Loại đề xuất, Trạng thái, Thời hạn (`retentionText`), Loại tài liệu (số lượng, Tooltip mã), Hiệu lực từ (`effectiveAt`), Hết hiệu lực (`retiredAt`), Số hồ sơ đang gắn (`recordCount`), Người lập, Người duyệt.
+- Thẻ "So sánh phiên bản" (khi có từ 2 phiên bản trở lên):
+  - Hai `Select` "Từ phiên bản" và "Đến phiên bản" (mặc định hai phiên bản mới nhất), nút "So sánh".
+  - Gọi `GET /labels/{code}/compare?from=&to=`. Kết quả hiện bằng component dùng chung `pages/labels/ChangeTable.jsx`: bảng Trường (`label`) | Cũ | Mới. Giá trị `true`/`false` → "Có"/"Không", `null` → "—", mảng → nối bằng dấu phẩy, mã trong `LABEL_VN` → tên tiếng Việt. Không có thay đổi thì "Hai phiên bản giống nhau".
+
+**4. Lập đề xuất** (`/labels/proposals/new`, BM02), `Steps` 3 bước, nút "Tiếp" / "Quay lại" kiểm tra các ô của bước hiện tại trước khi sang bước sau:
+- **Bước 1 – Loại đề xuất:**
+  - `Radio` "Tạo nhãn mới" (`CREATE`), "Sửa nhãn" (`UPDATE`), "Ngừng áp dụng nhãn" (`DEACTIVATE`). Lấy giá trị ban đầu từ `?type=`.
+  - `CREATE`: Mã nhãn (bắt buộc, tự in hoa, mẫu `^[A-Z0-9-]{1,20}$`, ghi chú "ví dụ KT-10N") và Nhóm hồ sơ (bắt buộc, chỉ nhóm `ACTIVE`).
+  - `UPDATE`, `DEACTIVATE`: chọn Nhãn (Select từ `GET /labels`, chỉ nhãn có `active` và `openProposal` rỗng; lấy giá trị ban đầu từ `?label=`). Chọn xong thì gọi `GET /labels/{code}` và điền sẵn các ô bước 2, 3 từ phiên bản `ACTIVE` (kể cả `documentTypes`). Nhóm của nhãn lấy từ `groupCode` của phiên bản đó.
+- **Bước 2 – Luật lưu trữ** (bỏ qua với `DEACTIVATE`):
+  - Tên nhãn (bắt buộc, tối đa 150).
+  - Kiểu thời hạn: `Radio` "Có thời hạn" (`FIXED`) / "Vĩnh viễn" (`PERMANENT`).
+  - Khi `FIXED`: Thời hạn T (năm, `InputNumber` 1–100, bắt buộc); Mốc tính (`Select` theo `LABEL_VN`, bắt buộc); Tên sự kiện (bắt buộc khi mốc là `EVENT_END`, tối đa 100, ẩn với mốc khác); Số ngày cảnh báo trước N (`InputNumber` 1–365, mặc định 30, bắt buộc).
+  - Có dữ liệu cá nhân (`Switch`, mặc định tắt), ghi chú "Bật thì khi hủy, tiêu đề hồ sơ sẽ được che".
+  - Loại tài liệu áp dụng: `Select mode="multiple"` từ `GET /catalog/document-types?groupCode={nhóm}&status=ACTIVE`, bắt buộc ít nhất 1. Mỗi lựa chọn ghi "Tên (mã)", kèm "đang có nhãn {code}" nếu loại đó đã có nhãn khác.
+- **Bước 3 – Căn cứ và lý do:**
+  - Căn cứ pháp lý (`TextArea`, bắt buộc trừ `DEACTIVATE`, tối đa 1.000, có bộ đếm).
+  - Lý do đề xuất (`TextArea`, 10–1.000 ký tự, bắt buộc, có bộ đếm).
+  - Khối tóm tắt chỉ đọc (`Descriptions`) toàn bộ nội dung sẽ gửi.
+  - Nút "Lưu nháp" (primary).
+- **Dữ liệu gửi** `POST /labels/proposals`. Máy chủ từ chối mọi trường thừa, nên chỉ gửi đúng các trường sau:
+  - `CREATE`: `proposalType, labelCode, groupCode, labelName, legalBasis, retentionType, retentionYears, startTrigger, eventName, warningDays, containsPersonalData, documentTypeCodes, proposalReason`.
+  - `UPDATE`: như `CREATE` nhưng **không có** `groupCode`.
+  - `DEACTIVATE`: `proposalType, labelCode, proposalReason`, thêm `legalBasis` nếu có nhập.
+  - Khi `PERMANENT`: gửi `retentionYears`, `startTrigger`, `eventName`, `warningDays` là `null`. Khi mốc khác `EVENT_END`: `eventName` là `null`.
+- Thành công: báo "Đã lưu nháp đề xuất", chuyển tới `/labels/proposals/{id}`.
+- Lỗi 422: tô đỏ ô theo `details[].field` và nhảy về bước có ô lỗi đầu tiên. Lỗi 409 (mã nhãn trùng, nhãn đang có đề xuất mở, loại tài liệu nằm trong đề xuất khác): hiện `message`; nếu `details` là mảng `{ documentType, label }` thì liệt kê "Loại {documentType} đang trong đề xuất của nhãn {label}".
+
+**5. Chi tiết đề xuất** (`/labels/proposals/:id`), dữ liệu `GET /labels/proposals/{id}`:
+- PageHeader: tiêu đề "{labelName}"; mô tả gồm `MonoText` "{labelCode} v{versionNo}", `StatusTag` trạng thái, `StatusTag` loại đề xuất.
+- `status === 'REJECTED'`: `Alert` vàng "Bị từ chối: {reviewComment}" kèm "Sửa đề xuất để chuyển về Nháp rồi gửi lại".
+- `warnings` có phần tử: mỗi cảnh báo một `Alert` đỏ: `message`, dòng "{old} → {new}", và "Đang có {affectedRecords} hồ sơ gắn phiên bản hiện hành" nếu có trường này.
+- Thẻ "Nội dung đề xuất" (`Descriptions` 2 cột): Nhóm (`groupCode`), Kiểu thời hạn, Thời hạn (`retentionText`), Cảnh báo trước, Dữ liệu cá nhân, Loại tài liệu áp dụng (danh sách mã), Căn cứ pháp lý, Lý do đề xuất, Người lập, Ngày lập, Ngày gửi, Người duyệt, Ngày duyệt, Ý kiến duyệt, Hiệu lực từ.
+- Thẻ "So sánh với phiên bản {comparison.againstVersionNo}" khi `comparison` có, dùng `ChangeTable`.
+- **Nút của người lập** (`createdBy === me.email` và `can('LABEL.PROPOSE')`):
+
+| Nút | Hiện khi | Hành động |
+|---|---|---|
+| Sửa | `DRAFT` hoặc `REJECTED` | `Drawer` rộng 640 với các ô của bước 2 và 3 (đề xuất `DEACTIVATE` chỉ có Căn cứ và Lý do), điền sẵn từ đề xuất. `PATCH` **chỉ các trường đã đổi**; đổi danh sách loại tài liệu thì gửi cả mảng `documentTypeCodes` mới |
+| Gửi duyệt (primary) | `DRAFT` | Xác nhận "Gửi đề xuất cho Giám đốc phê duyệt?", gọi `…/submit` |
+| Rút về nháp | `PENDING` | Xác nhận, gọi `…/withdraw` |
+
+- **Nút của Giám đốc** (`can('LABEL.APPROVE')`, `status === 'PENDING'`, người xem khác người lập):
+  - **Phê duyệt** (primary): `Modal` xác nhận "Phê duyệt đề xuất {labelCode} v{versionNo}? Phiên bản đang hiệu lực (nếu có) sẽ chuyển sang Đã thay thế." Khi `warnings` có phần tử: nhắc lại các cảnh báo, và nút Phê duyệt bị khóa cho đến khi tick "Tôi đã xem cảnh báo rút ngắn thời hạn". Gọi `…/approve`.
+  - Sau khi phê duyệt, nếu kết quả có `typesWithoutLabel` khác rỗng: `Modal.warning` "Các loại tài liệu sau không còn nhãn và sẽ không tạo hồ sơ mới được cho đến khi được gắn nhãn khác: {danh sách}".
+  - **Từ chối** (danger): `Modal` ô "Lý do từ chối" 10–500 ký tự, có bộ đếm; gọi `…/reject` với `{ comment }`.
+- Sau mọi thao tác thành công: báo kết quả rồi `invalidateQueries` (không ghi thẳng kết quả vào cache, vì kết quả phê duyệt không có `comparison` và `warnings`). Lỗi 409, 403 (`SEPARATION_OF_DUTIES`, `NOT_PROPOSAL_OWNER`): hiện `message` và làm mới chi tiết.
+
+**Nghiệm thu FE-04:**
+1. **Cán bộ lưu trữ** thêm nhóm "Nhân sự" (mã `NS`), thêm hai loại tài liệu "Hợp đồng lao động" (`HDLD`) và "Quyết định nghỉ việc" (`QDNV`) vào nhóm này. Hai loại hiện "Chưa có nhãn" và "Chưa dùng được". Thêm trùng mã thì hiện lỗi của máy chủ. Sửa tên nhóm được. Ngừng rồi mở lại một loại được. Tải lại trang vẫn giữ tab và bộ lọc.
+2. Lập đề xuất **tạo nhãn** `NS-5N`: 5 năm, mốc "Kết thúc sự kiện"; để trống tên sự kiện thì không sang được bước 3; chọn `HDLD`. Lưu nháp thì chuyển tới chi tiết. Sửa trong Drawer, thêm `QDNV`: PATCH chỉ có `documentTypeCodes`. Gửi duyệt, rồi rút về nháp, rồi gửi lại.
+3. **Giám đốc** thấy đề xuất trong Hàng chờ duyệt, mở chi tiết từ link, phê duyệt. Danh mục hiện cả hai loại "Dùng được" kèm nhãn `NS-5N v1`. Nhân viên tạo được hồ sơ loại `HDLD`.
+4. Lập đề xuất **sửa** `NS-5N` (từ nút "Đề xuất sửa" ở chi tiết nhãn): các ô được điền sẵn; đổi thành 3 năm, bỏ `QDNV`. Giám đốc mở chi tiết thấy Alert rút ngắn "5 năm → 3 năm" và bảng so sánh; nút Phê duyệt khóa đến khi tick xác nhận. Phê duyệt xong hiện cảnh báo `QDNV` không còn nhãn. Chi tiết nhãn có 2 phiên bản (v1 Đã thay thế/ngừng, v2 Đang hiệu lực); so sánh v1 với v2 ra đúng các trường đã đổi.
+5. Giám đốc **từ chối** một đề xuất khác với lý do dưới 10 ký tự bị chặn; lý do hợp lệ thì Cán bộ lưu trữ thấy Alert "Bị từ chối: …", sửa được, và sau khi sửa trạng thái về Nháp.
+6. **Giám đốc** không thấy nút Lập đề xuất và không vào được `/catalog` (trang 403). Cán bộ lưu trữ không thấy nút Phê duyệt ở đề xuất của chính mình.
+
+---
+
+### FE-05 → FE-08 (phác thảo)
 
 | # | Phạm vi | API chính |
 |---|---|---|
-| FE-04 | `/catalog` (2 tab nhóm, loại tài liệu: thêm, sửa, ngừng, mở lại); `/labels` (danh sách, chi tiết, lịch sử phiên bản, so sánh); đề xuất nhãn BM02 dạng 3 bước; Giám đốc duyệt / từ chối, có cảnh báo rút ngắn thời hạn | `/catalog/*`, `/labels/*` |
 | FE-05 | `/alerts` (3 tab, đánh dấu hết hiệu lực BM11); `/expired` (rà soát, chọn nhiều để đánh dấu đủ điều kiện hủy); `/extensions` (danh sách, chi tiết, lập BM03, duyệt / từ chối); `/holds` (đặt BM04 kèm tệp căn cứ trường `evidence`, gỡ, chi tiết) | `/retention/*`, `/extensions/*`, `/holds/*`, `POST /records/{code}/mark-ended` |
 | FE-06 | `/disposals` (danh sách, lập đợt BM05, sửa đợt Nháp); chi tiết đợt có thanh tiến trình 5 bước; đề nghị loại, duyệt cấp 1, cấp 2, trả lại, thu hồi BM17 (đếm ngược `minutesLeft`); tải biên bản BM16, xuất BM05 | `/disposals/*` |
 | FE-07 | `/audit`: bảng nhật ký (lọc theo BM18, 50 dòng); kiểm tra toàn vẹn BM19 với kết quả trong `TerminalPanel`; lịch sử kiểm tra; tab **Điểm neo** (danh sách, nút Đối chiếu, nút Tải tệp neo) | `/audit/logs`, `/audit/verify`, `/audit/checks`, `/audit/anchors`, `/audit/anchors/verify`, `/audit/anchors/file` |
@@ -407,4 +557,5 @@ Thêm vào `api/records.js` hàm `getApprovals()`. Duyệt và từ chối dùng
 | 01/12/2026 | Phông Inter và JetBrains Mono tự host qua `@fontsource` | Không phụ thuộc CDN bên ngoài, hợp với chính sách bảo mật nội dung |
 | 01/12/2026 | Dùng nhánh tích hợp `frontend`: phần việc FE merge vào `frontend`, xong hết mới merge vào `main` | `main` chỉ nhận giao diện đã hoàn chỉnh |
 | 01/12/2026 | Nút Duyệt / Từ chối ở chi tiết hồ sơ chỉ hiện khi hồ sơ có trong `items` của `GET /records/approvals` | Quy tắc ai duyệt (Trưởng phòng hay Cán bộ lưu trữ, khác người tạo) do máy chủ tính; giao diện không có đủ dữ liệu để tự đoán |
+| 01/12/2026 | Đề xuất nhãn lập theo 3 bước; chỉ gửi đúng trường theo loại đề xuất vì máy chủ từ chối trường thừa | Khớp BM02 phần A, B, C và lược đồ kiểm tra của API |
 | 01/12/2026 | Bỏ bản HTML thuần (`feature/fe-giao-dien`), chỉ giữ làm tham khảo; không merge | Báo cáo ghi React |
