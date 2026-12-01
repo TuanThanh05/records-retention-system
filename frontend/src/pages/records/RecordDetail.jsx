@@ -1,4 +1,4 @@
-import { Alert, Button, Card, Descriptions, Result, Spin, Timeline } from 'antd'
+import { Alert, Button, Card, Descriptions, Result, Space, Spin, Timeline } from 'antd'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useParams } from 'react-router'
 import { getRecord } from '../../api/records'
@@ -11,6 +11,7 @@ import { formatDate, formatDateTime } from '../../utils/format'
 import { RECORD_VN, VALIDITY_VN, HISTORY_ACTION_VN, toneOf } from '../../utils/labels'
 import { colors } from '../../styles/theme'
 import { renderExpiry, retentionText } from './recordValues'
+import { RecordApproval } from './RecordApproval'
 import { RecordActions } from './RecordActions'
 import { RecordFiles } from './RecordFiles'
 
@@ -36,7 +37,9 @@ export function RecordDetail() {
   const label = record.label
   const history = [...record.history].sort((a, b) => a.seq - b.seq)
   return <>
-    <PageHeader title={record.title} actions={<RecordActions key={code} record={record} isOwner={isOwner} />}
+    <PageHeader title={record.title} actions={<Space key={code} wrap>
+      <RecordActions record={record} isOwner={isOwner} /><RecordApproval record={record} />
+    </Space>}
       description={<span style={{ display: 'inline-flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}><MonoText>{code}</MonoText>
         <StatusTag tone={toneOf(record.status)}>{RECORD_VN[record.status]}</StatusTag>
         <StatusTag>{VALIDITY_VN[record.validity]}</StatusTag>

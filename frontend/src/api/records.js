@@ -34,7 +34,7 @@ export async function saveRecord(code, values) {
   return result.data
 }
 
-// Gửi, rút hoặc hủy bỏ hồ sơ theo thao tác đã xác nhận.
+// Gửi, rút, hủy bỏ, duyệt hoặc từ chối hồ sơ theo thao tác đã xác nhận.
 export async function transitionRecord(code, action, body) {
   return (await client.post(recordPath(code) + '/' + action, body)).data
 }
@@ -55,4 +55,9 @@ export async function removeFile(code, id) {
 // Lấy đường dẫn nội dung tệp dùng chung cho xem và tải.
 export function contentPath(code, id) {
   return recordPath(code) + '/files/' + encodeURIComponent(id) + '/content'
+}
+
+// Lấy hàng chờ duyệt của tài khoản đang đăng nhập.
+export async function getApprovals({ signal } = {}) {
+  return (await client.get('/records/approvals', { signal })).data
 }
