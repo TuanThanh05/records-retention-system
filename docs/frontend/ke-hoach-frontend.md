@@ -24,6 +24,7 @@ Gặp chỗ đặc tả không rõ hoặc thiếu API: **dừng lại và hỏi*
 ## 2. Điều kiện "xong" (áp dụng mọi phần việc)
 
 - [ ] `npm run build` và `npm run lint` (trong `frontend/`) không lỗi, không cảnh báo mới.
+- [ ] Bản build chạy được: `npx vite preview` (cổng 4173; thêm `http://localhost:4173` vào `CORS_ORIGINS` trong `backend/.env` để đăng nhập được), mở các trang vừa làm không bị trắng trang, không có lỗi JavaScript trong Console.
 - [ ] Mọi lời gọi API đúng đường dẫn và tên trường trong `danh-sach-api.md`; chỉ gọi qua `api/client.js`.
 - [ ] Menu, route và nút hiện đúng theo quyền và điều kiện trong đặc tả; đăng nhập thử bằng mỗi vai trò liên quan.
 - [ ] Lỗi API hiện `message` tiếng Việt; lỗi 422 tô đỏ đúng ô; trạng thái đang tải và danh sách rỗng đều có hiển thị.
@@ -38,8 +39,8 @@ Gặp chỗ đặc tả không rõ hoặc thiếu API: **dừng lại và hỏi*
 | FE-01 | Khung ứng dụng: khởi tạo dự án, theme, gọi API, đăng nhập, đổi mật khẩu, layout, menu theo quyền, thông báo | `feature/fe-01-khung` | – | Sẵn sàng | [x] 01/12 |
 | FE-02 | Hồ sơ: tra cứu, tạo, chi tiết, sửa, file và phiên bản, gửi / rút, hủy bỏ, xuất danh sách | `feature/fe-02-ho-so` | FE-01 | Sẵn sàng | [x] 01/12 |
 | FE-03 | Hàng chờ duyệt và duyệt / từ chối lưu trữ | `feature/fe-03-hang-cho` | FE-02 | Sẵn sàng | [x] 01/12 |
-| FE-04 | Danh mục (nhóm, loại tài liệu) và nhãn lưu trữ (đề xuất, duyệt, so sánh phiên bản) | `feature/fe-04-nhan` | FE-03 | Sẵn sàng | [ ] |
-| FE-05 | Cảnh báo hạn, đánh dấu hết hiệu lực, rà soát hết hạn, gia hạn, phong tỏa | `feature/fe-05-han` | FE-02 | Phác thảo | [ ] |
+| FE-04 | Danh mục (nhóm, loại tài liệu) và nhãn lưu trữ (đề xuất, duyệt, so sánh phiên bản) | `feature/fe-04-nhan` | FE-03 | Sẵn sàng | [x] 01/12 |
+| FE-05 | Cảnh báo hạn, đánh dấu hết hiệu lực, rà soát hết hạn, gia hạn, phong tỏa | `feature/fe-05-han` | FE-04 | Sẵn sàng | [ ] |
 | FE-06 | Đợt hủy: lập, duyệt cấp 1 / cấp 2, thu hồi, biên bản, xuất BM05 | `feature/fe-06-dot-huy` | FE-05 | Phác thảo | [ ] |
 | FE-07 | Nhật ký, kiểm tra toàn vẹn, điểm neo | `feature/fe-07-nhat-ky` | FE-01 | Phác thảo | [ ] |
 | FE-08 | Quản trị (phòng ban, tài khoản, vai trò, tham số, tác vụ, sao lưu) và thống kê | `feature/fe-08-quan-tri` | FE-01 | Phác thảo | [ ] |
@@ -539,11 +540,131 @@ Tab đang mở ghi vào query string `?tab=`, tải lại trang vẫn giữ.
 
 ---
 
-### FE-05 → FE-08 (phác thảo)
+### FE-05 – Hạn lưu trữ, gia hạn, phong tỏa
+
+**Mục tiêu:** Trưởng phòng theo dõi hạn và đánh dấu hết hiệu lực (BM11); Cán bộ lưu trữ rà soát hồ sơ hết hạn và đánh dấu đủ điều kiện hủy; Nhân viên đề xuất gia hạn (BM03), Trưởng phòng duyệt; Giám đốc đặt và gỡ phong tỏa (BM04).
+
+**API dùng** (chi tiết trong `danh-sach-api.md`, nhóm 5–8):
+- Hạn: `GET /retention/alerts`, `GET /retention/expired`, `POST /retention/eligibility` (`{ recordCodes, eligible }`, tối đa 100 mã), `POST /records/{code}/mark-ended` (`{ eventEndDate, eventNote }`, trả về chi tiết hồ sơ).
+- Gia hạn: `GET/POST /extensions`, `GET /extensions/{code}`, `POST …/approve` (`{ comment }` tùy chọn, tối đa 500), `POST …/reject` (`{ comment }` 10–500).
+- Phong tỏa: `GET/POST /holds`, `GET /holds/{code}`, `GET /holds/{code}/evidence`, `POST /holds/{code}/release` (`{ reason, recordCodes? }`; bỏ `recordCodes` là gỡ cả lệnh).
+
+**Chuẩn bị:**
+- Tạo `api/retention.js`, `api/extensions.js`, `api/holds.js`.
+- Query key: `['retention', 'alerts']`, `['retention', 'expired', params]`, `['extensions', 'list', params]`, `['extensions', 'detail', code]`, `['holds', 'list', params]`, `['holds', 'detail', code]`. Sau thao tác ghi thì `invalidateQueries` cho nhóm của màn hình đó, cộng `['records']`, `['approvals']`, `['notifications']`.
+- Tên trạng thái: gia hạn `EXTENSION_VN`, phong tỏa `HOLD_VN`; tông theo `toneOf`.
+- Thêm `formatPeriod({ years, months, days })` vào `utils/format.js`: "{y} năm {m} tháng {d} ngày", bỏ phần bằng 0 ("5 năm 11 tháng"); cả ba bằng 0 thì "0 ngày".
+- Không có API danh sách phòng ban cho vai trò nghiệp vụ, nên ô lọc phòng ban là ô nhập mã (tự in hoa).
+
+**Route** (thay các route chờ `/extensions/:objectCode?`, `/holds/:objectCode?`; giữ `/disposals` cho FE-06):
+
+| Đường dẫn | Màn hình | Quyền |
+|---|---|---|
+| `/alerts` | Cảnh báo hạn | `RECORD.VIEW_EXPIRY_ALERTS` |
+| `/expired` | Rà soát hết hạn | `RECORD.REVIEW_EXPIRED` |
+| `/extensions` | Gia hạn | `EXTENSION.VIEW` |
+| `/extensions/:code` | Chi tiết đề xuất gia hạn | `EXTENSION.VIEW` |
+| `/holds` | Phong tỏa | `HOLD.MANAGE` |
+| `/holds/new` | Đặt phong tỏa (khai báo trước `/holds/:code`) | `HOLD.MANAGE` |
+| `/holds/:code` | Chi tiết lệnh phong tỏa | `HOLD.MANAGE` |
+
+**1. Hai hộp thoại dùng chung** (`pages/retention/`):
+- `MarkEndedModal({ code })` (BM11). Khi mở thì gọi `GET /records/{code}` để lấy `label`, `documentDate`, `eventNote`.
+  - Ngày kết thúc sự kiện (`DatePicker`): **bắt buộc** khi `label.startTrigger === 'EVENT_END'`, không thì tùy chọn. Không nhỏ hơn `documentDate`, không lớn hơn hôm nay. Ghi chú dưới ô: nhãn theo sự kiện thì "Hạn lưu trữ được tính từ ngày này"; nhãn khác thì "Ngày hết hạn giữ nguyên".
+  - Nội dung sự kiện (tối đa 255): nếu hồ sơ đã có `eventNote` thì hiện chỉ đọc kèm "Giữ nguyên nội dung đã khai báo" và không gửi trường này.
+  - Xác nhận: "Đánh dấu hết hiệu lực chỉ làm một lần, không sửa lại được."
+  - Gửi `POST /records/{code}/mark-ended`, chỉ kèm các trường có nhập. Thành công: báo "Đã đánh dấu hết hiệu lực", ghi kết quả vào `['records', 'detail', code]`, làm mới `['retention']`.
+- `ExtensionRequestModal({ recordCode? })` (BM03):
+  - Hồ sơ: nếu có `recordCode` thì hiện chỉ đọc; không thì `Select` tìm kiếm từ xa (gõ thì gọi `GET /records?q=…&status=EXPIRED`, debounce 400ms, mỗi lựa chọn ghi "Mã – Tiêu đề").
+  - Hạn hiện tại: `formatDate(expiry.expiryDate)` của hồ sơ đã chọn (lấy từ `GET /records/{code}`).
+  - Ngày hết hạn mới (bắt buộc, phải sau hôm nay; giới hạn trên do máy chủ kiểm, lỗi 422 tô đỏ ô). Hiện "Gia hạn thêm khoảng {formatPeriod}" tính từ hạn hiện tại khi đã chọn ngày.
+  - Lý do (10–500 ký tự, bộ đếm).
+  - Gửi `POST /extensions`. Thành công: báo "Đã gửi đề xuất gia hạn {code}", chuyển tới `/extensions/{code}`. Lỗi 409 (hồ sơ đang trong đợt hủy, đã có đề xuất chờ duyệt, không còn Hết hạn): hiện `message`.
+
+**2. Nút mới ở chi tiết hồ sơ:** component `pages/records/RecordRetentionActions.jsx`, đặt cạnh `RecordActions` và `RecordApproval`.
+
+| Nút | Hiện khi | Hành động |
+|---|---|---|
+| Đánh dấu hết hiệu lực | `can('RECORD.MARK_ENDED')`, `status === 'ARCHIVED'`, `validity === 'VALID'` | `MarkEndedModal` |
+| Đề xuất gia hạn | `can('EXTENSION.REQUEST')`, `status === 'EXPIRED'`, `!isOnHold` | `ExtensionRequestModal` có sẵn mã hồ sơ |
+| Phong tỏa | `can('HOLD.MANAGE')`, `status` thuộc `ARCHIVED`/`EXPIRED`/`PENDING_DISPOSAL`, `!isOnHold` | chuyển tới `/holds/new?records={code}` |
+
+**3. Cảnh báo hạn** (`/alerts`, Trưởng phòng), dữ liệu `GET /retention/alerts`:
+- PageHeader "Cảnh báo hạn", mô tả "Hồ sơ của phòng {tên phòng} · hôm nay {formatDate(today)}".
+- 3 tab ghi vào `?tab=` (`upcoming` mặc định, `expired`, `undetermined`), nhãn tab kèm số lượng: "Sắp hết hạn (3)".
+- Cột chung: Mã (`MonoText` link), Tiêu đề (có `isOnHold` thì thêm biểu tượng khóa tím như FE-02), Loại tài liệu, Nhãn (`label`), Ngày hết hạn.
+- Cột riêng:
+  - Sắp hết hạn: "Còn lại" = "{daysLeft} ngày", dùng `StatusTag tone="warning"` khi `daysLeft <= 7`; cột "Cảnh báo trước" = "{warningDays} ngày".
+  - Đã hết hạn: "Quá hạn" = "{overdueDays} ngày"; nút "Đề xuất gia hạn" nếu `can('EXTENSION.REQUEST')` (Trưởng phòng không có quyền này nên thường không hiện).
+  - Chưa xác định: "Hiệu lực" (`VALIDITY_VN`); nút "Đánh dấu hết hiệu lực" khi `validity === 'VALID'`, mở `MarkEndedModal`.
+- Bảng không phân trang, giữ thứ tự máy chủ trả về; tab rỗng thì `EmptyState`.
+
+**4. Rà soát hết hạn** (`/expired`, Cán bộ lưu trữ), dữ liệu `GET /retention/expired`:
+- PageHeader "Rà soát hết hạn", mô tả "Hồ sơ Hết hạn của mọi phòng ban".
+- Khung lọc (ghi vào query string, cùng `page`): Mã phòng ban (ô nhập, tự in hoa), Nhóm (`GET /catalog/groups`), Loại tài liệu (theo nhóm), Nhãn (`GET /labels`), khoảng ngày hết hạn (`expiryDateFrom`, `expiryDateTo`), "Chỉ hồ sơ đủ điều kiện hủy" (`eligibleOnly=true`).
+- Bảng phân trang phía máy chủ, có cột chọn (`rowSelection`); dòng có `canMark === false` không chọn được, kèm tooltip "Đang phong tỏa" hoặc "Đang có đề xuất gia hạn".
+
+| Cột | Hiển thị |
+|---|---|
+| Mã hồ sơ | `MonoText` link `/records/{code}` |
+| Tiêu đề | như FE-02 (khóa tím nếu `isOnHold`) |
+| Phòng ban | `department` |
+| Loại tài liệu | `documentType.name` |
+| Nhãn | "{label.code} v{label.versionNo}" |
+| Ngày hết hạn | `formatDate` |
+| Quá hạn | "{overdueDays} ngày" |
+| Gia hạn chờ duyệt | `pendingExtension` có: `MonoText` link `/extensions/{pendingExtension}`; không thì "—" |
+| Lần loại trước | `lastExclusionReason` có: chữ `textMuted`, cắt ngắn, Tooltip đầy đủ; không thì "—" |
+| Đủ điều kiện hủy | `isDisposalEligible`: `StatusTag tone="success"` "Đủ điều kiện"; không thì "—" |
+| Trong đợt hủy | `inBatch`: `StatusTag tone="accent"` "Trong đợt"; không thì "—" |
+
+- Khi có dòng được chọn, hiện thanh thao tác phía trên bảng: "Đã chọn {n} hồ sơ", nút "Đánh dấu đủ điều kiện hủy" (primary) và "Bỏ dấu". Chọn quá 100 thì khóa hai nút kèm "Tối đa 100 hồ sơ mỗi lần".
+- Gửi `POST /retention/eligibility`. Thành công: báo "Đã cập nhật {updated.length} hồ sơ" (thêm ", {unchanged.length} hồ sơ không đổi" nếu có), bỏ chọn, làm mới bảng. Lỗi 422: `Alert` liệt kê từng `details[]` dạng "{field}: {message}" (`field` là mã hồ sơ).
+
+**5. Gia hạn** (`/extensions`), dữ liệu `GET /extensions`:
+- PageHeader "Gia hạn"; nút "Lập đề xuất" (primary) khi `can('EXTENSION.REQUEST')`, mở `ExtensionRequestModal` không có sẵn hồ sơ.
+- Lọc (query string): trạng thái, mã hồ sơ (ô nhập), khoảng ngày đề xuất (`from`, `to`); mã phòng ban chỉ hiện khi `scopeOf('EXTENSION.VIEW') === 'ALL'`.
+- Bảng phân trang phía máy chủ: Mã đề xuất (link `/extensions/{code}`), Hồ sơ (`MonoText` link + `recordTitle` dòng dưới), Phòng ban (chỉ khi phạm vi `ALL`), Hạn cũ → hạn mới, Gia hạn thêm (`formatPeriod(extendBy)`), Người đề xuất (`requestedBy.fullName`), Ngày đề xuất, Trạng thái (`StatusTag`), Chờ (`waitingDays` theo cách hiển thị của FE-03; `null` thì "—").
+- **Chi tiết** (`/extensions/:code`): 404 thì "Không tìm thấy đề xuất gia hạn" và nút về danh sách.
+  - PageHeader: tiêu đề "Đề xuất gia hạn {code}", mô tả `StatusTag` trạng thái.
+  - `Descriptions`: Hồ sơ (link + tiêu đề), Phòng ban, Hạn cũ, Hạn mới, Gia hạn thêm, Lý do, Người đề xuất, Ngày đề xuất, Người duyệt, Ngày duyệt, Ý kiến duyệt.
+  - `REJECTED`: `Alert` vàng "Bị từ chối: {reviewComment}".
+  - Nút Trưởng phòng (`can('EXTENSION.APPROVE')`, `PENDING`, `requestedBy.email !== me.email`):
+    - **Duyệt gia hạn** (primary): Modal "Hồ sơ sẽ về trạng thái Lưu trữ với hạn mới {formatDate(newExpiryDate)}", ô Ý kiến (tùy chọn, tối đa 500). Gửi `{ comment }` khi có nhập, không thì gửi `{}`.
+    - **Từ chối** (danger): Modal ô Lý do từ chối 10–500 ký tự; gửi `{ comment }`.
+  - Lỗi 409 (đề xuất đã xét, hồ sơ không còn Hết hạn, hạn mới đã qua) và 403 `SEPARATION_OF_DUTIES`: hiện `message`, làm mới chi tiết.
+
+**6. Phong tỏa** (`/holds`, Giám đốc), dữ liệu `GET /holds`:
+- PageHeader "Phong tỏa"; nút "Đặt phong tỏa" (primary) tới `/holds/new`.
+- Lọc (query string): trạng thái (`HOLD_VN`), "Chỉ lệnh quá ngày dự kiến gỡ" (`overdue=true`).
+- Bảng phân trang phía máy chủ: Mã lệnh (link), Lý do (cắt ngắn, Tooltip), Căn cứ, Hồ sơ đang phong tỏa ("{activeCount}/{recordCount}"), Ngày đặt, Người đặt, Dự kiến gỡ (`formatDate`, kèm `StatusTag tone="warning"` "Quá hạn" khi `overdue`), Tệp căn cứ (`hasEvidence` thì "Có"), Trạng thái.
+- **Đặt phong tỏa** (`/holds/new`, BM04):
+  - Hồ sơ (bắt buộc, `Select mode="multiple"` tìm kiếm từ xa): gõ thì gọi `GET /records?q=…&status=ARCHIVED,EXPIRED,PENDING_DISPOSAL&onHold=false` (debounce 400ms), lựa chọn ghi "Mã – Tiêu đề – Trạng thái". Lấy giá trị ban đầu từ `?records=` (các mã cách nhau dấu phẩy).
+  - Lý do (10–1.000, bộ đếm), Căn cứ pháp lý (bắt buộc, tối đa 255), Ngày dự kiến gỡ (tùy chọn, không trước hôm nay).
+  - Tệp căn cứ (tùy chọn, một tệp, `accept=".pdf,.jpg,.jpeg,.png"`).
+  - Trước khi gửi: `Modal.confirm` "Đặt phong tỏa {n} hồ sơ? Hồ sơ đang trong đợt hủy chưa hoàn tất sẽ bị rút khỏi đợt."
+  - Có tệp: gửi `FormData` gồm `recordCodes` (các mã nối bằng dấu phẩy), `reason`, `legalBasis`, `expectedReleaseDate` (nếu có), `evidence`. Không có tệp: gửi JSON với `recordCodes` là mảng.
+  - Thành công: báo "Đã đặt phong tỏa {code}", chuyển tới `/holds/{code}`. Lỗi 422 có `field` là mã hồ sơ: `Alert` liệt kê dưới ô Hồ sơ.
+- **Chi tiết** (`/holds/:code`): 404 thì "Không tìm thấy lệnh phong tỏa".
+  - PageHeader: tiêu đề "Lệnh phong tỏa {code}", mô tả `StatusTag` trạng thái và thẻ "Quá hạn" nếu `overdue`.
+  - `Descriptions`: Lý do, Căn cứ, Người đặt (`placedBy.fullName`), Ngày đặt, Ngày dự kiến gỡ, Tệp căn cứ: có `evidence` thì tên tệp, `MonoText` sha256 và nút "Tải tệp căn cứ" (`downloadFile('/holds/{code}/evidence')`; lỗi `FILE_INTEGRITY_FAILED` hiện Alert đỏ như FE-02).
+  - Bảng hồ sơ: Mã (link), Tiêu đề, Phòng ban, Trạng thái hồ sơ (`RECORD_VN`), Phong tỏa (`ACTIVE` "Đang phong tỏa" tông accent / `RELEASED` "Đã gỡ" neutral), Người gỡ, Ngày gỡ, Lý do gỡ. Chỉ dòng `holdStatus === 'ACTIVE'` chọn được.
+  - Nút: "Gỡ hồ sơ đã chọn" (khi có dòng chọn) và "Gỡ cả lệnh" (danger, khi `activeCount > 0`). Cả hai mở Modal ô Lý do gỡ 10–500 ký tự. Gỡ từng hồ sơ gửi `{ reason, recordCodes }`; gỡ cả lệnh chỉ gửi `{ reason }`. Kết quả trả về là chi tiết lệnh, ghi thẳng vào cache.
+
+**Nghiệm thu FE-05** (dữ liệu: nhãn `FISCAL_YEAR_END` 1 năm và nhãn `EVENT_END`; hồ sơ ngày tài liệu cũ đã duyệt lưu trữ; chạy tay quét hạn bằng tài khoản Quản trị viên để có hồ sơ Hết hạn):
+1. **Trưởng phòng** mở Cảnh báo hạn: 3 tab có số lượng. Ở tab Chưa xác định, mở Đánh dấu hết hiệu lực cho hồ sơ nhãn theo sự kiện: để trống ngày thì bị chặn, nhập ngày sau hôm nay bị chặn. Nhập ngày hợp lệ thì hồ sơ rời tab này và có ngày hết hạn. Hồ sơ đã đánh dấu không còn nút ở trang chi tiết.
+2. **Cán bộ lưu trữ** mở Rà soát hết hạn: lọc theo mã phòng, giữ khi tải lại. Hồ sơ đang phong tỏa hoặc có gia hạn chờ không chọn được. Chọn 2 hồ sơ, đánh dấu đủ điều kiện hủy: hiện "Đã cập nhật 2 hồ sơ", cột "Đủ điều kiện" có thẻ. Bỏ dấu một hồ sơ được.
+3. **Nhân viên** mở hồ sơ Hết hạn, bấm Đề xuất gia hạn: ngày mới không sau hôm nay bị chặn; quá giới hạn thì hiện lỗi của máy chủ ở ô ngày. Gửi thành công thì chuyển tới chi tiết đề xuất. Gửi lần thứ hai cho cùng hồ sơ thì hiện lỗi "đã có đề xuất gia hạn đang chờ duyệt".
+4. **Trưởng phòng** mở đề xuất từ Hàng chờ duyệt, duyệt không nhập ý kiến: hồ sơ về "Lưu trữ" với hạn mới. Từ chối một đề xuất khác: lý do ngắn bị chặn; lý do hợp lệ thì Nhân viên thấy "Bị từ chối: …".
+5. **Giám đốc** từ chi tiết một hồ sơ Hết hạn bấm Phong tỏa: ô Hồ sơ có sẵn mã đó, tìm và thêm một hồ sơ Lưu trữ khác, kèm tệp PDF. Đặt xong thì chi tiết lệnh có 2 hồ sơ và tải tệp căn cứ ra đúng tên. Ở danh sách hồ sơ, hai hồ sơ có biểu tượng khóa; ở chi tiết, nút Đề xuất gia hạn của Nhân viên không còn hiện. Gỡ một hồ sơ kèm lý do, rồi gỡ cả lệnh: lệnh chuyển "Đã gỡ".
+6. Hồ sơ Đang sử dụng không xuất hiện trong ô tìm hồ sơ để phong tỏa. Nhân viên vào `/alerts` ra trang 403. Cán bộ lưu trữ xem được `/extensions` nhưng không có nút Lập đề xuất, Duyệt, Từ chối.
+
+---
+
+### FE-06 → FE-08 (phác thảo)
 
 | # | Phạm vi | API chính |
 |---|---|---|
-| FE-05 | `/alerts` (3 tab, đánh dấu hết hiệu lực BM11); `/expired` (rà soát, chọn nhiều để đánh dấu đủ điều kiện hủy); `/extensions` (danh sách, chi tiết, lập BM03, duyệt / từ chối); `/holds` (đặt BM04 kèm tệp căn cứ trường `evidence`, gỡ, chi tiết) | `/retention/*`, `/extensions/*`, `/holds/*`, `POST /records/{code}/mark-ended` |
 | FE-06 | `/disposals` (danh sách, lập đợt BM05, sửa đợt Nháp); chi tiết đợt có thanh tiến trình 5 bước; đề nghị loại, duyệt cấp 1, cấp 2, trả lại, thu hồi BM17 (đếm ngược `minutesLeft`); tải biên bản BM16, xuất BM05 | `/disposals/*` |
 | FE-07 | `/audit`: bảng nhật ký (lọc theo BM18, 50 dòng); kiểm tra toàn vẹn BM19 với kết quả trong `TerminalPanel`; lịch sử kiểm tra; tab **Điểm neo** (danh sách, nút Đối chiếu, nút Tải tệp neo) | `/audit/logs`, `/audit/verify`, `/audit/checks`, `/audit/anchors`, `/audit/anchors/verify`, `/audit/anchors/file` |
 | FE-08 | `/admin` (phòng ban, tài khoản kèm mật khẩu tạm hiện một lần, vai trò, tham số BM22, lịch sử tác vụ và nút chạy tay, sao lưu); `/reports` (BM13, thẻ số liệu và bảng theo phòng, đợt hủy theo trạng thái `batchesByStatus`) | `/admin/*`, `/reports/summary` |
@@ -558,4 +679,6 @@ Tab đang mở ghi vào query string `?tab=`, tải lại trang vẫn giữ.
 | 01/12/2026 | Dùng nhánh tích hợp `frontend`: phần việc FE merge vào `frontend`, xong hết mới merge vào `main` | `main` chỉ nhận giao diện đã hoàn chỉnh |
 | 01/12/2026 | Nút Duyệt / Từ chối ở chi tiết hồ sơ chỉ hiện khi hồ sơ có trong `items` của `GET /records/approvals` | Quy tắc ai duyệt (Trưởng phòng hay Cán bộ lưu trữ, khác người tạo) do máy chủ tính; giao diện không có đủ dữ liệu để tự đoán |
 | 01/12/2026 | Đề xuất nhãn lập theo 3 bước; chỉ gửi đúng trường theo loại đề xuất vì máy chủ từ chối trường thừa | Khớp BM02 phần A, B, C và lược đồ kiểm tra của API |
+| 01/12/2026 | Thêm bước kiểm bản build bằng `vite preview` vào điều kiện "xong" | Lỗi trang trắng của bản build (cấu hình tách file) không lộ ra khi chạy `npm run dev` |
+| 01/12/2026 | Ô lọc phòng ban ở Rà soát hết hạn và Gia hạn là ô nhập mã | API danh sách phòng ban chỉ dành cho Quản trị hệ thống |
 | 01/12/2026 | Bỏ bản HTML thuần (`feature/fe-giao-dien`), chỉ giữ làm tham khảo; không merge | Báo cáo ghi React |
