@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { transitionRecord } from '../../api/records'
 import { useAuth } from '../../auth/AuthProvider'
 import { RecordForm } from './RecordForm'
-import { showFieldErrors } from './recordValues'
+import { showFieldErrors } from '../../utils/form'
 
 // Điều khiển sửa, gửi, rút và hủy bỏ theo quyền, trạng thái và lịch sử hồ sơ.
 export function RecordActions({ record, isOwner }) {

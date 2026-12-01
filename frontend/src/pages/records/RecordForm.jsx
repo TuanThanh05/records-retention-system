@@ -7,7 +7,9 @@ import { previewExpiry, saveRecord } from '../../api/records'
 import { colors } from '../../styles/theme'
 import { EmptyState } from '../../components/EmptyState'
 import { useAuth } from '../../auth/AuthProvider'
-import { renderExpiry, retentionText, showFieldErrors } from './recordValues'
+import { renderExpiry } from './recordValues'
+import { showFieldErrors } from '../../utils/form'
+import { retentionText } from '../../utils/format'
 
 // Gom các loại tài liệu dùng được theo tên nhóm để tìm kiếm.
 function groupedTypes(types) {
@@ -38,7 +40,7 @@ export function RecordForm({ record, onDone, onCancel }) {
   const cache = useQueryClient()
   const { message } = App.useApp()
   const { can } = useAuth()
-  const types = useQuery({ queryKey: ['catalog', 'usable-types'], queryFn: ({ signal }) => listDocumentTypes({ usable: 'true' }, signal) })
+  const types = useQuery({ queryKey: ['catalog', 'types', { usable: 'true' }], queryFn: ({ signal }) => listDocumentTypes({ usable: 'true' }, signal) })
   const currentType = Form.useWatch('documentTypeCode', form)
   const docDate = Form.useWatch('documentDate', form)
   const eventDate = Form.useWatch('eventEndDate', form)

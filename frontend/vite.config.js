@@ -6,6 +6,7 @@ export default defineConfig({
   build: {
     rolldownOptions: {
       output: {
+        strictExecutionOrder: true,
         codeSplitting: {
           groups: [
             { priority: 2, name: 'react', test: /node_modules\/(react|react-dom|scheduler)\// },

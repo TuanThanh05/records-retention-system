@@ -408,8 +408,8 @@ Cột **File** tính từ `frontend/src/`, ví dụ `api/client.js`, `pages/reco
 | `validateEvent` | `pages/records/RecordForm.jsx` | Kiểm tra lại ngày kết thúc khi người dùng đổi ngày tài liệu | TuanThanh05 | 01/12/2026 |
 | `RecordList` | `pages/records/RecordList.jsx` | Tra cứu, phân trang và xuất danh sách hồ sơ theo phạm vi quyền | TuanThanh05 | 01/12/2026 |
 | `renderExpiry` | `pages/records/recordValues.js` | Hiển thị hạn dự kiến hoặc chính thức của hồ sơ | TuanThanh05 | 01/12/2026 |
-| `retentionText` | `pages/records/recordValues.js` | Mô tả thời hạn và mốc tính theo nhãn lưu trữ | TuanThanh05 | 01/12/2026 |
-| `showFieldErrors` | `pages/records/recordValues.js` | Gắn các lỗi kiểm tra dữ liệu của máy chủ vào trường tương ứng | TuanThanh05 | 01/12/2026 |
+| `retentionText` | `utils/format.js` | Mô tả thời hạn và mốc tính theo nhãn lưu trữ | TuanThanh05 | 01/12/2026 |
+| `showFieldErrors` | `utils/form.js` | Gắn các lỗi kiểm tra dữ liệu của máy chủ vào trường tương ứng | TuanThanh05 | 01/12/2026 |
 | `getApprovals` | `api/records.js` | Lấy hàng chờ duyệt của tài khoản đang đăng nhập | TuanThanh05 | 01/12/2026 |
 | `formatDuration` | `utils/format.js` | Hiển thị thời gian còn lại trước giờ hủy theo ngày, giờ hoặc phút | TuanThanh05 | 01/12/2026 |
 | `codeColumn` | `pages/approvals/ApprovalQueue.jsx` | Tạo cột mã nghiệp vụ liên kết tới trang chi tiết tương ứng | TuanThanh05 | 01/12/2026 |
@@ -418,3 +418,44 @@ Cột **File** tính từ `frontend/src/`, ví dụ `api/client.js`, `pages/reco
 | `onSuccess` | `pages/records/RecordApproval.jsx` | Áp dụng chi tiết mới và đồng bộ hàng chờ, danh sách hồ sơ và thông báo | TuanThanh05 | 01/12/2026 |
 | `onError` | `pages/records/RecordApproval.jsx` | Hiện lỗi trường nhập hoặc nạp lại quyền duyệt khi hồ sơ đã thay đổi | TuanThanh05 | 01/12/2026 |
 | `confirmApproval` | `pages/records/RecordApproval.jsx` | Xác nhận nhãn và hạn dự kiến trước khi duyệt lưu trữ | TuanThanh05 | 01/12/2026 |
+| `saveCatalog` | `api/catalog.js` | Tạo hoặc cập nhật một nhóm hồ sơ hay loại tài liệu | TuanThanh05 | 01/12/2026 |
+| `changeCatalogStatus` | `api/catalog.js` | Ngừng sử dụng hoặc mở lại một mục danh mục | TuanThanh05 | 01/12/2026 |
+| `refreshCatalog` | `api/catalog.js` | Làm mới danh mục và nhãn, kèm hàng chờ và thông báo sau chuyển trạng thái đề xuất | TuanThanh05 | 01/12/2026 |
+| `listLabels` | `api/labels.js` | Lấy danh sách nhãn cùng phiên bản hiệu lực và đề xuất đang mở | TuanThanh05 | 01/12/2026 |
+| `getLabel` | `api/labels.js` | Lấy nhãn và toàn bộ lịch sử phiên bản | TuanThanh05 | 01/12/2026 |
+| `compareVersions` | `api/labels.js` | Đọc các trường khác nhau giữa hai phiên bản nhãn | TuanThanh05 | 01/12/2026 |
+| `listProposals` | `api/labels.js` | Lấy danh sách đề xuất theo trạng thái | TuanThanh05 | 01/12/2026 |
+| `getProposal` | `api/labels.js` | Lấy nội dung, so sánh và cảnh báo của đề xuất | TuanThanh05 | 01/12/2026 |
+| `saveProposal` | `api/labels.js` | Lưu nháp mới hoặc cập nhật các trường đã đổi của đề xuất | TuanThanh05 | 01/12/2026 |
+| `transitionProposal` | `api/labels.js` | Gửi, rút, phê duyệt hoặc từ chối đề xuất nhãn | TuanThanh05 | 01/12/2026 |
+| `QueryTable` | `components/QueryTable.jsx` | Hiển thị bảng danh mục hoặc nhãn cùng trạng thái tải, lỗi và rỗng | TuanThanh05 | 01/12/2026 |
+| `CatalogEditor` | `pages/catalog/Catalog.jsx` | Nhập thông tin nhóm hoặc loại tài liệu và chỉ cập nhật những trường đã đổi | TuanThanh05 | 01/12/2026 |
+| `submit` | `pages/catalog/Catalog.jsx` | Loại các trường chỉ đọc hoặc không thay đổi khỏi yêu cầu lưu | TuanThanh05 | 01/12/2026 |
+| `Catalog` | `pages/catalog/Catalog.jsx` | Quản lý hai danh mục với tab và bộ lọc lưu trên URL | TuanThanh05 | 01/12/2026 |
+| `filter` | `pages/catalog/Catalog.jsx` | Ghi lựa chọn lọc loại tài liệu vào URL | TuanThanh05 | 01/12/2026 |
+| `confirmStatus` | `pages/catalog/Catalog.jsx` | Xác nhận thao tác thay đổi trạng thái trước khi gửi | TuanThanh05 | 01/12/2026 |
+| `displayValue` | `pages/labels/ChangeTable.jsx` | Hiển thị giá trị của luật lưu trữ trong bảng so sánh và tóm tắt | TuanThanh05 | 01/12/2026 |
+| `ChangeTable` | `pages/labels/ChangeTable.jsx` | Hiển thị từng trường thay đổi giữa hai phiên bản nhãn | TuanThanh05 | 01/12/2026 |
+| `VersionComparison` | `pages/labels/LabelDetail.jsx` | Chọn và so sánh hai phiên bản từ lịch sử nhãn | TuanThanh05 | 01/12/2026 |
+| `LabelDetail` | `pages/labels/LabelDetail.jsx` | Hiển thị lịch sử nhãn và các thao tác đề xuất được phép | TuanThanh05 | 01/12/2026 |
+| `typeCount` | `pages/labels/LabelList.jsx` | Hiển thị số loại tài liệu và các mã đi kèm | TuanThanh05 | 01/12/2026 |
+| `proposalStatus` | `pages/labels/LabelList.jsx` | Hiển thị trạng thái đề xuất bằng nhãn tiếng Việt | TuanThanh05 | 01/12/2026 |
+| `LabelList` | `pages/labels/LabelList.jsx` | Liệt kê các nhãn và đề xuất với tab và trạng thái lọc trên URL | TuanThanh05 | 01/12/2026 |
+| `ProposalWarnings` | `pages/labels/ProposalActions.jsx` | Hiển thị cảnh báo rút ngắn và số hồ sơ đang dùng phiên bản hiện hành | TuanThanh05 | 01/12/2026 |
+| `ProposalActions` | `pages/labels/ProposalActions.jsx` | Cho phép người lập và người duyệt xử lý đề xuất theo trạng thái hiện tại | TuanThanh05 | 01/12/2026 |
+| `onSuccess` | `pages/labels/ProposalActions.jsx` | Làm mới cả nội dung so sánh và cảnh báo sau thao tác thành công | TuanThanh05 | 01/12/2026 |
+| `onError` | `pages/labels/ProposalActions.jsx` | Báo lỗi theo trường và đọc lại đề xuất khi quyền hoặc trạng thái thay đổi | TuanThanh05 | 01/12/2026 |
+| `applyEdit` | `pages/labels/ProposalActions.jsx` | Gửi các thay đổi từ Drawer, giữ nguyên các trường không được sửa | TuanThanh05 | 01/12/2026 |
+| `confirmTransition` | `pages/labels/ProposalActions.jsx` | Xác nhận gửi hoặc rút đề xuất trước khi chuyển trạng thái | TuanThanh05 | 01/12/2026 |
+| `openPanel` | `pages/labels/ProposalActions.jsx` | Mở biểu mẫu thao tác mới và bỏ lỗi của lần xử lý trước | TuanThanh05 | 01/12/2026 |
+| `ProposalCreate` | `pages/labels/ProposalCreate.jsx` | Lập đề xuất qua ba bước, dùng phiên bản hiệu lực làm dữ liệu ban đầu khi sửa hoặc ngừng | TuanThanh05 | 01/12/2026 |
+| `onSuccess` | `pages/labels/ProposalCreate.jsx` | Mở đề xuất vừa lưu và làm mới các danh sách liên quan | TuanThanh05 | 01/12/2026 |
+| `onError` | `pages/labels/ProposalCreate.jsx` | Đưa người nhập về bước có trường lỗi đầu tiên | TuanThanh05 | 01/12/2026 |
+| `next` | `pages/labels/ProposalCreate.jsx` | Kiểm tra các ô trong bước hiện tại trước khi chuyển bước hoặc lưu nháp | TuanThanh05 | 01/12/2026 |
+| `ProposalDetail` | `pages/labels/ProposalDetail.jsx` | Hiển thị nội dung, cảnh báo, so sánh và thao tác của một đề xuất nhãn | TuanThanh05 | 01/12/2026 |
+| `RuleFields` | `pages/labels/ProposalFields.jsx` | Nhập luật lưu trữ và các loại tài liệu thuộc nhóm của nhãn | TuanThanh05 | 01/12/2026 |
+| `ReasonFields` | `pages/labels/ProposalFields.jsx` | Nhập căn cứ pháp lý và lý do của đề xuất nhãn | TuanThanh05 | 01/12/2026 |
+| `ProposalError` | `pages/labels/ProposalFields.jsx` | Hiển thị lỗi lưu cùng các loại tài liệu xung đột với đề xuất khác | TuanThanh05 | 01/12/2026 |
+| `versionValues` | `pages/labels/proposalValues.js` | Lấy dữ liệu nhập ban đầu từ một phiên bản, đổi danh sách loại sang tên trường ghi | TuanThanh05 | 01/12/2026 |
+| `proposalBody` | `pages/labels/proposalValues.js` | Chọn đúng các trường được gửi theo loại đề xuất, kiểu thời hạn và mốc tính | TuanThanh05 | 01/12/2026 |
+| `proposalPatch` | `pages/labels/proposalValues.js` | Chỉ giữ các trường thay đổi, so sánh danh sách loại tài liệu độc lập với thứ tự chọn | TuanThanh05 | 01/12/2026 |
