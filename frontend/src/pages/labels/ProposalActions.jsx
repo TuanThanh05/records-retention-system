@@ -12,7 +12,7 @@ const SUCCESS = { edit: 'Đã lưu thay đổi đề xuất', submit: 'Đã gử
   approve: 'Đã phê duyệt đề xuất', reject: 'Đã từ chối đề xuất' }
 
 // Hiển thị cảnh báo rút ngắn và số hồ sơ đang dùng phiên bản hiện hành.
-export function ProposalWarnings({ warnings }) {
+export function ProposalWarnings({ warnings = [] }) {
   return warnings.map((warning) => <Alert type="error" key={warning.code} title={warning.message}
     description={<>{warning.old} → {warning.new}{warning.affectedRecords != null &&
       <div>Đang có {warning.affectedRecords} hồ sơ gắn phiên bản hiện hành</div>}</>} />)
@@ -85,10 +85,10 @@ export function ProposalActions({ proposal }) {
       </Form></Drawer>}
     {reviewer && panel === 'approve' && <Modal open title={'Phê duyệt đề xuất ' + proposal.labelCode + ' v' + proposal.versionNo + '?'}
       okText="Phê duyệt" cancelText="Hủy" confirmLoading={busy} onCancel={() => { if (!busy) setPanel(null) }}
-      okButtonProps={{ disabled: !!proposal.warnings.length && !acknowledged }} onOk={() => mutation.mutate({ action: 'approve' })}>
+      okButtonProps={{ disabled: !!proposal.warnings?.length && !acknowledged }} onOk={() => mutation.mutate({ action: 'approve' })}>
       <p>Phiên bản đang hiệu lực (nếu có) sẽ chuyển sang Đã thay thế.</p>
       <ProposalWarnings warnings={proposal.warnings} />
-      {!!proposal.warnings.length && <Checkbox checked={acknowledged} onChange={(e) => setAcknowledged(e.target.checked)}>Tôi đã xem cảnh báo rút ngắn thời hạn</Checkbox>}
+      {!!proposal.warnings?.length && <Checkbox checked={acknowledged} onChange={(e) => setAcknowledged(e.target.checked)}>Tôi đã xem cảnh báo rút ngắn thời hạn</Checkbox>}
     </Modal>}
     {reviewer && panel === 'reject' && <Modal open title="Từ chối đề xuất" okText="Từ chối" cancelText="Hủy" okButtonProps={{ danger: true }}
       confirmLoading={busy} onOk={() => rejectForm.submit()} onCancel={() => { if (!busy) setPanel(null) }}>

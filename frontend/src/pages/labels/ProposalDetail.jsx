@@ -1,5 +1,5 @@
-import { Alert, Card, Descriptions, Spin } from 'antd'
-import { useParams } from 'react-router'
+import { Alert, Button, Card, Descriptions, Result, Spin } from 'antd'
+import { useNavigate, useParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { getProposal } from '../../api/labels'
 import { PageHeader } from '../../components/PageHeader'
@@ -14,8 +14,11 @@ import { proposalStatus } from './LabelList'
 // Hiển thị nội dung, cảnh báo, so sánh và thao tác của một đề xuất nhãn.
 export function ProposalDetail() {
   const { id } = useParams()
+  const navigate = useNavigate()
   const query = useQuery({ queryKey: ['labels','proposal',id], queryFn: ({ signal }) => getProposal(id, signal) })
   if (query.isPending) return <Spin />
+  if (query.error?.status === 404) return <Result status="404" title="Không tìm thấy đề xuất"
+    extra={<Button onClick={() => navigate('/labels?tab=proposals')}>Về danh sách</Button>} />
   if (query.error) return <Alert type="error" title={query.error.message} />
   const p = query.data
   const entries = [
