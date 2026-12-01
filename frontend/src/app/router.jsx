@@ -4,6 +4,8 @@ import { menu } from './menu'
 import { RequirePermission } from '../auth/RequirePermission'
 import { useAuth } from '../auth/AuthProvider'
 import { AppLayout } from '../layouts/AppLayout'
+import { RecordCreate } from '../pages/records/RecordCreate'
+import { RecordDetail } from '../pages/records/RecordDetail'
 import { Login } from '../pages/auth/Login'
 import { ChangePassword } from '../pages/auth/ChangePassword'
 
@@ -14,13 +16,15 @@ function Home() {
   return first ? <Navigate replace to={first.path} /> : <Result status="403" title="403" subTitle="Bạn không có quyền xem trang này" />
 }
 
-const detailPaths = new Set(['/records', '/disposals', '/extensions', '/holds', '/labels'])
+const detailPaths = new Set(['/disposals', '/extensions', '/holds', '/labels'])
 
 export const router = createBrowserRouter([
   { path: '/login', element: <Login /> },
   { element: <RequirePermission><AppLayout /></RequirePermission>, children: [
     { index: true, element: <Home /> },
     { path: '/change-password', element: <RequirePermission anyOf={['ACCOUNT.CHANGE_PASSWORD']}><ChangePassword /></RequirePermission> },
+    { path: '/records/new', element: <RequirePermission anyOf={['RECORD.CREATE']}><RecordCreate /></RequirePermission> },
+    { path: '/records/:code', element: <RequirePermission anyOf={['RECORD.VIEW']}><RecordDetail /></RequirePermission> },
     ...menu.map(({ path, anyOf, element }) => ({
       path: detailPaths.has(path) ? path + '/:objectCode?' : path,
       element: <RequirePermission anyOf={anyOf}>{element}</RequirePermission>,

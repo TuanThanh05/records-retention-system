@@ -1,5 +1,6 @@
 import { createElement } from 'react'
 import { InboxOutlined, FileTextOutlined, BellOutlined, FieldTimeOutlined, HistoryOutlined, LockOutlined, DeleteOutlined, AppstoreOutlined, TagsOutlined, AuditOutlined, BarChartOutlined, SettingOutlined } from '@ant-design/icons'
+import { RecordList } from '../pages/records/RecordList'
 import { ComingSoon } from '../components/ComingSoon'
 
 // Tạo cấu hình dùng chung cho thanh điều hướng và trang chờ tương ứng.
@@ -9,7 +10,7 @@ function menuEntry(path, label, icon, anyOf, task) {
 
 export const menu = [
   menuEntry('/approvals', 'Hàng chờ duyệt', InboxOutlined, ['RECORD.APPROVE_ARCHIVE', 'DISPOSAL.APPROVE_LEVEL_2'], 'FE-03'),
-  menuEntry('/records', 'Hồ sơ', FileTextOutlined, ['RECORD.VIEW'], 'FE-02'),
+  { path: '/records', label: 'Hồ sơ', icon: createElement(FileTextOutlined), anyOf: ['RECORD.VIEW'], element: createElement(RecordList) },
   menuEntry('/alerts', 'Cảnh báo hạn', BellOutlined, ['RECORD.VIEW_EXPIRY_ALERTS'], 'FE-05'),
   menuEntry('/expired', 'Rà soát hết hạn', FieldTimeOutlined, ['RECORD.REVIEW_EXPIRED'], 'FE-05'),
   menuEntry('/extensions', 'Gia hạn', HistoryOutlined, ['EXTENSION.VIEW'], 'FE-05'),

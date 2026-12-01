@@ -1,7 +1,8 @@
+import { Link } from 'react-router'
 import { App } from 'antd'
 
-// Rút gọn mã dài và sao chép nguyên văn khi bấm.
-export function MonoText({ children }) {
+// Hiển thị mã rút gọn để sao chép hoặc mở trang liên kết.
+export function MonoText({ children, to }) {
   const value = String(children ?? '')
   const { message } = App.useApp()
   // Sao chép toàn bộ mã và thông báo kết quả.
@@ -11,7 +12,9 @@ export function MonoText({ children }) {
       message.success('Đã sao chép')
     } catch { message.error('Không thể sao chép') }
   }
+  const display = value.length > 32 ? value.slice(0, 8) + '…' : value
+  if (to) return <Link className="mono" title={value} to={to}>{display}</Link>
   return <button type="button" className="mono copy" title={value} onClick={copyText}>
-    {value.length > 32 ? value.slice(0, 8) + '…' : value}
+    {display}
   </button>
 }
