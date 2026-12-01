@@ -13,6 +13,7 @@ import { colors } from '../../styles/theme'
 
 // Chọn tệp và gửi tiến trình tải cho thành phần Upload.
 function FileUpload({ code, fileId, onSaved, onFailure }) {
+  const [fileList, setFileList] = useState([])
   const mutation = useMutation({
     mutationFn: ({ file, onProgress }) => uploadFile(code, fileId, file, ({ loaded, total }) => {
       if (total) onProgress({ percent: Math.round(100 * loaded / total) })
@@ -24,6 +25,7 @@ function FileUpload({ code, fileId, onSaved, onFailure }) {
     mutation.mutateAsync(request).then(request.onSuccess, request.onError)
   }
   return <Upload accept=".pdf,.docx,.xlsx,.jpg,.jpeg,.png" customRequest={sendFile}
+    fileList={fileList} onChange={({ fileList: files }) => setFileList(files.filter((file) => file.status === 'uploading'))}
     maxCount={1} disabled={mutation.isPending} showUploadList={{ showRemoveIcon: false }}>
     <Button icon={<UploadOutlined />} loading={mutation.isPending}>{fileId ? 'Thay file' : 'Tải file lên'}</Button>
   </Upload>

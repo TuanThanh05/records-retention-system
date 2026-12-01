@@ -92,7 +92,10 @@ export function RecordForm({ record, onDone, onCancel }) {
   if (record && types.data && !types.data.some((item) => item.code === record.documentType.code)) {
     choices.push({ label: record.group.name, options: [{ value: record.documentType.code, label: record.documentType.name + ' (' + record.documentType.code + ')', disabled: true }] })
   }
-  return <Form form={form} layout="vertical" initialValues={initial} onFinish={submit} style={{ maxWidth: 720 }}>
+  return <Form form={form} layout="vertical" initialValues={initial} onFinish={submit} style={{ maxWidth: 720 }}
+    onKeyDown={(e) => {
+      if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') e.preventDefault()
+    }}>
     {types.error && <Alert type="error" title={types.error.message} />}
     {types.data?.length === 0 && <EmptyState description="Chưa có loại tài liệu nào được gắn nhãn – liên hệ Cán bộ lưu trữ" />}
     <Form.Item name="documentTypeCode" label="Loại tài liệu" rules={[{ required: true, message: 'Chọn loại tài liệu' }]}>
