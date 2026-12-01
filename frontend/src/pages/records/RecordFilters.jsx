@@ -32,7 +32,7 @@ export function RecordFilters({ params, error, apply }) {
   }, [error, form])
   const groupCode = Form.useWatch('groupCode', { form, preserve: true })
   const groups = useQuery({ queryKey: ['catalog', 'groups'], queryFn: listGroups, enabled: expanded })
-  const types = useQuery({ queryKey: ['catalog', 'types', groupCode], enabled: expanded,
+  const types = useQuery({ queryKey: ['catalog', 'types', { groupCode }], enabled: expanded,
     queryFn: ({ signal }) => listDocumentTypes({ groupCode }, signal) })
   const initial = {
     ...params, status: params.status?.split(','), mine: params.mine === 'true',

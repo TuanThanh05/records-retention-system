@@ -45,3 +45,14 @@ export function formatDuration(minutes) {
   if (hours >= 1) return hours + ' giờ ' + minutes % 60 + ' phút'
   return minutes + ' phút'
 }
+
+// Mô tả thời hạn và mốc tính theo nhãn lưu trữ.
+export function retentionText(label) {
+  if (!label) return '—'
+  if (label.retentionType === 'PERMANENT') return 'Vĩnh viễn'
+  const triggers = {
+    ARCHIVED_DATE: 'ngày đưa vào lưu trữ', FISCAL_YEAR_END: 'cuối năm tài chính',
+    EVENT_END: 'kết thúc sự kiện (' + label.eventName + ')',
+  }
+  return label.retentionYears + ' năm – tính từ ' + triggers[label.startTrigger]
+}

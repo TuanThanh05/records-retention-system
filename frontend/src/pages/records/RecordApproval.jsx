@@ -3,7 +3,8 @@ import { Alert, App, Button, Form, Input, Modal, Space } from 'antd'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getApprovals, transitionRecord } from '../../api/records'
 import { useAuth } from '../../auth/AuthProvider'
-import { renderExpiry, showFieldErrors } from './recordValues'
+import { renderExpiry } from './recordValues'
+import { showFieldErrors } from '../../utils/form'
 
 // Duyệt hoặc từ chối hồ sơ đang nằm trong hàng chờ của tài khoản.
 export function RecordApproval({ record }) {

@@ -1,6 +1,8 @@
 import { createElement } from 'react'
 import { InboxOutlined, FileTextOutlined, BellOutlined, FieldTimeOutlined, HistoryOutlined, LockOutlined, DeleteOutlined, AppstoreOutlined, TagsOutlined, AuditOutlined, BarChartOutlined, SettingOutlined } from '@ant-design/icons'
 import { ApprovalQueue } from '../pages/approvals/ApprovalQueue'
+import { Catalog } from '../pages/catalog/Catalog'
+import { LabelList } from '../pages/labels/LabelList'
 import { RecordList } from '../pages/records/RecordList'
 import { ComingSoon } from '../components/ComingSoon'
 
@@ -17,8 +19,8 @@ export const menu = [
   menuEntry('/extensions', 'Gia hạn', HistoryOutlined, ['EXTENSION.VIEW'], 'FE-05'),
   menuEntry('/holds', 'Phong tỏa', LockOutlined, ['HOLD.MANAGE'], 'FE-05'),
   menuEntry('/disposals', 'Đợt hủy', DeleteOutlined, ['DISPOSAL.VIEW'], 'FE-06'),
-  menuEntry('/catalog', 'Danh mục', AppstoreOutlined, ['CATALOG.MANAGE'], 'FE-04'),
-  menuEntry('/labels', 'Nhãn lưu trữ', TagsOutlined, ['LABEL.VIEW'], 'FE-04'),
+  { path: '/catalog', label: 'Danh mục', icon: createElement(AppstoreOutlined), anyOf: ['CATALOG.MANAGE'], element: createElement(Catalog) },
+  { path: '/labels', label: 'Nhãn lưu trữ', icon: createElement(TagsOutlined), anyOf: ['LABEL.VIEW'], element: createElement(LabelList) },
   menuEntry('/audit', 'Nhật ký', AuditOutlined, ['AUDIT.VIEW'], 'FE-07'),
   menuEntry('/reports', 'Thống kê', BarChartOutlined, ['REPORT.VIEW'], 'FE-08'),
   menuEntry('/admin', 'Quản trị', SettingOutlined, ['ADMIN.DEPARTMENTS', 'ADMIN.USERS', 'ADMIN.ROLES', 'ADMIN.SETTINGS', 'ADMIN.JOBS', 'ADMIN.BACKUP'], 'FE-08'),

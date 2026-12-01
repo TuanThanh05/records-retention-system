@@ -1,5 +1,7 @@
 import { createBrowserRouter, Navigate } from 'react-router'
-import { ComingSoon } from '../components/ComingSoon'
+import { LabelDetail } from '../pages/labels/LabelDetail'
+import { ProposalCreate } from '../pages/labels/ProposalCreate'
+import { ProposalDetail } from '../pages/labels/ProposalDetail'
 import { Result } from 'antd'
 import { menu } from './menu'
 import { RequirePermission } from '../auth/RequirePermission'
@@ -17,7 +19,7 @@ function Home() {
   return first ? <Navigate replace to={first.path} /> : <Result status="403" title="403" subTitle="Bạn không có quyền xem trang này" />
 }
 
-const detailPaths = new Set(['/disposals', '/extensions', '/holds', '/labels'])
+const detailPaths = new Set(['/disposals', '/extensions', '/holds'])
 
 export const router = createBrowserRouter([
   { path: '/login', element: <Login /> },
@@ -26,11 +28,13 @@ export const router = createBrowserRouter([
     { path: '/change-password', element: <RequirePermission anyOf={['ACCOUNT.CHANGE_PASSWORD']}><ChangePassword /></RequirePermission> },
     { path: '/records/new', element: <RequirePermission anyOf={['RECORD.CREATE']}><RecordCreate /></RequirePermission> },
     { path: '/records/:code', element: <RequirePermission anyOf={['RECORD.VIEW']}><RecordDetail /></RequirePermission> },
-    { path: '/labels/proposals/:id', element: <RequirePermission anyOf={['LABEL.VIEW']}><ComingSoon title="Đề xuất nhãn" task="FE-04" /></RequirePermission> },
     ...menu.map(({ path, anyOf, element }) => ({
       path: detailPaths.has(path) ? path + '/:objectCode?' : path,
       element: <RequirePermission anyOf={anyOf}>{element}</RequirePermission>,
     })),
+    { path: '/labels/proposals/new', element: <RequirePermission anyOf={['LABEL.PROPOSE']}><ProposalCreate /></RequirePermission> },
+    { path: '/labels/proposals/:id', element: <RequirePermission anyOf={['LABEL.VIEW']}><ProposalDetail /></RequirePermission> },
+    { path: '/labels/:code', element: <RequirePermission anyOf={['LABEL.VIEW']}><LabelDetail /></RequirePermission> },
     { path: '*', element: <Result status="404" title="404" subTitle="Không tìm thấy trang" /> },
   ] },
 ])
