@@ -316,3 +316,53 @@ Cột **File** tính từ `frontend/src/`, ví dụ `api/client.js`, `pages/reco
 
 | Tên hàm / component | File | Làm gì | Người viết | Ngày |
 |---|---|---|---|---|
+| `login` | `api/auth.js` | Đăng nhập bằng email và mật khẩu | TuanThanh05 | 01/12/2026 |
+| `logout` | `api/auth.js` | Thu hồi phiên đăng nhập hiện tại | TuanThanh05 | 01/12/2026 |
+| `getMe` | `api/auth.js` | Lấy thông tin và quyền của người đang đăng nhập | TuanThanh05 | 01/12/2026 |
+| `changePassword` | `api/auth.js` | Đổi mật khẩu của tài khoản hiện tại | TuanThanh05 | 01/12/2026 |
+| `ApiError` | `api/client.js` | Giữ các trường lỗi mà máy chủ gửi cho giao diện | TuanThanh05 | 01/12/2026 |
+| `rejectResponse` | `api/client.js` | Đọc cả lỗi tải file và thông báo cho ứng dụng khi phiên thay đổi | TuanThanh05 | 01/12/2026 |
+| `downloadFile` | `api/download.js` | Tải file và ưu tiên tên UTF-8 do máy chủ cung cấp | TuanThanh05 | 01/12/2026 |
+| `listNotifications` | `api/notifications.js` | Lấy một trang thông báo của tài khoản | TuanThanh05 | 01/12/2026 |
+| `getUnreadCount` | `api/notifications.js` | Lấy số thông báo chưa đọc | TuanThanh05 | 01/12/2026 |
+| `markRead` | `api/notifications.js` | Đánh dấu một thông báo đã đọc | TuanThanh05 | 01/12/2026 |
+| `markAllRead` | `api/notifications.js` | Đánh dấu toàn bộ thông báo đã đọc | TuanThanh05 | 01/12/2026 |
+| `menuEntry` | `app/menu.js` | Tạo cấu hình dùng chung cho thanh điều hướng và trang chờ tương ứng | TuanThanh05 | 01/12/2026 |
+| `retryQuery` | `app/queryClient.js` | Thử lại một lần khi mất mạng hoặc lỗi phía máy chủ | TuanThanh05 | 01/12/2026 |
+| `Home` | `app/router.jsx` | Chọn mục đầu tiên mà tài khoản có quyền truy cập | TuanThanh05 | 01/12/2026 |
+| `useAuth` | `auth/AuthProvider.jsx` | Đọc tài khoản và các phép kiểm tra quyền dùng chung | TuanThanh05 | 01/12/2026 |
+| `clearSession` | `auth/AuthProvider.jsx` | Đóng phiên cho các trang đang mở và dọn toàn bộ dữ liệu riêng | TuanThanh05 | 01/12/2026 |
+| `AuthProvider` | `auth/AuthProvider.jsx` | Theo dõi phiên, xóa dữ liệu riêng khi đăng xuất và cung cấp quyền cho các trang | TuanThanh05 | 01/12/2026 |
+| `onSuccess` | `auth/AuthProvider.jsx` | Xóa dữ liệu tài khoản trước khi quay về trang đăng nhập | TuanThanh05 | 01/12/2026 |
+| `expireSession` | `auth/AuthProvider.jsx` | Giữ địa chỉ đang xem để quay lại sau khi đăng nhập | TuanThanh05 | 01/12/2026 |
+| `requirePassword` | `auth/AuthProvider.jsx` | Chặn các trang nghiệp vụ ngay khi máy chủ yêu cầu đổi mật khẩu | TuanThanh05 | 01/12/2026 |
+| `checkSession` | `auth/AuthProvider.jsx` | Kiểm tra cookie khi tương tác kể cả trên các trang chờ chưa gọi API | TuanThanh05 | 01/12/2026 |
+| `scopeOf` | `auth/AuthProvider.jsx` | Trả về phạm vi được cấp cho một mã quyền | TuanThanh05 | 01/12/2026 |
+| `can` | `auth/AuthProvider.jsx` | Kiểm tra một quyền của tài khoản | TuanThanh05 | 01/12/2026 |
+| `canAny` | `auth/AuthProvider.jsx` | Kiểm tra xem tài khoản có ít nhất một quyền trong nhóm | TuanThanh05 | 01/12/2026 |
+| `refreshMe` | `auth/AuthProvider.jsx` | Nạp lại thông tin tài khoản sau khi xác thực thành công | TuanThanh05 | 01/12/2026 |
+| `RequirePermission` | `auth/RequirePermission.jsx` | Kiểm tra đăng nhập, yêu cầu đổi mật khẩu và quyền trước khi hiển thị trang | TuanThanh05 | 01/12/2026 |
+| `ComingSoon` | `components/ComingSoon.jsx` | Hiển thị tên chức năng và phần việc phụ trách màn hình | TuanThanh05 | 01/12/2026 |
+| `EmptyState` | `components/EmptyState.jsx` | Hiển thị lời giải thích khi danh sách chưa có dữ liệu | TuanThanh05 | 01/12/2026 |
+| `MonoText` | `components/MonoText.jsx` | Rút gọn mã dài và sao chép nguyên văn khi bấm | TuanThanh05 | 01/12/2026 |
+| `copyText` | `components/MonoText.jsx` | Sao chép toàn bộ mã và thông báo kết quả | TuanThanh05 | 01/12/2026 |
+| `NotificationBell` | `components/NotificationBell.jsx` | Hiển thị chuông, phân trang thông báo và mở đối tượng sau khi đánh dấu đã đọc | TuanThanh05 | 01/12/2026 |
+| `onSuccess` | `components/NotificationBell.jsx` | Cập nhật số chưa đọc và mở trang liên quan tới thông báo | TuanThanh05 | 01/12/2026 |
+| `PageHeader` | `components/PageHeader.jsx` | Hiển thị tiêu đề trang, mô tả và nhóm nút thao tác | TuanThanh05 | 01/12/2026 |
+| `StatusTag` | `components/StatusTag.jsx` | Hiển thị nhãn trạng thái với màu và dấu nhận diện thành công | TuanThanh05 | 01/12/2026 |
+| `TerminalPanel` | `components/TerminalPanel.jsx` | Trình bày kết quả kiểm tra trên nền tối với phông chữ đơn cách | TuanThanh05 | 01/12/2026 |
+| `AppLayout` | `layouts/AppLayout.jsx` | Hiển thị đầu trang, tài khoản và thanh điều hướng theo quyền hiện hành | TuanThanh05 | 01/12/2026 |
+| `ChangePassword` | `pages/auth/ChangePassword.jsx` | Hiển thị biểu mẫu đổi mật khẩu và kiểm tra các ràng buộc của tài khoản | TuanThanh05 | 01/12/2026 |
+| `submitPassword` | `pages/auth/ChangePassword.jsx` | Cập nhật mật khẩu và làm mới phiên trước khi vào ứng dụng | TuanThanh05 | 01/12/2026 |
+| `validatePassword` | `pages/auth/ChangePassword.jsx` | Kiểm tra mật khẩu mới với email và mật khẩu hiện tại | TuanThanh05 | 01/12/2026 |
+| `validateConfirmation` | `pages/auth/ChangePassword.jsx` | Kiểm tra xác nhận có khớp mật khẩu mới | TuanThanh05 | 01/12/2026 |
+| `returnPath` | `pages/auth/Login.jsx` | Chọn đường dẫn nội bộ để trở về sau khi đăng nhập | TuanThanh05 | 01/12/2026 |
+| `Login` | `pages/auth/Login.jsx` | Hiển thị biểu mẫu đăng nhập và mở đúng trang sau khi xác thực | TuanThanh05 | 01/12/2026 |
+| `submitLogin` | `pages/auth/Login.jsx` | Tạo phiên rồi đọc lại quyền và trạng thái mật khẩu | TuanThanh05 | 01/12/2026 |
+| `useAuthForm` | `pages/auth/useAuthForm.js` | Gắn lỗi xác thực của máy chủ vào đúng ô nhập và giữ lỗi chung dưới form | TuanThanh05 | 01/12/2026 |
+| `onError` | `pages/auth/useAuthForm.js` | Tô đỏ các trường được máy chủ trả về trong lỗi 422 | TuanThanh05 | 01/12/2026 |
+| `formatDate` | `utils/format.js` | Đảo thứ tự ngày theo lịch, giữ nguyên ngày của tài liệu | TuanThanh05 | 01/12/2026 |
+| `formatDateTime` | `utils/format.js` | Hiển thị thời điểm theo giờ Việt Nam | TuanThanh05 | 01/12/2026 |
+| `formatBytes` | `utils/format.js` | Hiển thị dung lượng theo đơn vị phù hợp | TuanThanh05 | 01/12/2026 |
+| `fromNow` | `utils/format.js` | Hiển thị thời gian tương đối của thông báo | TuanThanh05 | 01/12/2026 |
+| `toneOf` | `utils/labels.js` | Tra tông màu của mã trạng thái theo quy ước giao diện | TuanThanh05 | 01/12/2026 |

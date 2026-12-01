@@ -1,0 +1,20 @@
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+
+export default defineConfig({
+  plugins: [react()],
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { priority: 2, name: 'react', test: /node_modules\/(react|react-dom|scheduler)\// },
+            { name: 'antd', test: /node_modules\/antd\// },
+            { priority: 1, name: 'components', test: /node_modules\/@(ant-design|rc-component)\// },
+          ],
+        },
+      },
+    },
+  },
+  server: { port: 5173, proxy: { '/api': 'http://localhost:3000' } },
+})

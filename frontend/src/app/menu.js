@@ -1,0 +1,23 @@
+import { createElement } from 'react'
+import { InboxOutlined, FileTextOutlined, BellOutlined, FieldTimeOutlined, HistoryOutlined, LockOutlined, DeleteOutlined, AppstoreOutlined, TagsOutlined, AuditOutlined, BarChartOutlined, SettingOutlined } from '@ant-design/icons'
+import { ComingSoon } from '../components/ComingSoon'
+
+// Tạo cấu hình dùng chung cho thanh điều hướng và trang chờ tương ứng.
+function menuEntry(path, label, icon, anyOf, task) {
+  return { path, label, icon: createElement(icon), anyOf, element: createElement(ComingSoon, { title: label, task }) }
+}
+
+export const menu = [
+  menuEntry('/approvals', 'Hàng chờ duyệt', InboxOutlined, ['RECORD.APPROVE_ARCHIVE', 'DISPOSAL.APPROVE_LEVEL_2'], 'FE-03'),
+  menuEntry('/records', 'Hồ sơ', FileTextOutlined, ['RECORD.VIEW'], 'FE-02'),
+  menuEntry('/alerts', 'Cảnh báo hạn', BellOutlined, ['RECORD.VIEW_EXPIRY_ALERTS'], 'FE-05'),
+  menuEntry('/expired', 'Rà soát hết hạn', FieldTimeOutlined, ['RECORD.REVIEW_EXPIRED'], 'FE-05'),
+  menuEntry('/extensions', 'Gia hạn', HistoryOutlined, ['EXTENSION.VIEW'], 'FE-05'),
+  menuEntry('/holds', 'Phong tỏa', LockOutlined, ['HOLD.MANAGE'], 'FE-05'),
+  menuEntry('/disposals', 'Đợt hủy', DeleteOutlined, ['DISPOSAL.VIEW'], 'FE-06'),
+  menuEntry('/catalog', 'Danh mục', AppstoreOutlined, ['CATALOG.MANAGE'], 'FE-04'),
+  menuEntry('/labels', 'Nhãn lưu trữ', TagsOutlined, ['LABEL.VIEW'], 'FE-04'),
+  menuEntry('/audit', 'Nhật ký', AuditOutlined, ['AUDIT.VIEW'], 'FE-07'),
+  menuEntry('/reports', 'Thống kê', BarChartOutlined, ['REPORT.VIEW'], 'FE-08'),
+  menuEntry('/admin', 'Quản trị', SettingOutlined, ['ADMIN.DEPARTMENTS', 'ADMIN.USERS', 'ADMIN.ROLES', 'ADMIN.SETTINGS', 'ADMIN.JOBS', 'ADMIN.BACKUP'], 'FE-08'),
+]
