@@ -53,8 +53,8 @@ export const listUsersQuery = z.object({
 export const updateSettingSchema = z.strictObject({ value: z.union([z.string(), z.number()]).transform((v) => String(v).trim()) });
 
 // Tham số tác vụ định kỳ: tên tác vụ chạy tay được; lọc lịch sử chạy
-export const jobParam = z.object({ job: z.enum(['expiry-scan', 'disposal-execution']) });
+export const jobParam = z.object({ job: z.enum(['expiry-scan', 'disposal-execution', 'audit-anchor']) });
 export const jobRunsQuery = z.object({
-  jobName: z.enum(['EXPIRY_SCAN', 'DISPOSAL_EXECUTION', 'BACKUP']).optional(),
+  jobName: z.enum(['EXPIRY_SCAN', 'DISPOSAL_EXECUTION', 'BACKUP', 'AUDIT_ANCHOR']).optional(),
   page: z.coerce.number().int().min(1).default(1),
 });

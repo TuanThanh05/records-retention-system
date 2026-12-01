@@ -570,7 +570,7 @@ CREATE TABLE notifications (
 -- E5. Lịch sử chạy tác vụ định kỳ (khóa chạy đơn dùng GET_LOCK, không cần bảng)
 CREATE TABLE job_runs (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  job_name ENUM('EXPIRY_SCAN','DISPOSAL_EXECUTION','BACKUP') NOT NULL,
+  job_name ENUM('EXPIRY_SCAN','DISPOSAL_EXECUTION','BACKUP','AUDIT_ANCHOR') NOT NULL,
   run_type ENUM('SCHEDULED','MANUAL') NOT NULL DEFAULT 'SCHEDULED',
   triggered_by BIGINT UNSIGNED NULL,
   started_at DATETIME(3) NOT NULL,

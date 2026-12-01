@@ -47,7 +47,7 @@ records-retention-system/
   .env.example         biến cho docker compose (MYSQL_ROOT_PASSWORD)
   .gitignore           dùng chung cho cả repo
   database/            records_retention.sql – nguồn chuẩn của CSDL (bảng, trigger, thủ tục, tài khoản)
-  docs/                ke-hoach.md, danh-sach-ham.md, api.http, openapi.json, frontend/ (hướng dẫn, màn hình theo vai trò, danh sách API)
+  docs/                ke-hoach.md, quy-uoc-code.md, danh-sach-ham.md, api.http, openapi.json, frontend/ (kế hoạch FE, hướng dẫn, màn hình theo vai trò, danh sách API)
   backend/
     src/
       config/          env.js, database.js (pool)
@@ -55,7 +55,7 @@ records-retention-system/
       middlewares/     authenticate, authorize (permission + scope), validate, upload, originCheck, rateLimit
       modules/         auth admin catalog labels records retention extensions holds notifications disposals certificates audit reports
                        (mỗi module: routes.js, controller.js, service.js, repo.js, schema.js)
-      jobs/            runner.js, scheduler.js, expiryScan.js, disposalExecution.js, backup.js
+      jobs/            runner.js, scheduler.js, expiryScan.js, disposalExecution.js, backup.js, auditAnchor.js
       crypto/          envelope.js (mã hóa phong bì AES-256-GCM)
       docs/            sinh OpenAPI + Swagger UI
     scripts/           init-admin.js, restore-backup.js, export-openapi.js
@@ -181,6 +181,9 @@ Những chỗ code đã khác hoặc chi tiết hơn báo cáo; nhóm sửa báo
 | 31 | Chương 2 – 7.2 yêu cầu số 20 (Triển khai) | Ghi rõ: `docker compose --profile app up -d --build` chạy MySQL + backend; frontend và Nginx ghép thêm service khi nhóm hoàn thiện | Ngày 10 | [ ] |
 | 32 | Chương 6 – Ưu khuyết điểm / hạn chế | Thêm: hồ sơ đã hủy vẫn khôi phục được từ bản sao lưu tạo trước thời điểm hủy cho đến khi bản đó bị xóa (tối đa `BACKUP_RETENTION_DAYS`, 30 ngày) – đúng như 5.5 CN7 đã nêu | Ngày 10 | [ ] |
 | 33 | Chương 1 / Chương 4 – công cụ | Thêm: tài liệu API OpenAPI 3.1 sinh tự động từ route và schema zod, xem bằng Swagger UI tại `/api/docs` (chỉ khi chạy dev); xuất XLSX bằng exceljs | Ngày 10 | [ ] |
+| 34 | Báo cáo bản v12 (`hoan-thien-v12.docx`) | Sửa các chỗ sai so với hệ thống và lỗi soạn thảo liệt kê trong tài liệu `sua-bao-cao-v12.md` của nhóm: điểm neo, Bảng 3.24 API, bảng `legal_holds`, giờ chạy 00:00, node-cron, 403/404, MH07… | 30/11 | [ ] |
+| 35 | Điểm neo nhật ký (MT6, 7.1 số 5, 7.2 số 6, 7.3 b, MH07, Bảng 3.24) | Đã làm thật (cách 1): giữ các đoạn về điểm neo; API là `GET /api/audit/anchors`, `POST /api/audit/anchors/verify`, `GET /api/audit/anchors/file`, chạy tay `POST /api/admin/jobs/audit-anchor/run`; tệp `audit-anchors.log` trong `ANCHOR_DIR`; neo lúc 23:55 và sau mỗi lần kiểm tra toàn vẹn ra INTACT đến đầu chuỗi | 01/12 | [ ] |
+| 36 | Chương 3 – thiết kế CSDL, bảng `job_runs` | `job_name` thêm giá trị `AUDIT_ANCHOR` (tác vụ neo nhật ký) | 01/12 | [ ] |
 
 ---
 
@@ -208,3 +211,6 @@ Những chỗ code đã khác hoặc chi tiết hơn báo cáo; nhóm sửa báo
 | 26/11/2026 | Xong ngày 10. Thống kê BM13; xuất danh sách hồ sơ và BM05 (XLSX exceljs, PDF pdfmake); sao lưu bằng mysqldump + tài khoản `backup_retention` chỉ đọc, mã hóa bằng `BACKUP_KEY_BASE64` riêng, script giải mã `restore-backup.js`; OpenAPI 3.1 + Swagger UI `/api/docs` (ngoài production); Dockerfile + service `api` (profile `app`) trong compose; ép `uuid` ≥ 11.1.1 (cảnh báo bảo mật của exceljs); test trọn vòng đời hồ sơ | Nhóm chốt |
 | 26/11/2026 | Chuẩn hóa thành monorepo `records-retention-system`: code backend chuyển vào `backend/`; `database/`, `docs/`, `compose.yaml` ở thư mục gốc; tạo `frontend/` cho bạn frontend; `.env` tách thành `.env` gốc (MYSQL_ROOT_PASSWORD) và `backend/.env`; compose đặt tên dự án cố định `records-retention`; thêm `docs/frontend/man-hinh-theo-vai-tro.md` | Tách rõ hai phía, dùng chung CSDL và tài liệu; bắt đầu repo mới cho sạch |
 | 26/11/2026 | Thêm `docs/frontend/huong-dan-frontend.md` (chạy backend, gọi API, quy ước, mã lỗi, tải file) và `docs/frontend/danh-sach-api.md` (99 API, ví dụ trả về lấy từ bộ test); `frontend/README.md` trỏ về hai tài liệu này | Bàn giao cho bạn frontend làm các trang |
+| 01/12/2026 | Điểm neo nhật ký (cách 1): tác vụ `AUDIT_ANCHOR` chạy 23:55 giờ VN và sau mỗi lần kiểm tra toàn vẹn ra INTACT đến đầu chuỗi, ghi thêm `{seq, hash, at, source}` vào `ANCHOR_DIR/audit-anchors.log`; API xem, đối chiếu (lệch → TAMPERED + cảnh báo), tải tệp neo; chạy tay qua `/admin/jobs/audit-anchor/run`; `job_runs.job_name` thêm `AUDIT_ANCHOR`; compose thêm volume `api_anchors` | Báo cáo v12 mô tả điểm neo; nhóm chọn làm thật để khớp báo cáo |
+| 01/12/2026 | Hủy bỏ hồ sơ tạo nhầm chỉ khi hồ sơ chưa từng gửi lưu trữ (`submitted_at IS NULL`), đã gửi rồi bị trả về thì 409 | Đúng báo cáo (QT1 e, 5.1 CN10, 7.1 số 4) |
+| 01/12/2026 | Frontend chuyển sang React theo báo cáo, làm theo phần việc FE-01…FE-08: thêm `docs/quy-uoc-code.md` (quy ước chung, công nghệ, phong cách giao diện), `docs/frontend/ke-hoach-frontend.md` (đặc tả, điều kiện xong, nhật ký quyết định), phần Frontend trong `danh-sach-ham.md`; `huong-dan-frontend.md` trỏ về hai tài liệu này; danh sách API lên 102 | Thống nhất một nguồn đặc tả cho người và công cụ cùng làm; bản HTML thuần chỉ giữ làm tham khảo |

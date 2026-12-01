@@ -1,6 +1,8 @@
 import { pool } from '../../config/database.js';
 import { withTx } from '../../core/tx.js';
 import { notifyRole } from '../../core/notify.js';
+import { AppError } from '../../core/errors.js';
+import { runAuditAnchor, readAnchors, ANCHOR_FILE } from '../../jobs/auditAnchor.js';
 
 const LOG_PAGE = 50;
 const CHECK_PAGE = 20;
@@ -35,8 +37,18 @@ export async function listLogs(actor, q) {
   };
 }
 
-// Kiểm tra toàn vẹn chuỗi băm (5.4 CN15, BM19): gọi sp_verify_audit_chain, lưu kết quả; sai lệch thì cảnh báo
-export async function verifyChain(actor, user, { fromSeq, toSeq }) {
+// Kiểm tra toàn vẹn chuỗi băm (5.4 CN15, BM19); toàn vẹn đến đầu chuỗi thì neo ngay giá trị vừa kiểm tra ra tệp neo
+export async function verifyChain(actor, user, range) {
+  const out = await checkChain(actor, user, range);
+  if (out.result === 'INTACT' && out.reachedHead) {
+    await runAuditAnchor({ runType: 'MANUAL', triggeredBy: user.id, source: 'AFTER_VERIFY', point: { seq: out.toSeq, hash: out.lastHash } });
+  }
+  delete out.reachedHead;
+  return out;
+}
+
+// Gọi sp_verify_audit_chain trong phạm vi a..b, lưu integrity_checks; sai lệch thì cảnh báo Quản trị hệ thống và Giám đốc
+async function checkChain(actor, user, { fromSeq, toSeq }) {
   return withTx(actor, async ({ conn, audit }) => {
     const [[head]] = await conn.query('SELECT last_seq FROM audit_chain_head WHERE id = 1');
     const a = fromSeq ?? 1;
@@ -60,7 +72,7 @@ export async function verifyChain(actor, user, { fromSeq, toSeq }) {
     return {
       id: String(ins.insertId), fromSeq: a, toSeq: b, checkedCount: Number(r.checked), result: r.result,
       firstBad: bad == null ? null : { seq: bad, occurredAt: badAt ?? null, issue: r.issue }, lastHash: r.last,
-      checkedBy: user.email, checkedAt: new Date().toISOString(),
+      checkedBy: user.email, checkedAt: new Date().toISOString(), reachedHead: b === Number(head.last_seq),
     };
   });
 }
@@ -77,4 +89,58 @@ export async function listChecks({ page }) {
       checkedCount: Number(c.checked_count), result: c.result, firstBadSeq: c.first_bad_seq == null ? null : Number(c.first_bad_seq),
       issue: c.issue_type, lastHash: c.last_hash })),
   };
+}
+
+// Danh sách điểm neo trong tệp neo, mới nhất trước (tối đa 50 dòng)
+export async function listAnchors() {
+  const all = await readAnchors();
+  if (!all) return { total: 0, items: [] };
+  return { total: all.length, items: all.slice(-50).reverse() };
+}
+
+// Đối chiếu từng điểm neo với mã băm hiện tại trong CSDL tại đúng số thứ tự; lệch hoặc mất bản ghi thì cảnh báo
+export async function verifyAnchors(actor) {
+  const all = await readAnchors();
+  if (!all?.length) throw new AppError(404, 'NOT_FOUND', 'Chưa có điểm neo nào để đối chiếu');
+  const [[head]] = await pool.query('SELECT genesis_hash, last_seq FROM audit_chain_head WHERE id = 1');
+  const seqs = [...new Set(all.filter((a) => !a.invalid && a.seq > 0).map((a) => a.seq))];
+  const current = new Map();
+  if (seqs.length) {
+    const [rows] = await pool.query('SELECT seq, hash FROM audit_logs WHERE seq IN (?)', [seqs]);
+    for (const r of rows) current.set(Number(r.seq), r.hash);
+  }
+  let firstMismatch = null;
+  let matched = 0;
+  for (const a of all) {
+    let issue = null;
+    let actual = null;
+    if (a.invalid) issue = 'INVALID_LINE';
+    else {
+      actual = a.seq === 0 ? head.genesis_hash : current.get(a.seq) ?? null;
+      if (actual === null) issue = 'MISSING_RECORD';
+      else if (actual !== a.hash) issue = 'HASH_MISMATCH';
+    }
+    if (!issue) matched += 1;
+    else if (!firstMismatch) firstMismatch = { line: a.line, seq: a.seq ?? null, at: a.at ?? null, expected: a.hash ?? null, actual, issue };
+  }
+  const result = firstMismatch ? 'TAMPERED' : 'INTACT';
+  await withTx(actor, async ({ conn, audit }) => {
+    await audit({ action: 'AUDIT_ANCHOR_VERIFY', objectType: 'AUDIT_LOG', result: firstMismatch ? 'FAILURE' : 'SUCCESS',
+      details: { total: all.length, matched, result, firstMismatch } });
+    if (firstMismatch) {
+      const payload = { type: 'SECURITY_ALERT', objectType: 'AUDIT_LOG', objectCode: String(firstMismatch.seq ?? ''),
+        message: `Đối chiếu điểm neo phát hiện sai lệch tại dòng ${firstMismatch.line} của tệp neo (${firstMismatch.issue})` };
+      await notifyRole(conn, 'SYSTEM_ADMIN', payload);
+      await notifyRole(conn, 'DIRECTOR', payload);
+    }
+  });
+  return { total: all.length, matched, result, firstMismatch, headSeq: Number(head.last_seq), checkedAt: new Date().toISOString() };
+}
+
+// Ghi nhật ký lượt tải tệp neo; trả đường dẫn tệp để gửi về
+export async function anchorFileForDownload(actor) {
+  const all = await readAnchors();
+  if (!all) throw new AppError(404, 'NOT_FOUND', 'Chưa có điểm neo nào');
+  await withTx(actor, ({ audit }) => audit({ action: 'AUDIT_ANCHOR_DOWNLOAD', objectType: 'AUDIT_LOG', details: { lines: all.length } }));
+  return ANCHOR_FILE;
 }

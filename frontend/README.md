@@ -1,18 +1,22 @@
 # Frontend – Hệ thống quản lý lưu trữ và hủy dữ liệu
 
-Thư mục dành cho giao diện React. Backend đã xong, tài liệu để làm giao diện nằm trong [`../docs/frontend/`](../docs/frontend/):
+Giao diện React 19 + Vite + Ant Design. Tài liệu để làm giao diện:
 
 | Tài liệu | Nội dung |
 |---|---|
-| [`huong-dan-frontend.md`](../docs/frontend/huong-dan-frontend.md) | **Đọc trước**: chạy backend trên máy, tạo tài khoản thử, khởi tạo Vite + proxy, gọi API, quyền, quy ước dữ liệu, mã lỗi, tải file, thứ tự làm |
+| [`ke-hoach-frontend.md`](../docs/frontend/ke-hoach-frontend.md) | **Đọc trước**: chia việc FE-01…FE-08, đặc tả từng phần việc, điều kiện "xong", nhật ký quyết định |
+| [`quy-uoc-code.md`](../docs/quy-uoc-code.md) | Quy ước code, gói được dùng, cấu trúc thư mục, phong cách giao diện (token màu, phông, thành phần) |
+| [`huong-dan-frontend.md`](../docs/frontend/huong-dan-frontend.md) | Chạy backend trên máy, tạo tài khoản thử, quy ước dữ liệu, mã lỗi, tải file |
 | [`man-hinh-theo-vai-tro.md`](../docs/frontend/man-hinh-theo-vai-tro.md) | Mỗi vai trò có màn hình nào, làm được gì, gọi API nào |
-| [`danh-sach-api.md`](../docs/frontend/danh-sach-api.md) | 99 API: tham số, dữ liệu gửi lên, quyền, ví dụ trả về |
+| [`danh-sach-api.md`](../docs/frontend/danh-sach-api.md) | 102 API: tham số, dữ liệu gửi lên, quyền, ví dụ trả về |
 
-## Khởi tạo (làm một lần, trong thư mục `frontend/`)
+## Chạy (trong thư mục `frontend/`)
 
 ```bash
-npm create vite@latest . -- --template react    # chọn giữ README này nếu được hỏi
 npm install
+npm run dev      # http://localhost:5173, /api chuyển sang backend http://localhost:3000
+npm run build    # bản build ở dist/
+npm run lint
 ```
 
-Cấu hình proxy `/api` sang `http://localhost:3000` trong `vite.config.js`: xem mục 2 của hướng dẫn.
+Dự án được khởi tạo ở phần việc FE-01. Lệnh khởi tạo xem trong `ke-hoach-frontend.md`.

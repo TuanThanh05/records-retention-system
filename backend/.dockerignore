@@ -6,6 +6,8 @@ storage
 storage-test
 backups
 backups-test
+anchors
+anchors-test
 tests
 docs
 coverage

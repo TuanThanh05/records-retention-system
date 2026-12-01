@@ -253,4 +253,16 @@ describe('Hủy bỏ hồ sơ tạo nhầm (BM06)', () => {
     const { cookie } = await login(app, mate.email, mate.password);
     expect((await as(cookie).post(`/api/records/${r.code}/cancel`, { reason: 'Không phải của tôi', confirm: true })).status).toBe(403);
   });
+
+  it('hồ sơ đã từng gửi yêu cầu lưu trữ (rút về hoặc bị từ chối) không hủy bỏ được', async () => {
+    const r = await newRecord();
+    await me().upload(`/api/records/${r.code}/files`, fixture('sample.pdf'), 'a.pdf');
+    expect((await me().post(`/api/records/${r.code}/submit`)).status).toBe(200);
+    expect((await me().post(`/api/records/${r.code}/withdraw`)).status).toBe(200);
+    const c = await me().post(`/api/records/${r.code}/cancel`, { reason: 'Tạo nhầm loại tài liệu', confirm: true });
+    expect(c.status).toBe(409);
+    expect(c.body.error.message).toMatch(/đã từng gửi/);
+    const [[row]] = await pool.query('SELECT status FROM records WHERE code = ?', [r.code]);
+    expect(row.status).toBe('IN_USE');
+  });
 });

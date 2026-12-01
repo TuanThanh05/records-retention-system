@@ -143,12 +143,13 @@ export async function updateRecord(actor, user, scope, code, changes) {
   return loadRecordDetail(pool, code);
 }
 
-// Hủy bỏ hồ sơ tạo nhầm (BM06): xóa khóa dữ liệu mọi phiên bản, chuyển Đã hủy bỏ, rồi xóa bản mã khỏi kho
+// Hủy bỏ hồ sơ tạo nhầm chưa từng gửi lưu trữ (BM06): xóa khóa dữ liệu mọi phiên bản, chuyển Đã hủy bỏ, rồi xóa bản mã khỏi kho
 export async function cancelRecord(actor, user, scope, code, { reason }) {
   const destroyed = await withTx(actor, async ({ conn, audit }) => {
     const r = await repo.findRecord(conn, code, { forUpdate: true });
     requireVisible(user, r);
     requireEditable(user, r);
+    if (r.submitted_at) throw AppError.conflict('Hồ sơ đã từng gửi yêu cầu lưu trữ nên không hủy bỏ được (chỉ hủy bỏ hồ sơ tạo nhầm chưa gửi)');
     const keys = await repo.destroyKeysOfRecord(conn, r.id);
     await repo.cancelRecord(conn, r.id, reason);
     await audit({ action: 'RECORD_CANCEL', objectType: 'RECORD', objectCode: code, details: { reason, destroyedKeys: keys.length } });

@@ -45,12 +45,15 @@ services:
       DB_PORT: "3306"
       STORAGE_DIR: /data/storage
       BACKUP_DIR: /backups
+      ANCHOR_DIR: /anchors
     ports:
       - "127.0.0.1:3000:3000"
     volumes:
       - api_storage:/data/storage
       # Bản sao lưu: nên đổi thành thư mục trên ổ đĩa / máy khác, ví dụ - /mnt/nas/rr-backups:/backups
       - api_backups:/backups
+      # Tệp điểm neo nhật ký: nên gắn ra thư mục DBA không ghi được, ví dụ - /srv/rr-anchors:/anchors
+      - api_anchors:/anchors
 
   # frontend:
   #   Bạn frontend thêm service khi có Dockerfile trong frontend/ (build ./frontend, Nginx phục vụ bản build và chuyển /api sang api:3000).
@@ -59,3 +62,4 @@ volumes:
   mysql_data:
   api_storage:
   api_backups:
+  api_anchors:

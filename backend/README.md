@@ -61,6 +61,7 @@ Yêu cầu: Node.js ≥ 22, MySQL 8.0.22+ (khuyến nghị 8.4 LTS).
 - Thực hiện hủy: mỗi phút kiểm tra, có đợt Đã phê duyệt đến giờ hẹn thì hủy (xóa khóa → xóa bản mã → lập biên bản PDF). Lần chạy có lỗi thì 15 phút sau mới thử lại.
 - Test nhanh: Quản trị viên gọi `POST /api/admin/jobs/expiry-scan/run` hoặc `POST /api/admin/jobs/disposal-execution/run`, xem kết quả ở `GET /api/admin/jobs/runs`.
 - Biên bản lưu ở `STORAGE_DIR/certificates` (vĩnh viễn, không xóa); sao lưu cùng kho file.
+- Điểm neo nhật ký: 23:55 giờ VN hằng ngày và ngay sau mỗi lần kiểm tra toàn vẹn ra INTACT đến đầu chuỗi, ghi thêm một dòng `{seq, hash, at, source}` vào `ANCHOR_DIR/audit-anchors.log` (ngoài CSDL). Giám đốc / Quản trị viên xem `GET /api/audit/anchors`, đối chiếu `POST /api/audit/anchors/verify`, tải tệp về cất riêng `GET /api/audit/anchors/file`; chạy tay `POST /api/admin/jobs/audit-anchor/run`. Tệp neo nằm cùng máy chủ thì người có quyền root vẫn sửa được, nên phải tải về cất ở nơi khác.
 
 ## Sao lưu và khôi phục
 
