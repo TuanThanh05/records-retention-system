@@ -12,6 +12,7 @@ export default defineConfig({
       MASTER_KEY_BASE64: 'dGVzdC1tYXN0ZXIta2V5LTMyLWJ5dGVzLW9ubHkhISE=',
       STORAGE_DIR: './storage-test',
       BACKUP_DIR: './backups-test',
+      ANCHOR_DIR: './anchors-test',
       BACKUP_KEY_BASE64: 'dGVzdC1iYWNrdXAta2V5LTMyLWJ5dGVzLW9ubHkhISE=',
       BACKUP_DB_PASSWORD: 'ChangeMe_Backup_2026!',
     },

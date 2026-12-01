@@ -41,15 +41,18 @@ Chạy cả MySQL và backend bằng Docker (chế độ production): `docker co
 | Tài liệu | Nội dung |
 |---|---|
 | [`docs/ke-hoach.md`](docs/ke-hoach.md) | Kế hoạch, quyết định kỹ thuật, nhật ký thay đổi, **việc cần cập nhật lại trong báo cáo** |
+| [`docs/quy-uoc-code.md`](docs/quy-uoc-code.md) | Quy ước code chung, công nghệ và phong cách giao diện frontend |
+| [`docs/frontend/ke-hoach-frontend.md`](docs/frontend/ke-hoach-frontend.md) | Kế hoạch frontend: phần việc FE-01…FE-08, đặc tả, trạng thái |
 | [`docs/frontend/huong-dan-frontend.md`](docs/frontend/huong-dan-frontend.md) | Hướng dẫn làm frontend: chạy backend, gọi API, quyền, quy ước dữ liệu, mã lỗi, tải file |
 | [`docs/frontend/man-hinh-theo-vai-tro.md`](docs/frontend/man-hinh-theo-vai-tro.md) | Mỗi vai trò thấy màn hình nào, làm được gì, gọi API nào |
-| [`docs/frontend/danh-sach-api.md`](docs/frontend/danh-sach-api.md) | Danh sách 99 API: tham số, dữ liệu gửi lên, quyền, ví dụ trả về |
+| [`docs/frontend/danh-sach-api.md`](docs/frontend/danh-sach-api.md) | Danh sách 102 API: tham số, dữ liệu gửi lên, quyền, ví dụ trả về |
 | [`docs/openapi.json`](docs/openapi.json) | Đặc tả OpenAPI 3.1 (mở bằng Swagger Editor / Postman); sinh lại: `npm run docs:openapi` trong `backend/` |
 | [`docs/api.http`](docs/api.http) | Ví dụ gọi API (REST Client của VS Code) |
-| [`docs/danh-sach-ham.md`](docs/danh-sach-ham.md) | Danh sách hàm backend: tên, file, làm gì, người viết, ngày |
+| [`docs/danh-sach-ham.md`](docs/danh-sach-ham.md) | Danh sách hàm backend và frontend: tên, file, làm gì, người viết, ngày |
 
 ## Quy ước chung
 
 - Nhánh: `feature/be-...` (backend), `feature/fe-...` (frontend), `docs/...`; merge vào `main` qua Pull Request, `main` luôn chạy được.
 - Không commit `.env`, khóa (`MASTER_KEY_BASE64`, `BACKUP_KEY_BASE64`), `node_modules/`, kho file, bản sao lưu.
 - Mất khóa chủ là mất toàn bộ file trong kho: cất riêng, tách khỏi máy chủ.
+- Chi tiết: [`docs/quy-uoc-code.md`](docs/quy-uoc-code.md).

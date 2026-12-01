@@ -455,6 +455,18 @@ Content-Type: application/json
 ### Lịch sử kiểm tra toàn vẹn
 GET {{base}}/audit/checks
 
+### Điểm neo nhật ký: danh sách (mới nhất trước); kiểm tra toàn vẹn ra INTACT đến đầu chuỗi sẽ tự thêm một điểm neo
+GET {{base}}/audit/anchors
+
+### Đối chiếu điểm neo với chuỗi băm hiện tại (lệch thì TAMPERED + cảnh báo)
+POST {{base}}/audit/anchors/verify
+
+### Tải tệp điểm neo về cất riêng
+GET {{base}}/audit/anchors/file
+
+### Quản trị: neo nhật ký ngay (bình thường chạy lúc 23:55 hằng ngày)
+POST {{base}}/admin/jobs/audit-anchor/run
+
 ### ---------- Ngày 10: thống kê, xuất file, sao lưu ----------
 
 ### Thống kê BM13 (Trưởng phòng: phòng mình; Cán bộ lưu trữ / Giám đốc: toàn bộ, from/to cho chỉ tiêu gia hạn)

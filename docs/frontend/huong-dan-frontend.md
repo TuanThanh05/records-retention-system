@@ -1,11 +1,12 @@
 # Hướng dẫn làm frontend
 
-Tài liệu cho bạn làm giao diện React. Backend (Node + Express + MySQL) đã chạy xong, frontend chỉ việc gọi API. Nên đọc theo thứ tự sau:
+Tài liệu cho người làm giao diện React. Backend (Node + Express + MySQL) đã chạy xong, frontend chỉ việc gọi API. Nên đọc theo thứ tự sau:
 
 1. **File này**: cách chạy backend trên máy, cách gọi API, các quy ước chung.
 2. [`man-hinh-theo-vai-tro.md`](man-hinh-theo-vai-tro.md): mỗi vai trò có màn hình nào, làm được gì.
-3. [`danh-sach-api.md`](danh-sach-api.md): 99 API, mỗi API ghi tham số, dữ liệu gửi lên và ví dụ trả về.
-4. Khi cần thử API: Swagger `http://localhost:3000/api/docs` hoặc [`../api.http`](../api.http) (REST Client trong VS Code).
+3. [`danh-sach-api.md`](danh-sach-api.md): 102 API, mỗi API ghi tham số, dữ liệu gửi lên và ví dụ trả về.
+4. [`ke-hoach-frontend.md`](ke-hoach-frontend.md) và [`../quy-uoc-code.md`](../quy-uoc-code.md): chia việc FE-01…FE-08, đặc tả từng phần việc, công nghệ và phong cách giao diện.
+5. Khi cần thử API: Swagger `http://localhost:3000/api/docs` hoặc [`../api.http`](../api.http) (REST Client trong VS Code).
 
 ## 1. Chạy backend trên máy
 
@@ -61,73 +62,21 @@ Sau khi Giám đốc duyệt cấp 2, đợt hủy phải chờ `DISPOSAL_WAIT_D
 
 ## 2. Khởi tạo dự án React (trong `frontend/`)
 
-```bash
-npm create vite@latest . -- --template react
-npm install
-npm install react-router-dom
-```
+Lệnh khởi tạo, danh sách gói được dùng, cấu trúc thư mục và token giao diện nằm ở hai chỗ:
+- [`ke-hoach-frontend.md`](ke-hoach-frontend.md), phần việc **FE-01**.
+- [`../quy-uoc-code.md`](../quy-uoc-code.md), mục 3.
 
 `vite.config.js` dùng proxy để trình duyệt coi frontend và API là cùng một nguồn. Nhờ vậy cookie phiên được gửi tự động, không phải cấu hình CORS:
 
 ```js
-import { defineConfig } from 'vite';
-import react from '@vitejs/plugin-react';
-
-export default defineConfig({
-  plugins: [react()],
-  server: { port: 5173, proxy: { '/api': 'http://localhost:3000' } },
-});
+server: { port: 5173, proxy: { '/api': 'http://localhost:3000' } }
 ```
 
 Backend chặn request ghi (POST/PATCH/PUT) đến từ nguồn lạ bằng lỗi 403 `BAD_ORIGIN`. Nếu đổi cổng frontend khác 5173, thêm địa chỉ mới vào `CORS_ORIGINS` trong `backend/.env`.
 
-Gợi ý cấu trúc thư mục:
-
-```
-frontend/src/
-  api/client.js        ← hàm gọi API dùng chung (mục 3)
-  api/records.js ...   ← mỗi nhóm API một file, đặt theo nhóm trong danh-sach-api.md
-  auth/AuthContext.jsx ← giữ kết quả /auth/me, hàm can(code)
-  components/          ← bảng, phân trang, badge trạng thái, hộp thoại xác nhận, ô chọn file
-  pages/               ← mỗi màn hình một thư mục, theo man-hinh-theo-vai-tro.md
-  utils/format.js      ← định dạng ngày giờ, nhãn tiếng Việt cho mã trạng thái (mục 5)
-```
-
 ## 3. Gọi API
 
-Đặt một hàm gọi API dùng chung. Mọi trang chỉ gọi qua hàm này:
-
-```js
-// src/api/client.js
-export class ApiError extends Error {
-  constructor(status, body) {
-    super(body?.error?.message ?? `Lỗi ${status}`);
-    this.status = status;
-    this.code = body?.error?.code;
-    this.details = body?.error?.details;
-    this.requestId = body?.error?.requestId;
-  }
-}
-
-export async function api(path, { method = 'GET', body, query, form } = {}) {
-  const qs = query ? '?' + new URLSearchParams(Object.entries(query).filter(([, v]) => v !== undefined && v !== '')) : '';
-  const res = await fetch('/api' + path + qs, {
-    method,
-    credentials: 'include',
-    headers: body ? { 'Content-Type': 'application/json' } : undefined,
-    body: form ?? (body ? JSON.stringify(body) : undefined),
-  });
-  if (res.status === 204) return null;
-  const data = res.headers.get('content-type')?.includes('json') ? await res.json() : await res.blob();
-  if (!res.ok) {
-    const err = new ApiError(res.status, data);
-    if (res.status === 401) window.dispatchEvent(new Event('session-expired'));
-    if (err.code === 'PASSWORD_CHANGE_REQUIRED') window.dispatchEvent(new Event('must-change-password'));
-    throw err;
-  }
-  return data;
-}
-```
+Mọi trang chỉ gọi API qua một instance axios dùng chung (`src/api/client.js`: `baseURL: '/api'`, `withCredentials: true`). Interceptor của instance này chuẩn hóa lỗi thành `{ status, code, message, details, requestId }`, lấy từ `error.response.data.error`. Đặc tả chi tiết ở FE-01 trong [`ke-hoach-frontend.md`](ke-hoach-frontend.md).
 
 ### Đăng nhập và phiên
 
@@ -180,7 +129,7 @@ const scopeOf = (code) => me.permissions.find((p) => p.code === code)?.scope; //
 | Phòng ban, nhóm, loại tài liệu | `ACTIVE` Đang dùng · `INACTIVE` Ngừng sử dụng |
 | Thông báo `type` | `ACTION_REQUIRED` Cần xử lý · `REVIEW_RESULT` Kết quả duyệt · `EXPIRY_WARNING` Cảnh báo hạn · `WITHDRAWN` Đã rút · `SYSTEM_CHANGE` Thay đổi hệ thống · `SECURITY_ALERT` Cảnh báo an ninh |
 | Nhật ký | `SUCCESS` Thành công · `FAILURE` Thất bại. Kiểm tra toàn vẹn: `INTACT` Nguyên vẹn · `TAMPERED` Bị sửa |
-| Tác vụ định kỳ | `EXPIRY_SCAN` Quét hạn · `DISPOSAL_EXECUTION` Thực hiện hủy · `BACKUP` Sao lưu. Kết quả: `RUNNING` · `SUCCESS` · `PARTIAL` · `SKIPPED` · `FAILED` |
+| Tác vụ định kỳ | `EXPIRY_SCAN` Quét hạn · `DISPOSAL_EXECUTION` Thực hiện hủy · `BACKUP` Sao lưu · `AUDIT_ANCHOR` Neo nhật ký. Kết quả: `RUNNING` · `SUCCESS` · `PARTIAL` · `SKIPPED` · `FAILED` |
 
 ## 6. Xử lý lỗi
 
@@ -218,8 +167,8 @@ Mọi lỗi đều có dạng:
 
 ```js
 const form = new FormData();
-form.append('file', input.files[0]);
-await api(`/records/${code}/files`, { method: 'POST', form });
+form.append('file', file);
+await client.post(`/records/${code}/files`, form);
 ```
 
 - Chỉ nhận **PDF, DOCX, XLSX, JPG, PNG**. Backend kiểm tra nội dung thật của file, đổi đuôi cũng không qua được. Ô chọn file nên đặt `accept=".pdf,.docx,.xlsx,.jpg,.jpeg,.png"`.
@@ -229,22 +178,7 @@ await api(`/records/${code}/files`, { method: 'POST', form });
 **Tải về / xem** các API trả file: file hồ sơ, tệp căn cứ, biên bản PDF, xuất XLSX/PDF.
 
 - Xem trực tiếp PDF hoặc ảnh: `<iframe src={`/api/records/${code}/files/${fileId}/content?download=0`}>` hoặc `<img>`. Cùng nguồn nên cookie được gửi kèm.
-- Tải về có xử lý lỗi:
-
-```js
-export async function download(path, query) {
-  const qs = query ? '?' + new URLSearchParams(query) : '';
-  const res = await fetch('/api' + path + qs, { credentials: 'include' });
-  if (!res.ok) throw new ApiError(res.status, await res.json());
-  const cd = res.headers.get('content-disposition') ?? '';
-  const name = decodeURIComponent(cd.match(/filename\*=UTF-8''([^;]+)/)?.[1] ?? cd.match(/filename="([^"]+)"/)?.[1] ?? 'tai-ve');
-  const url = URL.createObjectURL(await res.blob());
-  Object.assign(document.createElement('a'), { href: url, download: name }).click();
-  URL.revokeObjectURL(url);
-}
-```
-
-Tên file tiếng Việt nằm trong `filename*=UTF-8''…`, nên đọc phần này trước. Nếu không có thì mới dùng `filename=`.
+- Tải về có xử lý lỗi: dùng `downloadFile` trong `src/api/download.js` (axios `responseType: 'blob'`). Hàm này lấy tên file từ header `Content-Disposition`. Tên file tiếng Việt nằm trong `filename*=UTF-8''…`, nên đọc phần này trước; nếu không có thì mới dùng `filename=`. Lỗi trả về dạng blob thì đọc ra JSON để lấy `message`.
 
 ## 8. Lưu ý bảo mật phía giao diện
 
@@ -254,18 +188,13 @@ Tên file tiếng Việt nằm trong `filename*=UTF-8''…`, nên đọc phần 
 - Các thao tác không hoàn tác được phải có hộp thoại xác nhận nhắc rõ hậu quả: hủy bỏ hồ sơ, phê duyệt hủy cấp 2, thu hồi quyết định hủy, khóa tài khoản, gán hoặc thu hồi vai trò.
 - Các ô lý do đều có giới hạn độ dài: phần lớn 10–500 ký tự; lý do đề xuất hủy, đặt phong tỏa, đề xuất nhãn 10–1.000 ký tự. Giới hạn từng ô xem trong `danh-sach-api.md`. Nên kiểm tra ngay ở form và hiện bộ đếm ký tự.
 
-## 9. Thứ tự làm gợi ý
+## 9. Thứ tự làm
 
-1. Khung ứng dụng: `client.js`, `AuthContext`, đăng nhập, đổi mật khẩu, layout có menu theo quyền, chuông thông báo.
-2. Hồ sơ (Nhân viên, Trưởng phòng): tra cứu, tạo, chi tiết và file, gửi hoặc rút, hàng chờ duyệt, duyệt hoặc từ chối.
-3. Danh mục, nhãn (Cán bộ lưu trữ, Giám đốc).
-4. Theo dõi hạn, gia hạn, phong tỏa.
-5. Đợt hủy: lập đợt, duyệt 2 cấp, biên bản.
-6. Quản trị: phòng ban, tài khoản, vai trò, tham số, tác vụ, sao lưu. Thêm nhật ký và thống kê.
+Theo danh sách phần việc FE-01 → FE-08 trong [`ke-hoach-frontend.md`](ke-hoach-frontend.md), mục 3.
 
 ## 10. Làm việc chung trên repo
 
 - Chỉ sửa trong `frontend/`. Cần đổi hoặc thêm API thì báo bạn backend, không tự sửa `backend/` hay `database/`.
-- Nhánh đặt tên `feature/fe-<tên-màn-hình>`, ví dụ `feature/fe-dang-nhap`. Làm xong mở Pull Request vào `main`.
+- Nhánh đặt tên `feature/fe-<số>-<tên>` theo phần việc, ví dụ `feature/fe-01-khung`. Làm xong mở Pull Request vào `main`.
 - Không commit `.env`, `node_modules`, `dist`. `.gitignore` ở gốc đã chặn sẵn.
 - Khi hoàn thiện: thêm `frontend/Dockerfile` (build Vite, dùng Nginx phục vụ `dist/`, chuyển `/api` sang `api:3000`) và bỏ chú thích service `frontend` trong `compose.yaml`.

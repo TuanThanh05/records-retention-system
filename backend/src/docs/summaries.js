@@ -27,7 +27,7 @@ export const SUMMARIES = {
   'GET /api/admin/settings': 'Danh sách tham số hệ thống (BM22)',
   'PATCH /api/admin/settings/{key}': 'Sửa tham số hệ thống',
   'GET /api/admin/jobs/runs': 'Lịch sử chạy tác vụ định kỳ',
-  'POST /api/admin/jobs/{job}/run': 'Chạy tay tác vụ (quét hạn / thực hiện hủy)',
+  'POST /api/admin/jobs/{job}/run': 'Chạy tay tác vụ (quét hạn / thực hiện hủy / neo nhật ký)',
   'GET /api/admin/backups': 'Danh sách bản sao lưu, lần sao lưu gần nhất',
   'POST /api/admin/backups/run': 'Chạy sao lưu thủ công',
   'GET /api/catalog/groups': 'Danh sách nhóm hồ sơ',
@@ -104,5 +104,8 @@ export const SUMMARIES = {
   'GET /api/audit/logs': 'Tra cứu nhật ký (BM18), 50 dòng/trang',
   'POST /api/audit/verify': 'Kiểm tra toàn vẹn chuỗi băm nhật ký (BM19)',
   'GET /api/audit/checks': 'Lịch sử kiểm tra toàn vẹn',
+  'GET /api/audit/anchors': 'Danh sách điểm neo nhật ký (mới nhất trước)',
+  'POST /api/audit/anchors/verify': 'Đối chiếu điểm neo với chuỗi băm hiện tại',
+  'GET /api/audit/anchors/file': 'Tải tệp điểm neo nhật ký',
   'GET /api/reports/summary': 'Thống kê hồ sơ (BM13) theo phạm vi',
 };

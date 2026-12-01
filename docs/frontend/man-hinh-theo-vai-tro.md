@@ -85,7 +85,7 @@ Làm được mọi thứ của Nhân viên với hồ sơ do mình tạo (trừ
 | Đợt hủy cấp 2 | Phê duyệt (đặt giờ hủy = lúc duyệt + số ngày chờ), trả lại (lý do), **thu hồi** khi chưa bắt đầu hủy (BM17: lý do + `confirm: true`) | `POST .../approve-level-2`, `POST .../return-level-2`, `POST .../revoke` |
 | Phong tỏa (BM04) | Chọn nhiều hồ sơ từ tra cứu → đặt phong tỏa (lý do, căn cứ, ngày dự kiến gỡ, tệp căn cứ PDF tùy chọn – gửi multipart, trường file `evidence`); gỡ cả lệnh hoặc từng hồ sơ; danh sách lệnh, lọc lệnh quá ngày dự kiến gỡ | `POST /holds`, `GET /holds`, `GET /holds/{code}`, `GET /holds/{code}/evidence`, `POST /holds/{code}/release` |
 | Tra cứu, thống kê | Hồ sơ toàn doanh nghiệp, xuất danh sách, thống kê | `GET /records`, `GET /records/export`, `GET /reports/summary` |
-| Nhật ký (BM18, BM19) | Lọc theo thời gian (mặc định 7 ngày), người, thao tác, đối tượng, kết quả, IP; 50 dòng/trang; nút **Kiểm tra toàn vẹn** (toàn bộ hoặc từ bản ghi a đến b); lịch sử kiểm tra | `GET /audit/logs`, `POST /audit/verify`, `GET /audit/checks` |
+| Nhật ký (BM18, BM19) | Lọc theo thời gian (mặc định 7 ngày), người, thao tác, đối tượng, kết quả, IP; 50 dòng/trang; nút **Kiểm tra toàn vẹn** (toàn bộ hoặc từ bản ghi a đến b); lịch sử kiểm tra; tab **Điểm neo**: danh sách điểm neo, nút **Đối chiếu điểm neo**, nút **Tải tệp neo** (Giám đốc tải về cất riêng) | `GET /audit/logs`, `POST /audit/verify`, `GET /audit/checks`, `GET /audit/anchors`, `POST /audit/anchors/verify`, `GET /audit/anchors/file` |
 
 ## 5. Quản trị hệ thống – vận hành (không xem hồ sơ)
 
@@ -94,7 +94,7 @@ Làm được mọi thứ của Nhân viên với hồ sơ do mình tạo (trừ
 | Phòng ban (BM20) | Thêm, sửa, ngừng, mở lại | `GET/POST /admin/departments`, `PATCH /admin/departments/{code}`, `POST .../deactivate`, `POST .../activate` |
 | Tài khoản (BM21) | Tạo (hiện **mật khẩu tạm một lần**), sửa, khóa, mở khóa, đặt lại mật khẩu, gán vai trò | `GET/POST /admin/users`, `GET/PATCH /admin/users/{id}`, `POST .../lock`, `POST .../unlock`, `POST .../reset-password`, `PUT .../roles` |
 | Tham số (BM22) | Sửa giá trị trong khoảng cho phép | `GET /admin/settings`, `PATCH /admin/settings/{key}` |
-| Tác vụ định kỳ | Lịch sử chạy quét hạn, thực hiện hủy, sao lưu; chạy tay quét hạn / thực hiện hủy | `GET /admin/jobs/runs`, `POST /admin/jobs/{job}/run` |
+| Tác vụ định kỳ | Lịch sử chạy quét hạn, thực hiện hủy, sao lưu, neo nhật ký; chạy tay quét hạn / thực hiện hủy / neo nhật ký | `GET /admin/jobs/runs`, `POST /admin/jobs/{job}/run` |
 | Sao lưu | Danh sách bản sao lưu, lần gần nhất, nút sao lưu ngay | `GET /admin/backups`, `POST /admin/backups/run` |
 | Nhật ký | Như Giám đốc | `/audit/…` |
 

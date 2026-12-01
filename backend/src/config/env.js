@@ -21,6 +21,7 @@ const schema = z.object({
   MASTER_KEY_BASE64: z.string().refine((v) => Buffer.from(v, 'base64').length === 32, 'MASTER_KEY_BASE64 phải là 32 byte mã hóa base64'),
   STORAGE_DIR: z.string().default('./storage'),
   BACKUP_DIR: z.string().default('./backups'),
+  ANCHOR_DIR: z.string().default('./anchors'),
   BACKUP_KEY_BASE64: z.string().refine((v) => Buffer.from(v, 'base64').length === 32, 'BACKUP_KEY_BASE64 phải là 32 byte mã hóa base64').optional(),
   BACKUP_DB_USER: z.string().default('backup_retention'),
   BACKUP_DB_PASSWORD: z.string().optional(),

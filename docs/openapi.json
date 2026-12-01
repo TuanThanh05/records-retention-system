@@ -1223,7 +1223,8 @@
               "enum": [
                 "EXPIRY_SCAN",
                 "DISPOSAL_EXECUTION",
-                "BACKUP"
+                "BACKUP",
+                "AUDIT_ANCHOR"
               ]
             }
           },
@@ -1273,7 +1274,7 @@
         "tags": [
           "Quản trị hệ thống"
         ],
-        "summary": "Chạy tay tác vụ (quét hạn / thực hiện hủy)",
+        "summary": "Chạy tay tác vụ (quét hạn / thực hiện hủy / neo nhật ký)",
         "operationId": "POST_api_admin_jobs_job_run",
         "description": "Quyền: ADMIN.JOBS",
         "parameters": [
@@ -1285,7 +1286,8 @@
               "type": "string",
               "enum": [
                 "expiry-scan",
-                "disposal-execution"
+                "disposal-execution",
+                "audit-anchor"
               ]
             }
           }
@@ -6778,6 +6780,120 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "Thành công"
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên hết hạn"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "404": {
+            "description": "Không tìm thấy (hoặc ngoài phạm vi được xem)"
+          },
+          "409": {
+            "description": "Xung đột trạng thái / vi phạm quy tắc nghiệp vụ"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/audit/anchors": {
+      "get": {
+        "tags": [
+          "Nhật ký"
+        ],
+        "summary": "Danh sách điểm neo nhật ký (mới nhất trước)",
+        "operationId": "GET_api_audit_anchors",
+        "description": "Quyền: AUDIT.VERIFY",
+        "responses": {
+          "200": {
+            "description": "Thành công"
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên hết hạn"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "404": {
+            "description": "Không tìm thấy (hoặc ngoài phạm vi được xem)"
+          },
+          "409": {
+            "description": "Xung đột trạng thái / vi phạm quy tắc nghiệp vụ"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/audit/anchors/verify": {
+      "post": {
+        "tags": [
+          "Nhật ký"
+        ],
+        "summary": "Đối chiếu điểm neo với chuỗi băm hiện tại",
+        "operationId": "POST_api_audit_anchors_verify",
+        "description": "Quyền: AUDIT.VERIFY",
+        "responses": {
+          "200": {
+            "description": "Thành công"
+          },
+          "201": {
+            "description": "Đã tạo (với API tạo mới)"
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc phiên hết hạn"
+          },
+          "403": {
+            "description": "Không có quyền"
+          },
+          "404": {
+            "description": "Không tìm thấy (hoặc ngoài phạm vi được xem)"
+          },
+          "409": {
+            "description": "Xung đột trạng thái / vi phạm quy tắc nghiệp vụ"
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/audit/anchors/file": {
+      "get": {
+        "tags": [
+          "Nhật ký"
+        ],
+        "summary": "Tải tệp điểm neo nhật ký",
+        "operationId": "GET_api_audit_anchors_file",
+        "description": "Quyền: AUDIT.VERIFY",
         "responses": {
           "200": {
             "description": "Thành công"

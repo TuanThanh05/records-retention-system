@@ -161,7 +161,7 @@ Cột **File**: tên file trơn tính từ thư mục ghi ở tiêu đề mục 
 | `previewExpiry(query)` | `service.js` | Xem trước hạn lưu trữ dự kiến khi điền BM01 | TuanThanh05 | 26/11/2026 |
 | `createRecord(actor, user, body)` | `service.js` | Tạo hồ sơ Đang sử dụng, sinh mã HS-; nhật ký không ghi tiêu đề | TuanThanh05 | 26/11/2026 |
 | `updateRecord(actor, user, scope, code, body)` | `service.js` | Sửa hồ sơ (chỉ người tạo, khi Đang sử dụng); nhật ký trước/sau | TuanThanh05 | 26/11/2026 |
-| `cancelRecord(actor, user, scope, code, body)` | `service.js` | Hủy bỏ hồ sơ tạo nhầm: xóa khóa mọi phiên bản, Đã hủy bỏ, xóa bản mã | TuanThanh05 | 26/11/2026 |
+| `cancelRecord(actor, user, scope, code, body)` | `service.js` | Hủy bỏ hồ sơ tạo nhầm chưa từng gửi lưu trữ: xóa khóa mọi phiên bản, Đã hủy bỏ, xóa bản mã | TuanThanh05 | 01/12/2026 |
 | `purgeBlobs(versions)` | `service.js` | Xóa bản mã đã mất khóa khỏi kho, đánh dấu `is_purged` | TuanThanh05 | 26/11/2026 |
 | `getRecord(actor, user, scope, code)` | `service.js` | Chi tiết hồ sơ (ghi nhật ký lượt xem) | TuanThanh05 | 26/11/2026 |
 | `loadDetail(conn, code)` | `service.js` | Gộp khai báo, nhãn, hạn lưu trữ, file + phiên bản, lịch sử xử lý | TuanThanh05 | 26/11/2026 |
@@ -199,7 +199,9 @@ Cột **File**: tên file trơn tính từ thư mục ghi ở tiêu đề mục 
 | `runJob` | `runner.js` | Chạy tác vụ có khóa `GET_LOCK`, ghi `job_runs` (SUCCESS / PARTIAL / FAILED / SKIPPED) | TuanThanh05 | 26/11/2026 |
 | `runExpiryScan` | `expiryScan.js` | Quét hạn: đến hạn → Hết hạn, còn ≤ N ngày → cảnh báo một lần, gửi thông báo tổng hợp | TuanThanh05 | 26/11/2026 |
 | `dueRecords`, `warnRecords`, `eachRecord` | `expiryScan.js` | Lấy hồ sơ đến hạn / cần cảnh báo; xử lý từng hồ sơ trong giao dịch riêng | TuanThanh05 | 26/11/2026 |
-| `tick`, `startScheduler` | `scheduler.js` | Mỗi phút: qua giờ `JOB_RUN_TIME` mà hôm nay chưa chạy thì chạy (chạy bù) | TuanThanh05 | 26/11/2026 |
+| `tick`, `startScheduler` | `scheduler.js` | Mỗi phút: qua giờ `JOB_RUN_TIME` mà hôm nay chưa chạy thì chạy (chạy bù); từ 23:55 neo nhật ký nếu hôm nay chưa neo | TuanThanh05 | 26/11/2026 |
+| `runAuditAnchor`, `appendLine` | `auditAnchor.js` | Ghi điểm neo (seq, hash) của đầu chuỗi hoặc giá trị vừa kiểm tra vào `ANCHOR_DIR/audit-anchors.log` (chỉ ghi thêm, ép xuống đĩa), ghi nhật ký `AUDIT_ANCHOR` | TuanThanh05 | 01/12/2026 |
+| `readAnchors` | `auditAnchor.js` | Đọc tệp neo; dòng hỏng đánh dấu `invalid` để báo khi đối chiếu | TuanThanh05 | 01/12/2026 |
 
 ## Module Retention – `backend/src/modules/retention` (báo cáo 5.2 CN9, 5.3 CN10–11)
 
@@ -283,8 +285,12 @@ Cột **File**: tên file trơn tính từ thư mục ghi ở tiêu đề mục 
 | Tên hàm | File | Làm gì | Người viết | Ngày |
 |---|---|---|---|---|
 | `listLogs` | `service.js` | Tra cứu nhật ký chỉ đọc, mặc định 7 ngày, 50 dòng/trang; ghi nhật ký lượt xem | TuanThanh05 | 26/11/2026 |
-| `verifyChain` | `service.js` | Kiểm tra chuỗi băm qua `sp_verify_audit_chain`, lưu `integrity_checks`, cảnh báo khi sai lệch | TuanThanh05 | 26/11/2026 |
+| `verifyChain` | `service.js` | Kiểm tra toàn vẹn; ra INTACT đến đầu chuỗi thì neo ngay giá trị vừa kiểm tra | TuanThanh05 | 01/12/2026 |
+| `checkChain` | `service.js` | Gọi `sp_verify_audit_chain`, lưu `integrity_checks`, cảnh báo khi sai lệch | TuanThanh05 | 26/11/2026 |
 | `listChecks` | `service.js` | Lịch sử các lần kiểm tra toàn vẹn | TuanThanh05 | 26/11/2026 |
+| `listAnchors` | `service.js` | Danh sách điểm neo trong tệp neo, mới nhất trước (50 dòng) | TuanThanh05 | 01/12/2026 |
+| `verifyAnchors` | `service.js` | Đối chiếu từng điểm neo với mã băm hiện tại tại đúng seq; lệch / mất bản ghi / dòng hỏng thì TAMPERED và cảnh báo | TuanThanh05 | 01/12/2026 |
+| `anchorFileForDownload` | `service.js` | Ghi nhật ký lượt tải tệp neo, trả đường dẫn tệp | TuanThanh05 | 01/12/2026 |
 | `exportTable`, `sendExport` | `core/exporter.js` | Xuất bảng ra XLSX (exceljs) hoặc PDF (pdfmake); gửi file tải về | TuanThanh05 | 26/11/2026 |
 | `RECORD_STATUS_VN`, `VALIDITY_VN`, `BATCH_STATUS_VN` | `core/labels.js` | Tên tiếng Việt của mã trạng thái | TuanThanh05 | 26/11/2026 |
 | `exportRecords` | `modules/records/service.js` | Xuất kết quả tra cứu hồ sơ (tối đa 5.000 dòng), ghi nhật ký | TuanThanh05 | 26/11/2026 |
@@ -303,3 +309,10 @@ Cột **File**: tên file trơn tính từ thư mục ghi ở tiêu đề mục 
 | `main()` | `init-admin.js` | Tạo phòng ban, Quản trị viên đầu tiên, ghi nhật ký; in mật khẩu tạm một lần | TuanThanh05 | 26/11/2026 |
 | `main()` | `restore-backup.js` | Kiểm tra toàn vẹn rồi giải mã, bung bản sao lưu ra thư mục trống | TuanThanh05 | 26/11/2026 |
 | `main()` | `export-openapi.js` | Ghi tài liệu OpenAPI ra docs/openapi.json | TuanThanh05 | 26/11/2026 |
+
+## Frontend – `frontend/src` (kế hoạch: `docs/frontend/ke-hoach-frontend.md`)
+
+Cột **File** tính từ `frontend/src/`, ví dụ `api/client.js`, `pages/records/RecordList.jsx`. Ghi cả component lẫn hàm tiện ích, hook tự viết.
+
+| Tên hàm / component | File | Làm gì | Người viết | Ngày |
+|---|---|---|---|---|
