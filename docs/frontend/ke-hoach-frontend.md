@@ -36,8 +36,8 @@ Gặp chỗ đặc tả không rõ hoặc thiếu API: **dừng lại và hỏi*
 | # | Phần việc | Nhánh | Phụ thuộc | Đặc tả | Trạng thái |
 |---|---|---|---|---|---|
 | FE-01 | Khung ứng dụng: khởi tạo dự án, theme, gọi API, đăng nhập, đổi mật khẩu, layout, menu theo quyền, thông báo | `feature/fe-01-khung` | – | Sẵn sàng | [x] 01/12 |
-| FE-02 | Hồ sơ: tra cứu, tạo, chi tiết, sửa, file và phiên bản, gửi / rút, hủy bỏ, xuất danh sách | `feature/fe-02-ho-so` | FE-01 | Sẵn sàng | [ ] |
-| FE-03 | Hàng chờ duyệt và duyệt / từ chối lưu trữ | `feature/fe-03-hang-cho` | FE-02 | Phác thảo | [ ] |
+| FE-02 | Hồ sơ: tra cứu, tạo, chi tiết, sửa, file và phiên bản, gửi / rút, hủy bỏ, xuất danh sách | `feature/fe-02-ho-so` | FE-01 | Sẵn sàng | [x] 01/12 |
+| FE-03 | Hàng chờ duyệt và duyệt / từ chối lưu trữ | `feature/fe-03-hang-cho` | FE-02 | Sẵn sàng | [ ] |
 | FE-04 | Danh mục (nhóm, loại tài liệu) và nhãn lưu trữ (đề xuất, duyệt, so sánh phiên bản) | `feature/fe-04-nhan` | FE-01 | Phác thảo | [ ] |
 | FE-05 | Cảnh báo hạn, đánh dấu hết hiệu lực, rà soát hết hạn, gia hạn, phong tỏa | `feature/fe-05-han` | FE-02 | Phác thảo | [ ] |
 | FE-06 | Đợt hủy: lập, duyệt cấp 1 / cấp 2, thu hồi, biên bản, xuất BM05 | `feature/fe-06-dot-huy` | FE-05 | Phác thảo | [ ] |
@@ -264,7 +264,7 @@ File `api/records.js` và `api/catalog.js` (chỉ phần đọc).
 | Rút yêu cầu | `status === 'PENDING_ARCHIVE'` và `isOwner` và `can('RECORD.SUBMIT')` | Xác nhận, rồi gọi `POST …/withdraw` |
 | Hủy bỏ hồ sơ (danger) | `status === 'IN_USE'` và `isOwner` và `can('RECORD.CANCEL')` và `!everSubmitted` | Modal BM06: lý do 10–500 ký tự có bộ đếm; ô tick bắt buộc "Tôi hiểu thao tác này không thể hoàn tác"; gọi `POST …/cancel` với `{ reason, confirm: true }` |
 
-Các nút duyệt, đánh dấu hết hiệu lực và gia hạn sẽ được thêm vào trang này ở FE-03 và FE-05.
+Các nút duyệt và từ chối được thêm vào trang này ở FE-03; đánh dấu hết hiệu lực và gia hạn ở FE-05.
 
 - **Thẻ "Thông tin"** (lưới 2 cột nhãn–giá trị): Loại tài liệu, Nhóm, Phòng ban (`department.name`), Người tạo (`createdBy.fullName` kèm email), Ngày tạo, Ngày tài liệu, Ngày kết thúc sự kiện, Nội dung sự kiện, Mô tả.
   - Có `lastRejectionReason` và `status === 'IN_USE'` thì hiện `Alert` vàng "Lần duyệt trước bị từ chối: {lý do}".
@@ -332,11 +332,66 @@ Các nút duyệt, đánh dấu hết hiệu lực và gia hạn sẽ được t
 
 ---
 
-### FE-03 → FE-08 (phác thảo)
+### FE-03 – Hàng chờ duyệt và duyệt lưu trữ
+
+**Mục tiêu:** Trưởng phòng, Cán bộ lưu trữ, Giám đốc mở ứng dụng là thấy ngay việc đang chờ mình; Trưởng phòng và Cán bộ lưu trữ duyệt hoặc từ chối yêu cầu lưu trữ (BM10) ngay ở trang chi tiết hồ sơ.
+
+**API dùng:**
+- `GET /records/approvals`: hàng chờ của người đang đăng nhập.
+- `POST /records/{code}/approve`: duyệt lưu trữ, **không gửi body**.
+- `POST /records/{code}/reject`: từ chối, body `{ reason }` (10–500 ký tự).
+
+Thêm vào `api/records.js` hàm `getApprovals()`. Duyệt và từ chối dùng lại `transitionRecord(code, 'approve')`, `transitionRecord(code, 'reject', { reason })`. Mọi màn hình dùng chung query key `['approvals']`.
+
+**1. Trang Hàng chờ duyệt** (`/approvals`, BM10), quyền như menu (`RECORD.APPROVE_ARCHIVE` hoặc `DISPOSAL.APPROVE_LEVEL_2`):
+- **PageHeader** "Hàng chờ duyệt", mô tả "Việc đang chờ bạn xử lý, chờ lâu nhất ở trên", nút "Làm mới" (nút thường, gọi `refetch`).
+- `useQuery(['approvals'])` với `refetchInterval: 60000`.
+- Dữ liệu trả về có thể có các mảng dưới đây. Mỗi mảng là một `Card`, **chỉ hiện khi mảng có trong dữ liệu trả về và người dùng có quyền ở cột "Hiện khi"**. Tiêu đề thẻ kèm số mục, ví dụ "Yêu cầu lưu trữ (3)". Mảng rỗng thì hiện `EmptyState` "Không có mục nào chờ xử lý".
+
+| Thẻ | Mảng | Hiện khi | Cột |
+|---|---|---|---|
+| Yêu cầu lưu trữ | `items` | `can('RECORD.APPROVE_ARCHIVE')` | Mã hồ sơ (`MonoText` link `/records/{code}`), Tiêu đề, Loại tài liệu (`documentType.name`), Phòng ban (`department`), Người gửi (`createdBy.fullName`), Ngày gửi (`formatDateTime(submittedAt)`), Chờ |
+| Đề xuất gia hạn | `extensions` | `can('EXTENSION.APPROVE')` | Mã đề xuất (`MonoText` link `/extensions/{code}`), Hồ sơ (`MonoText` link `/records/{recordCode}`), Hạn cũ → hạn mới (`formatDate`), Người đề xuất (`requestedBy.fullName`), Ngày đề xuất (`formatDateTime(requestedAt)`), Chờ |
+| Đợt hủy chờ duyệt cấp 1 | `disposals` | `can('DISPOSAL.APPROVE_LEVEL_1')` | Mã đợt (`MonoText` link `/disposals/{code}`), Lý do, Số hồ sơ (`recordCount`), Người lập (`createdBy`), Ngày gửi (`formatDateTime(submittedAt)`), Chờ |
+| Đề xuất nhãn chờ duyệt | `labelProposals` | `can('LABEL.APPROVE')` | Nhãn (`labelCode` + " v" + `versionNo`, link `/labels/proposals/{id}`), Loại đề xuất (`PROPOSAL_VN[proposalType]`), Ngày gửi (`formatDateTime(submittedAt)`), Chờ |
+| Đợt hủy chờ duyệt cấp 2 | `disposalsLevel2` | `can('DISPOSAL.APPROVE_LEVEL_2')` | Mã đợt (link `/disposals/{code}`), Phòng ban (`department`), Số hồ sơ, Ngày duyệt cấp 1 (`formatDateTime(level1ApprovedAt)`), Chờ |
+| Đợt đã duyệt, đang chờ hủy | `disposalsScheduled` | `can('DISPOSAL.REVOKE')` | Mã đợt (link `/disposals/{code}`), Phòng ban, Số hồ sơ, Giờ hủy (`formatDateTime(scheduledAt)`), Còn lại (`formatDuration(minutesLeft)`); dưới bảng ghi "Thu hồi quyết định hủy ở trang chi tiết đợt" |
+
+- Cột **Chờ** lấy từ `waitingDays`: `0` → "Hôm nay"; còn lại "{n} ngày". Từ 3 ngày trở lên dùng `StatusTag tone="warning"`, dưới 3 ngày `StatusTag` neutral.
+- Bảng `size="middle"`, không phân trang, giữ thứ tự máy chủ trả về.
+- Thêm vào `utils/format.js` hàm `formatDuration(minutes)`: "{d} ngày {h} giờ" khi từ 1 ngày trở lên, "{h} giờ {m} phút" khi từ 1 giờ, "{m} phút" khi dưới 1 giờ; 0 → "Sắp đến giờ".
+- Thêm route chờ `/labels/proposals/:id` dùng `ComingSoon` (thuộc FE-04), khai báo **trước** route `/labels/:objectCode?`, quyền `LABEL.VIEW`.
+
+**2. Duyệt và từ chối ở chi tiết hồ sơ** (`/records/:code`): tạo component `pages/records/RecordApproval.jsx`, đặt cạnh `RecordActions` ở vùng nút của `PageHeader`.
+- Chỉ hiện khi đủ cả 3 điều kiện:
+  - `record.status === 'PENDING_ARCHIVE'`;
+  - `can('RECORD.APPROVE_ARCHIVE')`;
+  - mã hồ sơ nằm trong `approvals.items` (dùng chung query `['approvals']`, chỉ gọi khi có quyền `RECORD.APPROVE_ARCHIVE`). Giao diện không tự đoán ai là người duyệt; danh sách này do máy chủ tính đúng quy tắc (Trưởng phòng duyệt hồ sơ của nhân viên phòng mình, Cán bộ lưu trữ duyệt hồ sơ do Trưởng phòng tạo, người duyệt khác người tạo).
+- **Duyệt lưu trữ** (`type="primary"`): `Modal.confirm` tiêu đề "Duyệt lưu trữ?", nội dung:
+  - "Hồ sơ sẽ được gắn nhãn {label.code} – {label.name} (phiên bản {label.versionNo}) và tính hạn lưu trữ chính thức."
+  - "Hạn dự kiến hiện tại: {renderExpiry(record.expiry)}". Không có nhãn thì "Loại tài liệu chưa có nhãn hiệu lực" và vẫn cho bấm, để máy chủ trả lỗi 409.
+  - Gọi `POST /records/{code}/approve`. Thành công: báo "Đã duyệt lưu trữ".
+- **Từ chối** (nút thường, `danger`): `Modal` BM10, ô "Lý do từ chối" (`TextArea`, 10–500 ký tự, bỏ khoảng trắng hai đầu, có bộ đếm), nút "Từ chối" (danger). Gọi `POST /records/{code}/reject` với `{ reason }`. Thành công: báo "Đã từ chối, hồ sơ trả về người tạo". Lỗi 422 tô đỏ ô lý do.
+- Sau duyệt hoặc từ chối thành công:
+  - Ghi kết quả trả về vào cache `['records', 'detail', code]` (máy chủ trả về chi tiết hồ sơ đầy đủ);
+  - `invalidateQueries` cho `['approvals']`, `['records', 'list']`, `['notifications']`.
+- Lỗi 409 (người khác vừa xử lý, hoặc loại tài liệu mất nhãn) hoặc 403 (`NOT_APPROVER`, `SEPARATION_OF_DUTIES`): hiện `message`, rồi làm mới `['records', 'detail', code]` và `['approvals']`.
+
+**Nghiệm thu FE-03** (dữ liệu: phòng KT có Nhân viên, Nhân viên thứ hai và Trưởng phòng; một loại tài liệu đã có nhãn):
+1. Nhân viên gửi một hồ sơ. **Trưởng phòng** đăng nhập thì vào thẳng Hàng chờ duyệt, thấy hồ sơ trong "Yêu cầu lưu trữ", cột Chờ ghi "Hôm nay". **Cán bộ lưu trữ** không thấy hồ sơ này.
+2. Trưởng phòng mở chi tiết, bấm Duyệt lưu trữ. Hồ sơ chuyển "Lưu trữ", ngày hết hạn không còn chữ "(dự kiến)", dòng "(theo nhãn hiện hành…)" biến mất. Hồ sơ không còn trong hàng chờ. Nhân viên có thông báo kết quả.
+3. Từ chối một hồ sơ khác: lý do dưới 10 ký tự bị chặn. Lý do hợp lệ thì hồ sơ về "Đang sử dụng", Nhân viên mở ra thấy Alert "Lần duyệt trước bị từ chối: …".
+4. **Trưởng phòng tạo và gửi hồ sơ**: hồ sơ hiện trong hàng chờ của Cán bộ lưu trữ, không có trong hàng chờ của Trưởng phòng. Cán bộ lưu trữ duyệt được.
+5. **Giám đốc** thấy đúng 3 thẻ: Đề xuất nhãn chờ duyệt, Đợt hủy chờ duyệt cấp 2, Đợt đã duyệt đang chờ hủy (thẻ rỗng hiện EmptyState). Không có thẻ Yêu cầu lưu trữ.
+6. Nhân viên thứ hai xem hồ sơ đang chờ duyệt: không thấy nút Duyệt hay Từ chối.
+7. Mở cùng một hồ sơ chờ duyệt ở hai tab bằng tài khoản Trưởng phòng. Duyệt ở tab 1, sang tab 2 bấm Từ chối và nhập lý do: hiện thông báo lỗi của máy chủ, trang tải lại thành "Lưu trữ" và các nút duyệt biến mất.
+
+---
+
+### FE-04 → FE-08 (phác thảo)
 
 | # | Phạm vi | API chính |
 |---|---|---|
-| FE-03 | `/approvals`: 3 nhóm theo vai trò (`items`, `extensions`, `disposals` của Trưởng phòng; `items` của Cán bộ lưu trữ; `labelProposals`, `disposalsLevel2`, `disposalsScheduled` của Giám đốc), cột "số ngày chờ"; nút Duyệt / Từ chối (BM10) ở chi tiết hồ sơ | `GET /records/approvals`, `POST /records/{code}/approve`, `…/reject` |
 | FE-04 | `/catalog` (2 tab nhóm, loại tài liệu: thêm, sửa, ngừng, mở lại); `/labels` (danh sách, chi tiết, lịch sử phiên bản, so sánh); đề xuất nhãn BM02 dạng 3 bước; Giám đốc duyệt / từ chối, có cảnh báo rút ngắn thời hạn | `/catalog/*`, `/labels/*` |
 | FE-05 | `/alerts` (3 tab, đánh dấu hết hiệu lực BM11); `/expired` (rà soát, chọn nhiều để đánh dấu đủ điều kiện hủy); `/extensions` (danh sách, chi tiết, lập BM03, duyệt / từ chối); `/holds` (đặt BM04 kèm tệp căn cứ trường `evidence`, gỡ, chi tiết) | `/retention/*`, `/extensions/*`, `/holds/*`, `POST /records/{code}/mark-ended` |
 | FE-06 | `/disposals` (danh sách, lập đợt BM05, sửa đợt Nháp); chi tiết đợt có thanh tiến trình 5 bước; đề nghị loại, duyệt cấp 1, cấp 2, trả lại, thu hồi BM17 (đếm ngược `minutesLeft`); tải biên bản BM16, xuất BM05 | `/disposals/*` |
@@ -351,4 +406,5 @@ Các nút duyệt, đánh dấu hết hiệu lực và gia hạn sẽ được t
 | 01/12/2026 | Phong cách tối giản đen trắng, nhấn tím, khung terminal cho nhật ký; token cố định trong `styles/theme.js` | Nhóm chọn; token đã dựng thử và build qua |
 | 01/12/2026 | Phông Inter và JetBrains Mono tự host qua `@fontsource` | Không phụ thuộc CDN bên ngoài, hợp với chính sách bảo mật nội dung |
 | 01/12/2026 | Dùng nhánh tích hợp `frontend`: phần việc FE merge vào `frontend`, xong hết mới merge vào `main` | `main` chỉ nhận giao diện đã hoàn chỉnh |
+| 01/12/2026 | Nút Duyệt / Từ chối ở chi tiết hồ sơ chỉ hiện khi hồ sơ có trong `items` của `GET /records/approvals` | Quy tắc ai duyệt (Trưởng phòng hay Cán bộ lưu trữ, khác người tạo) do máy chủ tính; giao diện không có đủ dữ liệu để tự đoán |
 | 01/12/2026 | Bỏ bản HTML thuần (`feature/fe-giao-dien`), chỉ giữ làm tham khảo; không merge | Báo cáo ghi React |
