@@ -15,6 +15,8 @@ const ROLE_NAMES = {
   DIRECTOR: 'Giám đốc', SYSTEM_ADMIN: 'Quản trị hệ thống',
 };
 const userCode = (email) => email.slice(0, 50);
+// Phòng dành riêng cho Giám đốc: tạo tự động khi tạo tài khoản Giám đốc đầu tiên, không gán cho vai trò khác
+export const BOARD = { code: 'BGD', name: 'Ban Giám đốc' };
 const parseJson = (v) => (typeof v === 'string' ? JSON.parse(v) : v);
 
 // Chặn thao tác lên chính tài khoản của mình
@@ -31,12 +33,32 @@ async function requireActiveDepartment(conn, code, field = 'departmentCode') {
   return dept;
 }
 
+// Phòng thường cho tài khoản không phải Giám đốc: đang hoạt động và không phải Ban Giám đốc
+async function requireMemberDepartment(conn, code) {
+  if (code === BOARD.code) {
+    throw AppError.unprocessable('Ban Giám đốc chỉ dành cho Giám đốc', [{ field: 'departmentCode', message: 'Chọn phòng ban khác' }]);
+  }
+  return requireActiveDepartment(conn, code);
+}
+
+// Lấy Ban Giám đốc, chưa có thì tạo (ghi nhật ký tạo phòng)
+async function boardDepartment(conn, audit) {
+  const dept = await repo.findDepartment(conn, BOARD.code, { forUpdate: true });
+  if (dept) {
+    if (dept.status !== 'ACTIVE') throw AppError.conflict('Ban Giám đốc đang ngừng hoạt động; mở lại ở màn Phòng ban');
+    return dept;
+  }
+  await repo.insertDepartment(conn, { code: BOARD.code, name: BOARD.name, parentId: null });
+  await audit({ action: 'DEPARTMENT_CREATE', objectType: 'DEPARTMENT', objectCode: BOARD.code, details: { name: BOARD.name, parentCode: null, auto: true } });
+  return repo.findDepartment(conn, BOARD.code, { forUpdate: true });
+}
+
 // ---------- Phòng ban (5.5 chức năng 2, BM20) ----------
 
 // Dữ liệu phòng ban trả về client
 function toDepartment(r) {
   return {
-    code: r.code, name: r.name, status: r.status, parentCode: r.parent_code ?? null,
+    code: r.code, name: r.name, status: r.status, parentCode: r.parent_code ?? null, board: r.code === BOARD.code,
     head: parseJson(r.head) ?? null, activeUsers: Number(r.active_users ?? 0), createdAt: r.created_at,
   };
 }
@@ -48,6 +70,7 @@ export async function listDepartments() {
 
 // Thêm phòng ban: mã duy nhất viết hoa, phòng cha phải đang hoạt động
 export async function createDepartment(actor, { code, name, parentCode }) {
+  if (code === BOARD.code) throw AppError.conflict(`Mã ${BOARD.code} dành cho Ban Giám đốc, hệ thống tự tạo khi tạo tài khoản Giám đốc`);
   return withTx(actor, async ({ conn, audit }) => {
     const parent = parentCode ? await requireActiveDepartment(conn, parentCode, 'parentCode') : null;
     await repo.insertDepartment(conn, { code, name, parentId: parent?.id ?? null });
@@ -133,24 +156,24 @@ export async function getUser(id) {
   return toUser(row);
 }
 
-// Tạo tài khoản kèm vai trò; mật khẩu tạm chỉ trả về một lần
-export async function createUser(actor, { email, fullName, departmentCode, roles }) {
+// Tạo tài khoản với đúng một vai trò; Giám đốc tự vào Ban Giám đốc; mật khẩu tạm chỉ trả về một lần
+export async function createUser(actor, { email, fullName, departmentCode, role }) {
   const tempPassword = generateTempPassword();
   const passwordHash = await hashPassword(tempPassword);
   const user = await withTx(actor, async ({ conn, audit }) => {
-    const dept = await requireActiveDepartment(conn, departmentCode);
+    const dept = role === 'DIRECTOR' ? await boardDepartment(conn, audit) : await requireMemberDepartment(conn, departmentCode);
     const id = await repo.insertUser(conn, { email, fullName, passwordHash, departmentId: dept.id, createdBy: actor.userId });
-    for (const role of roles) await repo.grantRole(conn, id, role, actor.userId);
+    await repo.grantRole(conn, id, role, actor.userId);
     await audit({ action: 'USER_CREATE', objectType: 'USER', objectCode: userCode(email),
-      details: { userId: id, fullName, department: dept.code, roles } });
+      details: { userId: id, fullName, department: dept.code, roles: [role] } });
     await notifyRole(conn, 'DIRECTOR', { type: 'SYSTEM_CHANGE', objectType: 'USER', objectCode: userCode(email),
-      message: `Tài khoản ${email} được tạo với vai trò: ${roles.map((r) => ROLE_NAMES[r]).join(', ')}` });
+      message: `Tài khoản ${email} được tạo với vai trò: ${ROLE_NAMES[role]}` });
     return toUser(await repo.getUser(conn, id));
   });
   return { user, tempPassword };
 }
 
-// Sửa họ tên / phòng ban; Trưởng phòng phải thu hồi vai trò trước khi chuyển phòng
+// Sửa họ tên / phòng ban; Trưởng phòng phải đổi vai trò trước khi chuyển phòng; Giám đốc không chuyển phòng
 export async function updateUser(actor, id, changes) {
   return withTx(actor, async ({ conn, audit }) => {
     const cur = await repo.lockUserRow(conn, id);
@@ -159,10 +182,11 @@ export async function updateUser(actor, id, changes) {
     let departmentId = cur.department_id;
     if (changes.departmentCode && changes.departmentCode !== before.department_code) {
       const roles = await repo.getActiveRoleCodes(conn, id);
+      if (roles.includes('DIRECTOR')) throw AppError.conflict('Giám đốc thuộc Ban Giám đốc, không chuyển phòng');
       if (roles.includes('DEPARTMENT_HEAD')) {
-        throw AppError.conflict('Tài khoản đang là Trưởng phòng; thu hồi vai trò Trưởng phòng trước khi chuyển phòng');
+        throw AppError.conflict('Tài khoản đang là Trưởng phòng; đổi vai trò trước khi chuyển phòng');
       }
-      departmentId = (await requireActiveDepartment(conn, changes.departmentCode)).id;
+      departmentId = (await requireMemberDepartment(conn, changes.departmentCode)).id;
     }
     const fullName = changes.fullName ?? cur.full_name;
     await repo.updateUser(conn, id, { fullName, departmentId });
@@ -227,25 +251,26 @@ export async function resetUserPassword(actor, id) {
 
 // ---------- Vai trò (5.5 chức năng 4, BM21 phần B) ----------
 
-// Đặt lại danh sách vai trò: thu hồi trước rồi gán; hủy phiên của người bị đổi; báo Giám đốc
-export async function setUserRoles(actor, id, { roles }) {
-  forbidSelf(actor, id, 'Không được tự gán hoặc thu hồi vai trò của chính mình');
+// Đổi vai trò (mỗi tài khoản đúng một vai trò): thu hồi vai trò cũ rồi gán vai trò mới; hủy phiên của người bị đổi; báo Giám đốc
+// Vai trò Giám đốc chỉ gán khi tạo tài khoản: thay Giám đốc thì khóa tài khoản cũ và tạo tài khoản mới
+export async function setUserRoles(actor, id, { role }) {
+  forbidSelf(actor, id, 'Không được tự đổi vai trò của chính mình');
   return withTx(actor, async ({ conn, audit }) => {
     const cur = await repo.lockUserRow(conn, id);
     if (!cur) throw AppError.notFound('Không tìm thấy tài khoản');
     const before = await repo.getActiveRoleCodes(conn, id);
-    const toRevoke = before.filter((r) => !roles.includes(r));
-    const toGrant = roles.filter((r) => !before.includes(r));
-    if (!toRevoke.length && !toGrant.length) return { userId: id, roles: before, changed: false };
-
-    for (const r of toRevoke) await repo.revokeRole(conn, id, r, actor.userId);
-    for (const r of toGrant) await repo.grantRole(conn, id, r, actor.userId);
+    if (before.length === 1 && before[0] === role) return { userId: id, roles: before, changed: false };
+    if (before.includes('DIRECTOR') || role === 'DIRECTOR') {
+      throw AppError.conflict('Vai trò Giám đốc chỉ gán khi tạo tài khoản; muốn thay Giám đốc, khóa tài khoản cũ và tạo tài khoản mới');
+    }
+    for (const r of before) await repo.revokeRole(conn, id, r, actor.userId);
+    await repo.grantRole(conn, id, role, actor.userId);
     const after = await repo.getActiveRoleCodes(conn, id);
     const revoked = await revokeAllSessions(conn, id, 'ROLES_CHANGED');
     await audit({ action: 'USER_ROLES_CHANGE', objectType: 'USER', objectCode: userCode(cur.email),
       details: { before, after, revokedSessions: revoked } });
     await notifyRole(conn, 'DIRECTOR', { type: 'SYSTEM_CHANGE', objectType: 'USER', objectCode: userCode(cur.email),
-      message: `Vai trò của ${cur.email} thay đổi: ${before.map((r) => ROLE_NAMES[r]).join(', ') || '(không)'} → ${after.map((r) => ROLE_NAMES[r]).join(', ')}` });
+      message: `Vai trò của ${cur.email} thay đổi: ${before.map((r) => ROLE_NAMES[r]).join(', ') || '(không)'} → ${ROLE_NAMES[role]}` });
     return { userId: id, roles: after, changed: true };
   });
 }

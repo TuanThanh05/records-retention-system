@@ -31,14 +31,15 @@ npm run dev                                # API ở http://localhost:3000
 2. `POST /api/admin/users`: tạo tài khoản, response có `tempPassword` (chỉ trả về một lần). Gợi ý:
    - `nv@congty.vn`: `EMPLOYEE`, phòng KT
    - `tp@congty.vn`: `DEPARTMENT_HEAD`, phòng KT
-   - `gd@congty.vn`: `DIRECTOR`
+   - `gd@congty.vn`: `DIRECTOR`, không gửi `departmentCode` (máy chủ tự xếp vào Ban Giám đốc `BGD`)
 3. Đăng nhập từng tài khoản bằng mật khẩu tạm rồi đổi mật khẩu.
 
-Quy tắc khi gán vai trò (vi phạm thì backend trả 409):
+Quy tắc khi gán vai trò (vi phạm thì backend trả 409 hoặc 422):
 
-- Doanh nghiệp chỉ có **1 Giám đốc** đang hoạt động.
+- Mỗi tài khoản có **đúng một vai trò**.
+- Doanh nghiệp chỉ có **1 Giám đốc** đang hoạt động. Vai trò Giám đốc chỉ gán khi tạo tài khoản; thay Giám đốc thì khóa tài khoản cũ rồi tạo tài khoản mới.
+- Giám đốc thuộc **Ban Giám đốc** (`BGD`, hệ thống tự tạo), không chọn và không chuyển phòng. Tài khoản khác không được vào Ban Giám đốc.
 - Mỗi phòng chỉ có **1 Trưởng phòng** đang hoạt động.
-- Quản trị viên không được kiêm Trưởng phòng hay Giám đốc.
 
 ### Dữ liệu mẫu để thử đủ các màn hình
 
@@ -94,7 +95,7 @@ const can = (code) => me.permissions.some((p) => p.code === code);
 const scopeOf = (code) => me.permissions.find((p) => p.code === code)?.scope; // OWN | DEPARTMENT | ALL
 ```
 
-- Ẩn hay hiện menu và nút theo `can(...)`, **không theo tên vai trò**, vì một người có thể giữ nhiều vai trò.
+- Ẩn hay hiện menu và nút theo `can(...)`, **không theo tên vai trò**: quyền mới là thứ máy chủ kiểm tra, và tên vai trò có thể đổi.
 - Ẩn nút chỉ để giao diện gọn. Backend vẫn tự kiểm tra lại và trả 403/404.
 - Nút hành động còn phụ thuộc trạng thái đối tượng và người tạo. Ví dụ: chỉ người tạo mới thấy "Gửi lưu trữ", và chỉ khi hồ sơ ở `IN_USE`. Điều kiện cụ thể của từng nút có trong `man-hinh-theo-vai-tro.md`.
 

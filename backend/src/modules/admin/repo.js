@@ -131,7 +131,7 @@ export async function getActiveRoleCodes(conn, userId) {
   return rows.map((r) => r.code);
 }
 
-// Gán vai trò (trigger kiểm tra quy tắc kiêm nhiệm, 1 Trưởng phòng/phòng, 1 Giám đốc)
+// Gán vai trò (trigger kiểm tra: một vai trò mỗi tài khoản, 1 Trưởng phòng/phòng, 1 Giám đốc)
 export async function grantRole(conn, userId, roleCode, grantedBy) {
   await conn.query(
     'INSERT INTO user_roles (user_id, role_id, granted_by) SELECT ?, id, ? FROM roles WHERE code = ?', [userId, grantedBy, roleCode]);

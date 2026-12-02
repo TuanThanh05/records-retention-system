@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 const ROLE_CODES = ['EMPLOYEE', 'DEPARTMENT_HEAD', 'DIRECTOR', 'SYSTEM_ADMIN'];
 const deptCode = z.string().trim().toUpperCase().regex(/^[A-Z0-9]{1,10}$/, 'Mã phòng ban: chữ in hoa hoặc số, tối đa 10 ký tự');
-const roleList = z.array(z.enum(ROLE_CODES)).min(1, 'Chọn ít nhất 1 vai trò').transform((a) => [...new Set(a)]);
+const role = z.enum(ROLE_CODES, { error: 'Chọn một vai trò' });
 
 // Tham số đường dẫn
 export const codeParam = z.object({ code: deptCode });
@@ -22,12 +22,15 @@ export const updateDepartmentSchema = z.strictObject({
   parentCode: deptCode.nullable().optional(),
 }).refine((v) => v.name !== undefined || v.parentCode !== undefined, 'Không có thông tin cần sửa');
 
-// BM21 - Tạo tài khoản
+// BM21 - Tạo tài khoản: đúng một vai trò; Giám đốc không chọn phòng (tự vào Ban Giám đốc), vai trò khác bắt buộc chọn phòng
 export const createUserSchema = z.strictObject({
   email: z.string().trim().toLowerCase().pipe(z.email('Email không đúng định dạng').max(255)),
   fullName: z.string().trim().min(1, 'Bắt buộc nhập họ tên').max(100),
-  departmentCode: deptCode,
-  roles: roleList,
+  role,
+  departmentCode: deptCode.optional(),
+}).superRefine((v, ctx) => {
+  if (v.role === 'DIRECTOR' && v.departmentCode) ctx.addIssue({ code: 'custom', path: ['departmentCode'], message: 'Giám đốc không thuộc phòng ban nào; bỏ trống ô này' });
+  if (v.role !== 'DIRECTOR' && !v.departmentCode) ctx.addIssue({ code: 'custom', path: ['departmentCode'], message: 'Bắt buộc chọn phòng ban' });
 });
 
 // BM21 - Sửa tài khoản: chỉ họ tên và phòng ban
@@ -36,8 +39,8 @@ export const updateUserSchema = z.strictObject({
   departmentCode: deptCode.optional(),
 }).refine((v) => v.fullName !== undefined || v.departmentCode !== undefined, 'Không có thông tin cần sửa');
 
-// BM21 phần B - Danh sách vai trò mới
-export const setRolesSchema = z.strictObject({ roles: roleList });
+// BM21 phần B - Vai trò mới (mỗi tài khoản đúng một vai trò)
+export const setRolesSchema = z.strictObject({ role });
 
 // Lọc danh sách tài khoản
 export const listUsersQuery = z.object({

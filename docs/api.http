@@ -67,9 +67,9 @@ GET {{base}}/admin/users/2
 POST {{base}}/admin/users
 Content-Type: application/json
 
-{ "email": "nv.a@congty.vn", "fullName": "Nguyễn Văn A", "departmentCode": "KT", "roles": ["EMPLOYEE"] }
+{ "email": "nv.a@congty.vn", "fullName": "Nguyễn Văn A", "departmentCode": "KT", "role": "EMPLOYEE" }
 
-### Sửa họ tên / phòng ban (Trưởng phòng phải thu hồi vai trò trước khi chuyển phòng)
+### Sửa họ tên / phòng ban (Trưởng phòng phải đổi vai trò trước khi chuyển phòng; Giám đốc không chuyển phòng)
 PATCH {{base}}/admin/users/2
 Content-Type: application/json
 
@@ -84,12 +84,12 @@ POST {{base}}/admin/users/2/unlock
 ### Đặt lại mật khẩu – 200: { tempPassword }
 POST {{base}}/admin/users/2/reset-password
 
-### Đặt lại vai trò (BM21 phần B) – gửi đủ danh sách vai trò mới; hủy phiên của người bị đổi
-# Mã vai trò: EMPLOYEE, DEPARTMENT_HEAD, DIRECTOR, SYSTEM_ADMIN
+### Đổi vai trò (BM21 phần B) – mỗi tài khoản đúng một vai trò; hủy phiên của người bị đổi
+# Mã vai trò: EMPLOYEE, DEPARTMENT_HEAD, SYSTEM_ADMIN (Giám đốc chỉ gán khi tạo tài khoản, không cần departmentCode)
 PUT {{base}}/admin/users/2/roles
 Content-Type: application/json
 
-{ "roles": ["EMPLOYEE", "DEPARTMENT_HEAD"] }
+{ "role": "DEPARTMENT_HEAD" }
 
 ### Danh sách tham số (BM22)
 GET {{base}}/admin/settings

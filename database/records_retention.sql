@@ -75,7 +75,7 @@ CREATE TABLE user_roles (
   revoked_at DATETIME(3) NULL,
   is_active TINYINT AS (IF(revoked_at IS NULL, 1, NULL)) STORED COMMENT '1 = đang hiệu lực; NULL = đã thu hồi',
   PRIMARY KEY (id),
-  UNIQUE KEY uq_user_roles_active (user_id, role_id, is_active),
+  UNIQUE KEY uq_user_roles_one_active (user_id, is_active) COMMENT 'Mỗi tài khoản đúng một vai trò đang hiệu lực',
   KEY idx_user_roles_role (role_id, is_active),
   CONSTRAINT ck_user_roles_not_self_grant CHECK (granted_by IS NULL OR granted_by <> user_id),
   CONSTRAINT ck_user_roles_not_self_revoke CHECK (revoked_by IS NULL OR revoked_by <> user_id),
@@ -823,23 +823,15 @@ BEGIN
   END IF;
 END$$
 
--- Quy tắc gán vai trò: QT không kiêm TP/GĐ; mỗi phòng 1 TP; toàn doanh nghiệp 1 GĐ (đang hiệu lực)
+-- Quy tắc gán vai trò: mỗi tài khoản đúng một vai trò; mỗi phòng 1 TP; toàn doanh nghiệp 1 GĐ (đang hiệu lực)
 CREATE PROCEDURE sp_check_role_rules(IN p_row_id BIGINT UNSIGNED, IN p_user_id BIGINT UNSIGNED, IN p_role_id TINYINT UNSIGNED)
 BEGIN
   DECLARE v_code VARCHAR(20);
   DECLARE v_department BIGINT UNSIGNED;
   SELECT code INTO v_code FROM roles WHERE id = p_role_id;
   SELECT department_id INTO v_department FROM users WHERE id = p_user_id;
-  IF v_code = 'SYSTEM_ADMIN' AND EXISTS (
-    SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id
-    WHERE ur.user_id = p_user_id AND ur.revoked_at IS NULL AND ur.id <> p_row_id
-      AND r.code IN ('DEPARTMENT_HEAD','DIRECTOR')) THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Quan tri khong duoc kiem TP hoac GD';
-  END IF;
-  IF v_code IN ('DEPARTMENT_HEAD','DIRECTOR') AND EXISTS (
-    SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id
-    WHERE ur.user_id = p_user_id AND ur.revoked_at IS NULL AND ur.id <> p_row_id AND r.code = 'SYSTEM_ADMIN') THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Quan tri khong duoc kiem TP hoac GD';
+  IF EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = p_user_id AND ur.revoked_at IS NULL AND ur.id <> p_row_id) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Moi tai khoan chi mot vai tro';
   END IF;
   IF v_code = 'DEPARTMENT_HEAD' AND EXISTS (
     SELECT 1 FROM user_roles ur JOIN users u ON u.id = ur.user_id

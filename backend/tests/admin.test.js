@@ -17,9 +17,9 @@ const api = () => ({
 const newDeptCode = () => 'D' + rand(7);
 
 // Tạo tài khoản qua API và đăng nhập bằng mật khẩu tạm
-async function createViaApi(roles, departmentCode) {
+async function createViaApi(role, departmentCode) {
   const email = `a${rand(10).toLowerCase()}@test.vn`;
-  const r = await api().post('/api/admin/users', { email, fullName: 'Người dùng API', departmentCode, roles });
+  const r = await api().post('/api/admin/users', { email, fullName: 'Người dùng API', role, ...(departmentCode && { departmentCode }) });
   return { r, email, id: r.body.user?.id, tempPassword: r.body.tempPassword };
 }
 
@@ -97,19 +97,21 @@ describe('Phòng ban (BM20)', () => {
 });
 
 describe('Tài khoản (BM21 phần A)', () => {
-  it('tạo đủ 4 vai trò qua API; mật khẩu tạm dùng được và bắt buộc đổi; không còn vai trò Cán bộ lưu trữ', async () => {
+  it('tạo tài khoản qua API với đúng một vai trò; mật khẩu tạm dùng được và bắt buộc đổi; không còn vai trò Cán bộ lưu trữ', async () => {
     const dept = await createDepartment();
     await getOrCreateDirector();
-    const emp = await createViaApi(['EMPLOYEE'], dept.code);
-    const head = await createViaApi(['DEPARTMENT_HEAD', 'EMPLOYEE'], dept.code);
-    const sysadmin = await createViaApi(['SYSTEM_ADMIN'], dept.code);
+    const emp = await createViaApi('EMPLOYEE', dept.code);
+    const head = await createViaApi('DEPARTMENT_HEAD', dept.code);
+    const sysadmin = await createViaApi('SYSTEM_ADMIN', dept.code);
     for (const x of [emp, head, sysadmin]) {
       expect(x.r.status).toBe(201);
       expect(x.tempPassword.length).toBeGreaterThanOrEqual(16);
       expect(x.r.headers['cache-control']).toBe('no-store');
     }
-    expect(head.r.body.user.roles).toEqual(['EMPLOYEE', 'DEPARTMENT_HEAD']);
-    expect((await createViaApi(['RECORDS_OFFICER'], dept.code)).r.status).toBe(422);
+    expect(head.r.body.user.roles).toEqual(['DEPARTMENT_HEAD']);
+    expect((await createViaApi('RECORDS_OFFICER', dept.code)).r.status).toBe(422);
+    const two = await api().post('/api/admin/users', { email: `t${rand()}@test.vn`.toLowerCase(), fullName: 'X', departmentCode: dept.code, roles: ['EMPLOYEE', 'DEPARTMENT_HEAD'] });
+    expect(two.status).toBe(422);
     const { res } = await login(app, emp.email, emp.tempPassword);
     expect(res.status).toBe(200);
     expect(res.body.mustChangePassword).toBe(true);
@@ -118,34 +120,57 @@ describe('Tài khoản (BM21 phần A)', () => {
 
   it('tạo tài khoản: thiếu vai trò, email trùng, phòng ban ngừng hoạt động đều bị từ chối', async () => {
     const dept = await createDepartment();
-    const noRole = await api().post('/api/admin/users', { email: `n${rand()}@test.vn`.toLowerCase(), fullName: 'X', departmentCode: dept.code, roles: [] });
+    const noRole = await api().post('/api/admin/users', { email: `n${rand()}@test.vn`.toLowerCase(), fullName: 'X', departmentCode: dept.code });
     expect(noRole.status).toBe(422);
-    const first = await createViaApi(['EMPLOYEE'], dept.code);
-    const dup = await api().post('/api/admin/users', { email: first.email, fullName: 'Y', departmentCode: dept.code, roles: ['EMPLOYEE'] });
+    const noDept = await createViaApi('EMPLOYEE');
+    expect(noDept.r.status).toBe(422);
+    expect(noDept.r.body.error.details[0]).toMatchObject({ field: 'departmentCode', message: 'Bắt buộc chọn phòng ban' });
+    const first = await createViaApi('EMPLOYEE', dept.code);
+    const dup = await api().post('/api/admin/users', { email: first.email, fullName: 'Y', departmentCode: dept.code, role: 'EMPLOYEE' });
     expect(dup.status).toBe(409);
     const closed = newDeptCode();
     await api().post('/api/admin/departments', { code: closed, name: 'Đã đóng' });
     await api().post(`/api/admin/departments/${closed}/deactivate`);
-    expect((await createViaApi(['EMPLOYEE'], closed)).r.status).toBe(422);
+    expect((await createViaApi('EMPLOYEE', closed)).r.status).toBe(422);
+  });
+
+  it('Giám đốc không chọn phòng: tự vào Ban Giám đốc (tạo một lần); không chuyển phòng; vai trò khác không vào Ban Giám đốc', async () => {
+    const dept = await createDepartment();
+    const withDept = await createViaApi('DIRECTOR', dept.code);
+    expect(withDept.r.status).toBe(422);
+    expect(withDept.r.body.error.details[0].field).toBe('departmentCode');
+    const old = await getOrCreateDirector();
+    expect((await api().post(`/api/admin/users/${old.id}/lock`)).status).toBe(200);
+    const gd = await createViaApi('DIRECTOR');
+    expect(gd.r.status).toBe(201);
+    expect(gd.r.body.user).toMatchObject({ roles: ['DIRECTOR'], department: { code: 'BGD', name: 'Ban Giám đốc' } });
+    const board = (await api().get('/api/admin/departments')).body.items.filter((d) => d.code === 'BGD');
+    expect(board).toHaveLength(1);
+    expect(board[0].board).toBe(true);
+    expect((await api().patch(`/api/admin/users/${gd.id}`, { departmentCode: dept.code })).status).toBe(409);
+    const emp = await createViaApi('EMPLOYEE', 'BGD');
+    expect(emp.r.status).toBe(422);
+    expect(emp.r.body.error.message).toBe('Ban Giám đốc chỉ dành cho Giám đốc');
+    expect((await api().post('/api/admin/departments', { code: 'BGD', name: 'Trùng' })).status).toBe(409);
   });
 
   it('sửa họ tên, chuyển phòng; không sửa được email', async () => {
     const d1 = await createDepartment();
     const d2 = await createDepartment();
-    const u = await createViaApi(['EMPLOYEE'], d1.code);
+    const u = await createViaApi('EMPLOYEE', d1.code);
     const r = await api().patch(`/api/admin/users/${u.id}`, { fullName: 'Tên mới', departmentCode: d2.code });
     expect(r.status).toBe(200);
     expect(r.body).toMatchObject({ fullName: 'Tên mới', department: { code: d2.code } });
     expect((await api().patch(`/api/admin/users/${u.id}`, { email: 'moi@test.vn' })).status).toBe(422);
   });
 
-  it('Trưởng phòng phải thu hồi vai trò trước khi chuyển phòng', async () => {
+  it('Trưởng phòng phải đổi vai trò trước khi chuyển phòng', async () => {
     const d1 = await createDepartment();
     const d2 = await createDepartment();
-    const head = await createViaApi(['DEPARTMENT_HEAD'], d1.code);
+    const head = await createViaApi('DEPARTMENT_HEAD', d1.code);
     const r = await api().patch(`/api/admin/users/${head.id}`, { departmentCode: d2.code });
     expect(r.status).toBe(409);
-    expect(r.body.error.message).toMatch(/thu hồi vai trò Trưởng phòng/);
+    expect(r.body.error.message).toMatch(/đổi vai trò trước khi chuyển phòng/);
   });
 
   it('khóa: hủy phiên đang mở, không đăng nhập được; mở khóa thì dùng lại được', async () => {
@@ -170,9 +195,9 @@ describe('Tài khoản (BM21 phần A)', () => {
 
   it('mở khóa Trưởng phòng bị chặn nếu phòng đã có Trưởng phòng khác', async () => {
     const dept = await createDepartment();
-    const oldHead = await createViaApi(['DEPARTMENT_HEAD'], dept.code);
+    const oldHead = await createViaApi('DEPARTMENT_HEAD', dept.code);
     await api().post(`/api/admin/users/${oldHead.id}/lock`);
-    const newHead = await createViaApi(['DEPARTMENT_HEAD'], dept.code);
+    const newHead = await createViaApi('DEPARTMENT_HEAD', dept.code);
     expect(newHead.r.status).toBe(201);
     const r = await api().post(`/api/admin/users/${oldHead.id}/unlock`);
     expect(r.status).toBe(409);
@@ -194,8 +219,8 @@ describe('Tài khoản (BM21 phần A)', () => {
 
   it('danh sách có lọc theo phòng ban và vai trò, có phân trang', async () => {
     const dept = await createDepartment();
-    await createViaApi(['EMPLOYEE'], dept.code);
-    await createViaApi(['DEPARTMENT_HEAD'], dept.code);
+    await createViaApi('EMPLOYEE', dept.code);
+    await createViaApi('DEPARTMENT_HEAD', dept.code);
     const all = await api().get(`/api/admin/users?departmentCode=${dept.code}`);
     expect(all.body.total).toBe(2);
     const heads = await api().get(`/api/admin/users?departmentCode=${dept.code}&role=DEPARTMENT_HEAD&pageSize=1`);
@@ -209,11 +234,11 @@ describe('Vai trò (BM21 phần B)', () => {
     const director = await getOrCreateDirector();
     const u = await createUser({ roles: [ROLE.EMPLOYEE] });
     const { cookie: userCookie } = await login(app, u.email, u.password);
-    const r = await api().put(`/api/admin/users/${u.id}/roles`, { roles: ['EMPLOYEE', 'DEPARTMENT_HEAD'] });
+    const r = await api().put(`/api/admin/users/${u.id}/roles`, { role: 'DEPARTMENT_HEAD' });
     expect(r.status).toBe(200);
-    expect(r.body).toMatchObject({ changed: true, roles: ['EMPLOYEE', 'DEPARTMENT_HEAD'] });
+    expect(r.body).toMatchObject({ changed: true, roles: ['DEPARTMENT_HEAD'] });
     expect((await request(app).get('/api/auth/me').set('Cookie', userCookie)).status).toBe(401);
-    expect((await lastAudit('USER_ROLES_CHANGE', u.email)).details).toMatchObject({ before: ['EMPLOYEE'], after: ['EMPLOYEE', 'DEPARTMENT_HEAD'] });
+    expect((await lastAudit('USER_ROLES_CHANGE', u.email)).details).toMatchObject({ before: ['EMPLOYEE'], after: ['DEPARTMENT_HEAD'] });
     const [[n]] = await pool.query(
       "SELECT * FROM notifications WHERE recipient_id = ? AND type = 'SYSTEM_CHANGE' AND object_code = ?", [director.id, u.email]);
     expect(n.message).toMatch(/Trưởng phòng/);
@@ -222,46 +247,53 @@ describe('Vai trò (BM21 phần B)', () => {
   });
 
   it('thu hồi được ghi dấu, không xóa dòng (giữ lịch sử phân quyền)', async () => {
-    const u = await createUser({ roles: [ROLE.EMPLOYEE, ROLE.DEPARTMENT_HEAD] });
-    await api().put(`/api/admin/users/${u.id}/roles`, { roles: ['EMPLOYEE'] });
-    const [rows] = await pool.query('SELECT role_id, revoked_by, revoked_at FROM user_roles WHERE user_id = ? ORDER BY role_id', [u.id]);
+    const u = await createUser({ roles: [ROLE.DEPARTMENT_HEAD] });
+    await api().put(`/api/admin/users/${u.id}/roles`, { role: 'EMPLOYEE' });
+    const [rows] = await pool.query('SELECT role_id, revoked_by, revoked_at FROM user_roles WHERE user_id = ? ORDER BY id', [u.id]);
     expect(rows).toHaveLength(2);
-    expect(String(rows[1].revoked_by)).toBe(admin.id);
+    expect(String(rows[0].revoked_by)).toBe(admin.id);
+    expect(rows[1]).toMatchObject({ role_id: ROLE.EMPLOYEE, revoked_at: null });
+  });
+
+  it('CSDL chặn tài khoản có hai vai trò đang hiệu lực', async () => {
+    const u = await createUser();
+    await expect(pool.query('INSERT INTO user_roles (user_id, role_id, granted_by) VALUES (?, ?, ?)', [u.id, ROLE.DEPARTMENT_HEAD, admin.id]))
+      .rejects.toThrow('Moi tai khoan chi mot vai tro');
+    const body = await api().put(`/api/admin/users/${u.id}/roles`, { roles: ['EMPLOYEE', 'DEPARTMENT_HEAD'] });
+    expect(body.status).toBe(422);
+  });
+
+  it('vai trò Giám đốc chỉ gán khi tạo tài khoản', async () => {
+    const gd = await getOrCreateDirector();
+    const r = await api().put(`/api/admin/users/${gd.id}/roles`, { role: 'EMPLOYEE' });
+    expect(r.status).toBe(409);
+    expect(r.body.error.message).toMatch(/Vai trò Giám đốc chỉ gán khi tạo tài khoản/);
   });
 
   it('không tự đổi vai trò của mình', async () => {
-    const r = await api().put(`/api/admin/users/${admin.id}/roles`, { roles: ['DIRECTOR'] });
+    const r = await api().put(`/api/admin/users/${admin.id}/roles`, { role: 'EMPLOYEE' });
     expect(r.status).toBe(403);
     expect(r.body.error.code).toBe('SELF_ACTION_FORBIDDEN');
-  });
-
-  it('Quản trị không kiêm Giám đốc / Trưởng phòng', async () => {
-    const u = await createUser({ roles: [ROLE.SYSTEM_ADMIN] });
-    const r = await api().put(`/api/admin/users/${u.id}/roles`, { roles: ['SYSTEM_ADMIN', 'DEPARTMENT_HEAD'] });
-    expect(r.status).toBe(409);
-    expect(r.body.error.message).toBe('Quản trị hệ thống không được kiêm Trưởng phòng hoặc Giám đốc');
   });
 
   it('mỗi phòng 1 Trưởng phòng, cả doanh nghiệp 1 Giám đốc', async () => {
     const dept = await createDepartment();
     await createUser({ roles: [ROLE.DEPARTMENT_HEAD], departmentId: dept.id });
     const second = await createUser({ departmentId: dept.id });
-    const r = await api().put(`/api/admin/users/${second.id}/roles`, { roles: ['DEPARTMENT_HEAD'] });
+    const r = await api().put(`/api/admin/users/${second.id}/roles`, { role: 'DEPARTMENT_HEAD' });
     expect(r.status).toBe(409);
     expect(r.body.error.message).toBe('Phòng ban đã có Trưởng phòng đang hoạt động');
 
     await getOrCreateDirector();
-    const other = await createUser();
-    const d = await api().put(`/api/admin/users/${other.id}/roles`, { roles: ['DIRECTOR'] });
-    expect(d.status).toBe(409);
-    expect(d.body.error.message).toBe('Doanh nghiệp đã có Giám đốc đang hoạt động');
-    expect((await api().get(`/api/admin/users/${other.id}`)).body.roles).toEqual(['EMPLOYEE']);
+    const d = await createViaApi('DIRECTOR');
+    expect(d.r.status).toBe(409);
+    expect(d.r.body.error.message).toBe('Doanh nghiệp đã có Giám đốc đang hoạt động');
   });
 
   it('không thay đổi thì không ghi nhật ký, không hủy phiên', async () => {
     const u = await createUser();
     const { cookie: userCookie } = await login(app, u.email, u.password);
-    const r = await api().put(`/api/admin/users/${u.id}/roles`, { roles: ['EMPLOYEE'] });
+    const r = await api().put(`/api/admin/users/${u.id}/roles`, { role: 'EMPLOYEE' });
     expect(r.body.changed).toBe(false);
     expect((await request(app).get('/api/auth/me').set('Cookie', userCookie)).status).toBe(200);
   });
