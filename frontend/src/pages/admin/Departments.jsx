@@ -51,7 +51,7 @@ export function Departments() {
   const cache = useQueryClient()
   const { modal, message } = App.useApp()
   const change = useMutation({ mutationFn: (row) => setDepartmentActive(row.code, row.status !== 'ACTIVE'),
-    onSuccess: () => refreshAccounts(cache), onError: (e) => message.error(e.message) })
+    onSuccess: () => refreshAccounts(cache), onError: (e) => { message.error(e.message) } })
   // Xác nhận ngừng hoặc mở lại phòng đã chọn.
   function confirm(row) {
     const active = row.status === 'ACTIVE'

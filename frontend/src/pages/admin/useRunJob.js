@@ -15,5 +15,5 @@ export function useRunJob() {
       const type = result === 'SUCCESS' ? 'success' : result === 'FAILED' ? 'error' : 'warning'
       message[type](JOB_VN[job] + ': ' + JOB_VN[result] + ' – ' + note)
       return Promise.all([['admin', 'jobs'], ...affected[job]].map((queryKey) => cache.invalidateQueries({ queryKey })))
-    }, onError: (e) => message.error(e.message) })
+    }, onError: (e) => { message.error(e.message) } })
 }
