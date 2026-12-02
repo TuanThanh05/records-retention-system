@@ -26,7 +26,7 @@ export async function editDisposal(code, body) {
   return (await client.patch(disposalPath(code), body)).data
 }
 
-// Chuyển trạng thái đợt hoặc cập nhật đề nghị loại hồ sơ.
+// Gửi duyệt, phê duyệt, trả lại, hủy bỏ hoặc thu hồi đợt.
 export async function actOnDisposal(code, action, body) {
   return (await client.post(disposalPath(code) + '/' + action, body)).data
 }

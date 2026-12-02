@@ -20,10 +20,10 @@ function unavailableReason(row) {
   if (row.canMark === false) return row.isOnHold ? 'Đang phong tỏa' : 'Đang có đề xuất gia hạn'
 }
 
-// Chọn hồ sơ đủ điều kiện của một phòng và giữ lựa chọn qua các trang.
-export function EligiblePicker({ departmentCode, value = [], onChange, exclude = [] }) {
+// Chọn hồ sơ đủ điều kiện của phòng đang đăng nhập và giữ lựa chọn qua các trang.
+export function EligiblePicker({ value = [], onChange, exclude = [] }) {
   const [page, setPage] = useState(1)
-  const params = { departmentCode, eligibleOnly: true, page }
+  const params = { eligibleOnly: true, page }
   const query = useQuery({ queryKey: ['retention', 'expired', params], queryFn: ({ signal }) => getExpired(params, signal) })
   const rows = query.data?.items.filter((row) => !exclude.includes(row.code)) ?? []
   return <QueryTable query={query} rows={rows} columns={columns} pagination={{

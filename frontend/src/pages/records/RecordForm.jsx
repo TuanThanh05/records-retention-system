@@ -99,7 +99,7 @@ export function RecordForm({ record, onDone, onCancel }) {
       if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') e.preventDefault()
     }}>
     {types.error && <Alert type="error" title={types.error.message} />}
-    {types.data?.length === 0 && <EmptyState description="Chưa có loại tài liệu nào được gắn nhãn – liên hệ Cán bộ lưu trữ" />}
+    {types.data?.length === 0 && <EmptyState description="Phòng chưa có loại tài liệu nào được gắn nhãn – liên hệ Trưởng phòng" />}
     <Form.Item name="documentTypeCode" label="Loại tài liệu" rules={[{ required: true, message: 'Chọn loại tài liệu' }]}>
       <Select loading={types.isFetching} showSearch={{ optionFilterProp: 'label' }} options={choices} />
     </Form.Item>

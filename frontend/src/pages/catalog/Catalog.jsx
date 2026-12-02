@@ -4,6 +4,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router'
 import { changeCatalogStatus, listDocumentTypes, listGroups, refreshCatalog, saveCatalog } from '../../api/catalog'
 import { QueryTable } from '../../components/QueryTable'
+import { useAuth } from '../../auth/AuthProvider'
+import { departmentColumn } from '../../components/recordColumns'
 import { PageHeader } from '../../components/PageHeader'
 import { MonoText } from '../../components/MonoText'
 import { StatusTag } from '../../components/StatusTag'
@@ -50,8 +52,11 @@ function CatalogEditor({ types, row, groups, close }) {
   </Modal>
 }
 
-// Quản lý hai danh mục với tab và bộ lọc lưu trên URL.
+// Quản lý danh mục của phòng hoặc xem danh mục mọi phòng theo quyền.
 export function Catalog() {
+  const { me, can, scopeOf } = useAuth()
+  const manage = can('CATALOG.MANAGE')
+  const showDepartment = !manage && scopeOf('LABEL.VIEW') === 'ALL'
   const [search, setSearch] = useSearchParams()
   const types = search.get('tab') === 'types'
   const params = { groupCode: search.get('groupCode') || undefined, status: search.get('status') || undefined }
@@ -78,17 +83,18 @@ export function Catalog() {
   }
   const columns = [
     { title: 'Mã', dataIndex: 'code', render: (v) => <MonoText>{v}</MonoText> }, { title: 'Tên', dataIndex: 'name' },
+    ...(showDepartment ? [departmentColumn] : []),
     ...(types ? [
       { title: 'Nhóm', dataIndex: ['group', 'name'] },
       { title: 'Nhãn', dataIndex: 'label', render: (v) => v ? <><MonoText to={'/labels/' + v.code}>{v.code + ' v' + v.versionNo}</MonoText><div>{retentionText(v)}</div></> : <StatusTag tone="warning">Chưa có nhãn</StatusTag> },
       { title: 'Tạo hồ sơ', dataIndex: 'usable', render: (v) => v ? <StatusTag tone="success">Dùng được</StatusTag> : <span style={{ color: colors.textMuted }}>Chưa dùng được</span> },
     ] : [{ title: 'Mô tả', dataIndex: 'description' }, { title: 'Số loại tài liệu', dataIndex: 'typeCount' }, { title: 'Nhãn hiệu lực', dataIndex: 'activeLabels' }]),
     { title: 'Trạng thái', dataIndex: 'status', render: (v) => <StatusTag tone={toneOf(v)}>{CATALOG_VN[v]}</StatusTag> },
-    { title: 'Thao tác', key: 'actions', render: (_, row) => <Space><Button onClick={() => setEditor({ row })}>Sửa</Button>
-      <Button danger={row.status === 'ACTIVE'} onClick={() => confirmStatus(row)}>{row.status === 'ACTIVE' ? 'Ngừng sử dụng' : 'Mở lại'}</Button></Space> },
+    ...(manage ? [{ title: 'Thao tác', key: 'actions', render: (_, row) => <Space><Button onClick={() => setEditor({ row })}>Sửa</Button>
+      <Button danger={row.status === 'ACTIVE'} onClick={() => confirmStatus(row)}>{row.status === 'ACTIVE' ? 'Ngừng sử dụng' : 'Mở lại'}</Button></Space> }] : []),
   ]
-  return <><PageHeader title="Danh mục" description="Nhóm hồ sơ và loại tài liệu dùng để gắn nhãn lưu trữ"
-    actions={<Button type="primary" onClick={() => setEditor({})}>{types ? 'Thêm loại tài liệu' : 'Thêm nhóm'}</Button>} />
+  return <><PageHeader title="Danh mục" description={manage ? 'Nhóm hồ sơ và loại tài liệu của phòng ' + me.department.name : 'Nhóm hồ sơ và loại tài liệu của mọi phòng (chỉ xem)'}
+    actions={manage && <Button type="primary" onClick={() => setEditor({})}>{types ? 'Thêm loại tài liệu' : 'Thêm nhóm'}</Button>} />
     <Tabs activeKey={types ? 'types' : 'groups'} onChange={(tab) => setSearch({ tab })} items={[{ key: 'groups', label: 'Nhóm hồ sơ' }, { key: 'types', label: 'Loại tài liệu' }]} />
     {types && <Space wrap style={{ marginBottom: 16 }}>
       <Select allowClear aria-label="Nhóm" placeholder="Nhóm" style={{ minWidth: 160 }} value={params.groupCode} loading={groups.isFetching}
@@ -98,6 +104,6 @@ export function Catalog() {
       {groups.error && <Alert type="error" title={groups.error.message} />}
     </Space>}
     <QueryTable columns={columns} query={types ? documents : groups} />
-    {editor && <CatalogEditor types={types} row={editor.row} groups={groups.data ?? []} close={() => setEditor(null)} />}
+    {manage && editor && <CatalogEditor types={types} row={editor.row} groups={groups.data ?? []} close={() => setEditor(null)} />}
   </>
 }

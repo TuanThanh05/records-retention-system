@@ -22,7 +22,7 @@ export function ProposalDetail() {
   if (query.error) return <Alert type="error" title={query.error.message} />
   const p = query.data
   const entries = [
-    ['Nhóm', p.groupCode], ['Kiểu thời hạn', displayValue(p.retentionType)], ['Thời hạn', retentionText(p)],
+    ['Phòng ban', <MonoText>{p.department}</MonoText>], ['Nhóm', p.groupCode], ['Kiểu thời hạn', displayValue(p.retentionType)], ['Thời hạn', retentionText(p)],
     ['Cảnh báo trước', p.warningDays == null ? '—' : p.warningDays + ' ngày'], ['Dữ liệu cá nhân', displayValue(p.containsPersonalData)],
     ['Loại tài liệu áp dụng', p.documentTypes.join(', ') || '—'], ['Căn cứ pháp lý', p.legalBasis], ['Lý do đề xuất', p.proposalReason],
     ['Người lập', p.createdBy], ['Ngày lập', formatDateTime(p.createdAt)], ['Ngày gửi', formatDateTime(p.submittedAt)],

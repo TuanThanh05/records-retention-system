@@ -27,16 +27,13 @@ const QUEUES = [
     { title: 'Người đề xuất', dataIndex: ['requestedBy', 'fullName'] },
     { title: 'Ngày đề xuất', dataIndex: 'requestedAt', render: formatDateTime }, waiting,
   ] },
-  { field: 'disposals', title: 'Đợt hủy chờ duyệt cấp 1', permission: 'DISPOSAL.APPROVE_LEVEL_1', columns: [
-    batch, { title: 'Lý do', dataIndex: 'reason' }, count, { title: 'Người lập', dataIndex: 'createdBy' }, submitted, waiting,
-  ] },
   { field: 'labelProposals', title: 'Đề xuất nhãn chờ duyệt', permission: 'LABEL.APPROVE', rowKey: 'id', columns: [
     { title: 'Nhãn', dataIndex: 'labelCode', render: (code, row) =>
       <MonoText to={'/labels/proposals/' + encodeURIComponent(row.id)}>{code + ' v' + row.versionNo}</MonoText> },
     { title: 'Loại đề xuất', dataIndex: 'proposalType', render: (type) => PROPOSAL_VN[type] ?? type }, submitted, waiting,
   ] },
-  { field: 'disposalsLevel2', title: 'Đợt hủy chờ duyệt cấp 2', permission: 'DISPOSAL.APPROVE_LEVEL_2', columns: [
-    batch, department, count, { title: 'Ngày duyệt cấp 1', dataIndex: 'level1ApprovedAt', render: formatDateTime }, waiting,
+  { field: 'disposalsPending', title: 'Đợt hủy chờ phê duyệt', permission: 'DISPOSAL.APPROVE', columns: [
+    batch, department, count, submitted, waiting,
   ] },
   { field: 'disposalsScheduled', title: 'Đợt đã duyệt, đang chờ hủy', permission: 'DISPOSAL.REVOKE',
     note: 'Thu hồi quyết định hủy ở trang chi tiết đợt', columns: [

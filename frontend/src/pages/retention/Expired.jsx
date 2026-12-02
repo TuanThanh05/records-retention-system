@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Alert, App, Button, Checkbox, DatePicker, Input, Select, Space, Tooltip, Typography } from 'antd'
+import { Alert, App, Button, Checkbox, DatePicker, Select, Space, Tooltip, Typography } from 'antd'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { listDocumentTypes, listGroups } from '../../api/catalog'
 import { listLabels } from '../../api/labels'
@@ -16,11 +16,11 @@ import { colors } from '../../styles/theme'
 import { FieldErrorAlert } from './FieldErrorAlert'
 import { useListParams } from './useListParams'
 
-const COLUMNS = [codeColumn('Mã hồ sơ','/records'), recordTitleColumn, { title: 'Phòng ban', dataIndex: 'department' },
+const COLUMNS = [codeColumn('Mã hồ sơ','/records'), recordTitleColumn,
   { title: 'Loại tài liệu', dataIndex: ['documentType','name'] }, { title: 'Nhãn', dataIndex: 'label', render: (v) => v ? v.code + ' v' + v.versionNo : '—' },
   { title: 'Ngày hết hạn', dataIndex: 'expiryDate', render: formatDate }, { title: 'Quá hạn', dataIndex: 'overdueDays', render: (n) => n + ' ngày' },
   { title: 'Gia hạn chờ duyệt', dataIndex: 'pendingExtension', render: (v) => v ? <MonoText to={'/extensions/' + v}>{v}</MonoText> : '—' },
-  { title: 'Lần loại trước', dataIndex: 'lastExclusionReason', render: (v) => v ?
+  { title: 'Lần rút khỏi đợt trước', dataIndex: 'lastWithdrawReason', render: (v) => v ?
     <Typography.Text ellipsis={{ tooltip: v }} style={{ maxWidth: 180, color: colors.textMuted }}>{v}</Typography.Text> : '—' },
   { title: 'Đủ điều kiện hủy', dataIndex: 'isDisposalEligible', render: (v) => v ? <StatusTag tone="success">Đủ điều kiện</StatusTag> : '—' },
   { title: 'Trong đợt hủy', dataIndex: 'inBatch', render: (v) => v ? <StatusTag tone="accent">Trong đợt</StatusTag> : '—' }]
@@ -54,17 +54,17 @@ function EligibilityTable({ params, pagination }) {
       rowSelection={can('RECORD.MARK_ELIGIBLE') ? selection : undefined} /></>
 }
 
-// Lọc và rà soát hồ sơ hết hạn ở mọi phòng ban.
+// Lọc và rà soát hồ sơ hết hạn của phòng đang đăng nhập.
 export function Expired() {
-  const { params, filter, pagination, filterKey } = useListParams(['departmentCode','groupCode','documentTypeCode','labelCode','expiryDateFrom','expiryDateTo','eligibleOnly'])
+  const { me } = useAuth()
+  const { params, filter, pagination, filterKey } = useListParams(['groupCode','documentTypeCode','labelCode','expiryDateFrom','expiryDateTo','eligibleOnly'])
   const groups = useQuery({ queryKey: ['catalog','groups'], queryFn: listGroups })
   const typeParams = { groupCode: params.groupCode }
   const types = useQuery({ queryKey: ['catalog','types',typeParams], queryFn: ({ signal }) => listDocumentTypes(typeParams, signal) })
   const labels = useQuery({ queryKey: ['labels','list'], queryFn: listLabels })
   const error = groups.error || types.error || labels.error
-  return <><PageHeader title="Rà soát hết hạn" description="Hồ sơ Hết hạn của mọi phòng ban" />
+  return <><PageHeader title="Rà soát hết hạn" description={'Hồ sơ Hết hạn của phòng ' + me.department.name} />
     <Space wrap style={{ background: colors.surface, padding: 16, marginBottom: 24 }}>
-      <Input aria-label="Mã phòng ban" placeholder="Mã phòng ban" maxLength={20} value={params.departmentCode ?? ''} onChange={(e) => filter({ departmentCode: e.target.value.toUpperCase() })} />
       {[['groupCode','Nhóm',groups],['documentTypeCode','Loại tài liệu',types],['labelCode','Nhãn',labels]].map(([key,title,query]) =>
         <Select key={key} allowClear aria-label={title} placeholder={title} style={{ minWidth: 160 }} loading={query.isFetching} value={params[key]}
           options={query.data?.map(({ code, name }) => ({ value: code, label: name }))}

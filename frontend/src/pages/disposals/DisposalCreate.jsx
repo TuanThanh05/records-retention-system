@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useAuth } from '../../auth/AuthProvider'
 import { App, Button, Form, Input } from 'antd'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
@@ -15,10 +15,10 @@ export function ReasonField({ name = 'reason', label, max = 500 }) {
     <Input.TextArea showCount maxLength={max} rows={3} /></Form.Item>
 }
 
-// Lập đợt Nháp từ các hồ sơ đã chọn trong cùng phòng ban.
+// Lập đợt Nháp từ các hồ sơ đã chọn của phòng đang đăng nhập.
 export function DisposalCreate() {
   const [form] = Form.useForm()
-  const [department, setDepartment] = useState('')
+  const { me } = useAuth()
   const codes = Form.useWatch('recordCodes', form) ?? []
   const cache = useQueryClient()
   const navigate = useNavigate()
@@ -32,27 +32,13 @@ export function DisposalCreate() {
     },
     onError: (error) => showFieldErrors(form, error),
   })
-  // Kiểm tra mã phòng trước khi truy vấn hồ sơ.
-  async function loadDepartment() {
-    try { await form.validateFields(['departmentCode']) } catch { return }
-    setDepartment(form.getFieldValue('departmentCode'))
-  }
-  return <><PageHeader title="Lập đợt hủy" /><FieldErrorAlert error={save.error} />
+  return <><PageHeader title="Lập đợt hủy" description={'Phòng ' + me.department.name} /><FieldErrorAlert error={save.error} />
     <Form form={form} layout="vertical" initialValues={{ recordCodes: [] }} disabled={save.isPending}
-      onValuesChange={(changes) => { if ('departmentCode' in changes) { setDepartment(''); form.setFieldValue('recordCodes', []) } }}
-      onFinish={({ departmentCode, reason, recordCodes }) => save.mutate({ departmentCode, reason: reason.trim(), recordCodes })}>
-      <Form.Item name="departmentCode" label="Mã phòng ban" normalize={(value) => value.toUpperCase()}
-        rules={[{ required: true, pattern: /^[A-Z0-9]{1,10}$/, message: 'Nhập từ 1 đến 10 chữ cái hoặc chữ số' }]}><Input maxLength={10} /></Form.Item>
-      <Button onClick={loadDepartment}>Tải hồ sơ</Button>
+      onFinish={({ reason, recordCodes }) => save.mutate({ reason: reason.trim(), recordCodes })}>
       <ReasonField label="Lý do đề xuất hủy" max={1000} />
       <Form.Item name="recordCodes" label="Hồ sơ" rules={[{ type: 'array', required: true, min: 1, max: 500, message: 'Chọn từ 1 đến 500 hồ sơ' }]}>
-        {department ? <EligiblePicker key={department} departmentCode={department} /> : <SelectionPlaceholder />}
+        <EligiblePicker />
       </Form.Item>
       <p>Đã chọn {codes.length} hồ sơ</p><Button type="primary" htmlType="submit" loading={save.isPending}>Lưu nháp</Button>
     </Form></>
-}
-
-// Nhắc tải hồ sơ trước khi chọn danh mục.
-function SelectionPlaceholder() {
-  return <span>Nhập mã phòng ban và bấm Tải hồ sơ</span>
 }
