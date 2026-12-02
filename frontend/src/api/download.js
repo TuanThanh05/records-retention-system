@@ -6,7 +6,7 @@ export async function downloadFile(url, params) {
   const disposition = headers['content-disposition'] ?? ''
   const encoded = /filename\*=UTF-8''([^;]+)/i.exec(disposition)?.[1]
   const link = document.createElement('a')
-  link.download = /filename="([^"]+)"/i.exec(disposition)?.[1] ?? 'tai-ve'
+  link.download = (/filename="([^"]+)"/i.exec(disposition)?.[1] ?? /filename=([^;"\s]+)/i.exec(disposition)?.[1]) ?? 'tai-ve'
   if (encoded) {
     try { link.download = decodeURIComponent(encoded.trim()) } catch { /* Giữ tên dự phòng. */ }
   }

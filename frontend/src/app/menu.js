@@ -1,3 +1,4 @@
+import { AuditLogs } from '../pages/audit/AuditLogs'
 import { DisposalList } from '../pages/disposals/DisposalList'
 import { HoldList } from '../pages/holds/HoldList'
 import { ExtensionList } from '../pages/extensions/ExtensionList'
@@ -26,7 +27,7 @@ export const menu = [
   { path: '/disposals', label: 'Đợt hủy', icon: createElement(DeleteOutlined), anyOf: ['DISPOSAL.VIEW'], element: createElement(DisposalList) },
   { path: '/catalog', label: 'Danh mục', icon: createElement(AppstoreOutlined), anyOf: ['CATALOG.MANAGE'], element: createElement(Catalog) },
   { path: '/labels', label: 'Nhãn lưu trữ', icon: createElement(TagsOutlined), anyOf: ['LABEL.VIEW'], element: createElement(LabelList) },
-  menuEntry('/audit', 'Nhật ký', AuditOutlined, ['AUDIT.VIEW'], 'FE-07'),
+  { path: '/audit', label: 'Nhật ký', icon: createElement(AuditOutlined), anyOf: ['AUDIT.VIEW'], element: createElement(AuditLogs) },
   menuEntry('/reports', 'Thống kê', BarChartOutlined, ['REPORT.VIEW'], 'FE-08'),
   menuEntry('/admin', 'Quản trị', SettingOutlined, ['ADMIN.DEPARTMENTS', 'ADMIN.USERS', 'ADMIN.ROLES', 'ADMIN.SETTINGS', 'ADMIN.JOBS', 'ADMIN.BACKUP'], 'FE-08'),
 ]
