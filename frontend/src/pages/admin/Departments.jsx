@@ -17,9 +17,10 @@ function DepartmentForm({ row, rows, close }) {
   const cache = useQueryClient()
   const save = useMutation({ mutationFn: (body) => row.code ? editDepartment(row.code, body) : createDepartment(body),
     onSuccess: () => { close(); return refreshAccounts(cache) },
-    onError: (error) => {
+    onError: (error, body) => {
       showFieldErrors(form, error)
-      if (error.code === 'DUPLICATE') form.setFields([{ name: 'code', errors: ['Mã phòng ban đã tồn tại'] }])
+      if (!row.code && body.code === 'BGD' && error.status === 409) form.setFields([{ name: 'code', errors: [error.message] }])
+      else if (error.code === 'DUPLICATE') form.setFields([{ name: 'code', errors: ['Mã phòng ban đã tồn tại'] }])
     } })
   // Bỏ trường không thay đổi và biểu diễn thao tác bỏ phòng cha bằng null.
   function submit({ code, name, parentCode }) {
@@ -40,7 +41,7 @@ function DepartmentForm({ row, rows, close }) {
         <Input maxLength={150} showCount /></Form.Item>
       <Form.Item label="Phòng cha" name="parentCode"><Select showSearch={{ optionFilterProp: 'label' }} allowClear
         options={departmentOptions(rows.filter((d) => d.status === 'ACTIVE' && d.code !== row.code))} /></Form.Item>
-      {save.error && save.error.code !== 'DUPLICATE' && <Alert type="error" title={save.error.message} />}
+      {save.error && save.error.code !== 'DUPLICATE' && !(save.error.status === 409 && save.variables?.code === 'BGD') && <Alert type="error" title={save.error.message} />}
     </Form></Modal>
 }
 
@@ -62,13 +63,15 @@ export function Departments() {
   return <><Button type="primary" onClick={() => setEdit({})}>Thêm phòng ban</Button>
     <p style={{ color: colors.textMuted }}>Trưởng phòng là tài khoản của phòng có vai trò Trưởng phòng; gán ở tab Tài khoản.</p>
     <QueryTable query={query} rows={rows} columns={[
-      { title: 'Mã', dataIndex: 'code', render: (v) => <MonoText>{v}</MonoText> }, { title: 'Tên', dataIndex: 'name' },
+      { title: 'Mã', dataIndex: 'code', render: (v) => <MonoText>{v}</MonoText> }, { title: 'Tên', dataIndex: 'name', render: (name, row) => <Space>{name}{row.board && <StatusTag tone="accent">Tự tạo</StatusTag>}</Space> },
       { title: 'Phòng cha', dataIndex: 'parentCode', render: (v) => v ?? '—' },
       { title: 'Trưởng phòng', dataIndex: 'head', render: (v) => v ? <>{v.fullName}<br /><small>{v.email}</small></> : <span style={{ color: colors.textMuted }}>Chưa có</span> },
       { title: 'Tài khoản hoạt động', dataIndex: 'activeUsers' },
       { title: 'Trạng thái', dataIndex: 'status', render: (v) => <StatusTag tone={toneOf(v)}>{DEPARTMENT_VN[v]}</StatusTag> },
       { title: 'Ngày tạo', dataIndex: 'createdAt', render: formatDateTime },
       { title: 'Thao tác', key: 'actions', render: (_, row) => <Space><Button size="small" onClick={() => setEdit(row)}>Sửa</Button>
-        <Button size="small" danger={row.status === 'ACTIVE'} onClick={() => confirm(row)}>{row.status === 'ACTIVE' ? 'Ngừng hoạt động' : 'Mở lại'}</Button></Space> },
-    ]} />{edit && <DepartmentForm row={edit} rows={rows} close={() => setEdit(null)} />}</>
+        {(!row.board || row.status !== 'ACTIVE') && <Button size="small" danger={row.status === 'ACTIVE'} onClick={() => confirm(row)}>{row.status === 'ACTIVE' ? 'Ngừng hoạt động' : 'Mở lại'}</Button>}</Space> },
+    ]} />
+    <p style={{ color: colors.textMuted }}>Ban Giám đốc (BGD) do hệ thống tạo khi tạo tài khoản Giám đốc; chỉ Giám đốc thuộc phòng này.</p>
+    {edit && <DepartmentForm row={edit} rows={rows} close={() => setEdit(null)} />}</>
 }

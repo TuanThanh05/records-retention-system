@@ -5,7 +5,7 @@ import { useAuth } from '../../auth/AuthProvider'
 import { PageHeader } from '../../components/PageHeader'
 import { useAuthForm } from './useAuthForm'
 
-// Hiển thị biểu mẫu đổi mật khẩu và kiểm tra các ràng buộc của tài khoản.
+// Căn giữa biểu mẫu đổi mật khẩu và kiểm tra các ràng buộc của tài khoản.
 export function ChangePassword() {
   const { me, refreshMe } = useAuth()
   const { message } = App.useApp()
@@ -30,7 +30,7 @@ export function ChangePassword() {
   async function validateConfirmation(_, value) {
     if (value && value !== form.getFieldValue('newPassword')) throw new Error('Xác nhận chưa trùng mật khẩu mới')
   }
-  return <section className="password-form">
+  return <div className="password-screen"><section className="password-form">
     <PageHeader title="Đổi mật khẩu" description={me.mustChangePassword ? 'Bạn cần đổi mật khẩu để tiếp tục.' : undefined} />
     <Form layout="vertical" form={form} onFinish={mutation.mutate}>
       <Form.Item name="currentPassword" label="Mật khẩu hiện tại" rules={[{ required: true, message: 'Nhập mật khẩu hiện tại' }]}>
@@ -46,5 +46,5 @@ export function ChangePassword() {
       <Button type="primary" htmlType="submit" loading={mutation.isPending}>Đổi mật khẩu</Button>
     </Form>
     {mutation.error && <Alert className="form-error" type="error" title={mutation.error.message} />}
-  </section>
+  </section></div>
 }
