@@ -101,7 +101,7 @@ Quyền của Nhân viên (tạo hồ sơ, đề xuất gia hạn…), quyền p
 1. Merge `frontend` vào `main` trước (đang dở).
 2. Nhóm duyệt tài liệu này. Có chỗ muốn đổi thì sửa ở đây trước.
 3. Backend: nhánh `feature/be-bo-cblt` từ `main`. Viết bản vá CSDL + backend + test, chạy hết bộ test; nhóm áp, commit, PR vào `main`. **Xong 02/12.**
-4. Giao diện: đặc tả FE-09 trong `ke-hoach-frontend.md`, làm trên `feature/fe-09-bo-cblt`, review như các phần trước.
+4. Giao diện: đặc tả FE-09 trong `ke-hoach-frontend.md` (**viết xong 02/12**, kèm cập nhật `man-hinh-theo-vai-tro.md`), làm trên `feature/fe-09-bo-cblt`, review như các phần trước.
 5. Báo cáo: sửa theo mục 8.
 6. Tạo dữ liệu mẫu mới cho 4 vai trò để kiểm thử và chụp ảnh.
 
