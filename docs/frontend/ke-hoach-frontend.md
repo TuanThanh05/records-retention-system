@@ -40,8 +40,8 @@ Gặp chỗ đặc tả không rõ hoặc thiếu API: **dừng lại và hỏi*
 | FE-02 | Hồ sơ: tra cứu, tạo, chi tiết, sửa, file và phiên bản, gửi / rút, hủy bỏ, xuất danh sách | `feature/fe-02-ho-so` | FE-01 | Sẵn sàng | [x] 01/12 |
 | FE-03 | Hàng chờ duyệt và duyệt / từ chối lưu trữ | `feature/fe-03-hang-cho` | FE-02 | Sẵn sàng | [x] 01/12 |
 | FE-04 | Danh mục (nhóm, loại tài liệu) và nhãn lưu trữ (đề xuất, duyệt, so sánh phiên bản) | `feature/fe-04-nhan` | FE-03 | Sẵn sàng | [x] 01/12 |
-| FE-05 | Cảnh báo hạn, đánh dấu hết hiệu lực, rà soát hết hạn, gia hạn, phong tỏa | `feature/fe-05-han` | FE-04 | Sẵn sàng | [ ] |
-| FE-06 | Đợt hủy: lập, duyệt cấp 1 / cấp 2, thu hồi, biên bản, xuất BM05 | `feature/fe-06-dot-huy` | FE-05 | Phác thảo | [ ] |
+| FE-05 | Cảnh báo hạn, đánh dấu hết hiệu lực, rà soát hết hạn, gia hạn, phong tỏa | `feature/fe-05-han` | FE-04 | Sẵn sàng | [x] 02/12 |
+| FE-06 | Đợt hủy: lập, duyệt cấp 1 / cấp 2, thu hồi, biên bản, xuất BM05 | `feature/fe-06-dot-huy` | FE-05 | Sẵn sàng | [ ] |
 | FE-07 | Nhật ký, kiểm tra toàn vẹn, điểm neo | `feature/fe-07-nhat-ky` | FE-01 | Phác thảo | [ ] |
 | FE-08 | Quản trị (phòng ban, tài khoản, vai trò, tham số, tác vụ, sao lưu) và thống kê | `feature/fe-08-quan-tri` | FE-01 | Phác thảo | [ ] |
 
@@ -661,11 +661,121 @@ Tab đang mở ghi vào query string `?tab=`, tải lại trang vẫn giữ.
 
 ---
 
-### FE-06 → FE-08 (phác thảo)
+### FE-06 – Đợt hủy và biên bản
+
+**Mục tiêu:** Cán bộ lưu trữ lập đợt hủy (BM05) từ hồ sơ đủ điều kiện của một phòng, sửa và gửi; Trưởng phòng duyệt cấp 1 (đề nghị loại từng hồ sơ, BM12); Giám đốc duyệt cấp 2 hoặc thu hồi trước giờ hủy (BM17); khi đợt hoàn tất thì tải biên bản hủy (BM16) và xuất danh mục BM05.
+
+**API dùng** (chi tiết trong `danh-sach-api.md`, nhóm 10). Mọi thao tác ghi trả về **chi tiết đợt đầy đủ**:
+- `GET /disposals` (lọc `status`, `departmentCode`, `from`, `to`, `page`), `GET /disposals/{code}`.
+- `POST /disposals` (`{ departmentCode, reason, recordCodes }`), `PATCH /disposals/{code}` (`reason`, `addRecordCodes`, `removeRecordCodes`, `removeReason`; bỏ hồ sơ thì bắt buộc `removeReason`), `POST …/cancel` (`{ reason }`), `POST …/submit` (không body).
+- Cấp 1: `POST …/exclusions` (`{ recordCode, reason }`), `POST …/exclusions/remove` (`{ recordCode }`), `POST …/approve-level-1` (`{ comment }` tùy chọn), `POST …/return-level-1` (`{ reason }`).
+- Cấp 2: `POST …/approve-level-2` (`{ comment }` tùy chọn), `POST …/return-level-2` (`{ reason }`), `POST …/revoke` (`{ reason, confirm: true }`).
+- Tệp: `GET …/certificate` (biên bản PDF), `GET …/export?format=xlsx|pdf` (BM05).
+- Lấy hồ sơ để đưa vào đợt: `GET /retention/expired?departmentCode=…&eligibleOnly=true` (của FE-05).
+
+**Chuẩn bị:**
+- Tạo `api/disposals.js`. Query key `['disposals', 'list', params]`, `['disposals', 'detail', code]`. Sau mỗi thao tác ghi: ghi kết quả vào `['disposals', 'detail', code]`, rồi `invalidateQueries` cho `['disposals', 'list']`, `['approvals']`, `['notifications']`, `['retention']`, `['records']`.
+- Lý do: lập đợt 10–1.000 ký tự; bỏ hồ sơ, hủy bỏ đợt, đề nghị loại, trả lại, thu hồi 10–500 ký tự; ý kiến duyệt tối đa 500. Mọi ô lý do có bộ đếm.
+- Tên trạng thái: đợt `BATCH_VN`, hồ sơ trong đợt `BATCH_ITEM_VN`. Thêm `DISPOSAL_ACTION_VN` vào `utils/labels.js`:
+
+| Mã | Tên |
+|---|---|
+| `DISPOSAL_BATCH_CREATE` | Lập đợt |
+| `DISPOSAL_BATCH_UPDATE` | Sửa đợt |
+| `DISPOSAL_BATCH_SUBMIT` | Gửi duyệt |
+| `DISPOSAL_BATCH_CANCEL` | Hủy bỏ đợt |
+| `DISPOSAL_EXCLUSION_REQUEST` | Đề nghị loại hồ sơ |
+| `DISPOSAL_EXCLUSION_CANCEL` | Bỏ đề nghị loại |
+| `DISPOSAL_BATCH_APPROVE_L1` | Đồng ý cấp 1 |
+| `DISPOSAL_BATCH_RETURN_L1` | Trả lại ở cấp 1 |
+| `DISPOSAL_BATCH_APPROVE_L2` | Phê duyệt cấp 2 |
+| `DISPOSAL_BATCH_RETURN_L2` | Trả lại ở cấp 2 |
+| `DISPOSAL_BATCH_REVOKE` | Thu hồi quyết định hủy |
+| `DISPOSAL_BATCH_WITHDRAW` | Rút hồ sơ khỏi đợt |
+| `DISPOSAL_BATCH_RETURN_SYSTEM` | Hệ thống trả về Nháp |
+| `DISPOSAL_BATCH_START` | Bắt đầu hủy |
+| `DISPOSAL_BATCH_COMPLETE` | Hoàn tất, lập biên bản |
+| `DISPOSAL_BATCH_EXPORT` | Xuất danh mục |
+
+- Component dùng chung `pages/disposals/EligiblePicker.jsx`: bảng `GET /retention/expired?departmentCode={mã}&eligibleOnly=true` phân trang phía máy chủ (giữ lựa chọn khi chuyển trang), cột Mã (link), Tiêu đề, Loại tài liệu, Nhãn, Ngày hết hạn, Quá hạn, Trong đợt hủy. Dòng có `inBatch` hoặc `canMark === false` không chọn được (tooltip "Đang nằm trong đợt khác", "Đang phong tỏa", "Đang có đề xuất gia hạn"). Nhận `value` / `onChange` là mảng mã hồ sơ, và `exclude` là các mã đã có trong đợt (ẩn khỏi bảng).
+- Xóa hẳn tập `detailPaths` và các route chờ còn lại trong `app/router.jsx` (FE-06 là phần việc cuối dùng route chờ dạng `/:objectCode?`).
+
+**Route:**
+
+| Đường dẫn | Màn hình | Quyền |
+|---|---|---|
+| `/disposals` | Danh sách đợt hủy | `DISPOSAL.VIEW` |
+| `/disposals/new` | Lập đợt (khai báo trước `/disposals/:code`) | `DISPOSAL.MANAGE` |
+| `/disposals/:code` | Chi tiết đợt | `DISPOSAL.VIEW` |
+
+**1. Danh sách** (`/disposals`), PageHeader "Đợt hủy"; nút "Lập đợt hủy" (primary) khi `can('DISPOSAL.MANAGE')`.
+- Lọc (query string, dùng `useListParams`): trạng thái, khoảng ngày lập (`from`, `to`), mã phòng ban (chỉ khi `scopeOf('DISPOSAL.VIEW') === 'ALL'`, ô nhập tự in hoa).
+- Bảng phân trang phía máy chủ: Mã đợt (`MonoText` link), Phòng ban (`department`), Lý do (cắt ngắn, Tooltip), Số hồ sơ (`recordCount`), Người lập (`createdBy`), Ngày lập, Ngày gửi (`submittedAt`), Giờ hủy dự kiến (`scheduledAt`), Trạng thái (`StatusTag`), Lần trả lại gần nhất (`lastReturnReason`, chữ `textMuted`, cắt ngắn; không có thì "—").
+
+**2. Lập đợt** (`/disposals/new`, BM05):
+- Mã phòng ban (bắt buộc, tự in hoa, mẫu `^[A-Z0-9]{1,10}$`) và nút "Tải hồ sơ". Bấm nút thì hiện `EligiblePicker` của phòng đó; đổi mã phòng thì xóa lựa chọn.
+- Lý do đề xuất hủy (10–1.000, bộ đếm).
+- Hồ sơ: bắt buộc chọn ít nhất 1, tối đa 500; hiện "Đã chọn {n} hồ sơ".
+- Nút "Lưu nháp" (primary): `POST /disposals`. Thành công: báo "Đã lập đợt {code}", chuyển tới `/disposals/{code}`. Lỗi 422 có `field` là mã hồ sơ: `FieldErrorAlert`; `field` là `departmentCode`: tô đỏ ô mã phòng.
+
+**3. Chi tiết đợt** (`/disposals/:code`); 404 thì "Không tìm thấy đợt hủy" và nút về danh sách.
+- **PageHeader:** tiêu đề "Đợt hủy {code}"; mô tả `StatusTag` trạng thái và `departmentName`.
+- **Tiến trình:** antd `Steps` 5 bước "Nháp", "Chờ duyệt cấp 1", "Chờ duyệt cấp 2", "Đã phê duyệt", "Hoàn tất"; bước hiện tại theo `status`. `CANCELLED` thì không hiện Steps mà hiện `Alert` "Đợt đã hủy bỏ: {cancelReason}".
+- **Thông báo theo trạng thái:**
+  - `DRAFT` có `lastReturnReason`: `Alert` vàng "Đợt bị trả lại: {lastReturnReason}".
+  - `APPROVED` chưa `startedAt`: `Alert` tím (`type="info"`) "Hệ thống sẽ hủy lúc {formatDateTime(scheduledAt)} · còn {formatDuration(phút còn lại)}". Phút còn lại tính từ `scheduledAt` và giờ hiện tại, cập nhật mỗi 60 giây.
+  - `APPROVED` đã có `startedAt`: `Alert` "Hệ thống đang thực hiện hủy từ {formatDateTime(startedAt)}".
+  - `COMPLETED`: thẻ "Biên bản hủy": số biên bản (`certificate.no`), ngày lập (`issuedAt`), `MonoText` `certificate.sha256`, nút "Tải biên bản" khi `can('CERTIFICATE.DOWNLOAD')` (`downloadFile`; lỗi `FILE_INTEGRITY_FAILED` hiện Alert đỏ bằng `fileError`).
+- **Thông tin** (`RecordFields`): Phòng ban, Lý do, Người lập, Ngày lập, Ngày gửi, Duyệt cấp 1 ("{approver} lúc {approvedAt}" + ý kiến), Duyệt cấp 2 (tương tự), Giờ hủy dự kiến, Bắt đầu hủy, Hoàn tất.
+- **Thẻ "Hồ sơ trong đợt"** (`records`, không phân trang):
+
+| Cột | Hiển thị |
+|---|---|
+| Mã hồ sơ | `codeColumn` |
+| Tiêu đề | `recordTitleColumn` (khóa tím nếu `isOnHold`) |
+| Loại tài liệu | `documentType.name` |
+| Nhãn | "{label.code} v{label.versionNo}" |
+| Ngày tài liệu | `formatDate(documentDate)` |
+| Ngày hết hạn | `formatDate(expiryDate)` |
+| Trong đợt | `StatusTag` theo `BATCH_ITEM_VN[itemStatus]` (`DISPOSED` tông danger) |
+| Đề nghị loại | `exclusionRequested`: `StatusTag tone="warning"` "Đề nghị loại", Tooltip là `reason`; không thì "—" |
+| Kết quả hủy | `disposedAt` có: `formatDateTime`; `attemptCount > 0` chưa hủy: chữ màu danger "Lỗi {attemptCount} lần: {lastError}"; còn lại "—" |
+| Thao tác | chỉ hiện cho Trưởng phòng ở cấp 1 (xem dưới) |
+
+- **Thẻ "Hồ sơ đã loại hoặc rút"** (chỉ khi `removed` có phần tử): Mã, Tiêu đề, Trong đợt (`BATCH_ITEM_VN`), Lý do (`reason`).
+- **Thẻ "Lịch sử":** `Timeline` theo `history`: `formatDateTime(at)`, `DISPOSAL_ACTION_VN[action]` (không có thì hiện mã), `by`; nếu `details.reason` có thì thêm dòng lý do. `result === 'FAILURE'` chấm đỏ.
+- **Nút "Xuất danh mục"** (Dropdown Excel / PDF) khi `can('DISPOSAL.EXPORT')`.
+
+**4. Thao tác theo vai trò** (đặt ở vùng nút của PageHeader; người xem là người lập khi `createdBy === me.email`):
+
+| Ai | Khi | Nút | Hành động |
+|---|---|---|---|
+| Người lập (`DISPOSAL.MANAGE`) | `DRAFT` | Sửa | `Drawer` rộng 960: ô Lý do; bảng hồ sơ đang có, chọn để bớt; khi có hồ sơ bị bớt thì hiện ô "Lý do bớt hồ sơ" (bắt buộc); `EligiblePicker` (`exclude` là các mã đang có) để thêm. Gửi `PATCH` **chỉ các trường có thay đổi**; không đổi gì thì không gửi |
+| Người lập | `DRAFT` | Gửi duyệt (primary) | Xác nhận "Gửi đợt cho Trưởng phòng phòng {department} duyệt cấp 1?", gọi `…/submit` |
+| Người lập | `DRAFT` | Hủy bỏ đợt (danger) | Modal ô lý do; gọi `…/cancel`. Ghi chú: "Hồ sơ vẫn giữ dấu Đủ điều kiện hủy và đưa được vào đợt khác" |
+| Trưởng phòng (`DISPOSAL.APPROVE_LEVEL_1`), khác người lập | `PENDING_LEVEL_1` | Đề nghị loại / Bỏ đề nghị loại (ở cột Thao tác từng dòng `INCLUDED`) | Đề nghị loại: Modal ô lý do, gọi `…/exclusions`. Bỏ đề nghị: xác nhận, gọi `…/exclusions/remove` |
+| Trưởng phòng | `PENDING_LEVEL_1` | Đồng ý đợt (primary) | Modal: "{n} hồ sơ đề nghị loại sẽ bị loại khỏi đợt" (khi n > 0), ô Ý kiến tùy chọn; gọi `…/approve-level-1` với `{ comment }` hoặc `{}` |
+| Trưởng phòng | `PENDING_LEVEL_1` | Trả lại | Modal ô lý do; gọi `…/return-level-1` |
+| Giám đốc (`DISPOSAL.APPROVE_LEVEL_2`) | `PENDING_LEVEL_2` | Phê duyệt hủy (primary) | Modal: "Sau số ngày chờ theo tham số hệ thống, {recordCount} hồ sơ sẽ bị hủy bằng mật mã và không khôi phục được"; ô Ý kiến tùy chọn; ô tick bắt buộc "Tôi hiểu hồ sơ sẽ bị hủy vĩnh viễn" (chưa tick thì khóa nút); gọi `…/approve-level-2` |
+| Giám đốc | `PENDING_LEVEL_2` | Trả lại | Modal ô lý do; gọi `…/return-level-2` |
+| Giám đốc (`DISPOSAL.REVOKE`) | `APPROVED`, chưa `startedAt` | Thu hồi quyết định hủy (danger) | Modal BM17: ô lý do, ô tick bắt buộc "Tôi xác nhận thu hồi; đợt về Nháp và phải duyệt lại từ cấp 1"; gọi `…/revoke` với `{ reason, confirm: true }` |
+
+- Lỗi 409 (sai trạng thái, đã bắt đầu hủy, loại toàn bộ hồ sơ, đợt chưa có hồ sơ) và 403 (`NOT_BATCH_OWNER`, `NOT_DEPARTMENT_HEAD`, `SEPARATION_OF_DUTIES`): hiện `message`, rồi làm mới chi tiết. Lỗi 422 có `field` là mã hồ sơ: `FieldErrorAlert` trong Drawer hoặc Modal.
+
+**Nghiệm thu FE-06** (dữ liệu: phòng KT có ít nhất 4 hồ sơ Hết hạn đã đánh dấu đủ điều kiện hủy):
+1. **Cán bộ lưu trữ** lập đợt: nhập `kt`, bấm Tải hồ sơ thì thấy các hồ sơ đủ điều kiện của phòng KT; chọn 3, nhập lý do, lưu nháp và chuyển tới chi tiết. Sửa: bớt 1 hồ sơ mà không nhập lý do bớt thì bị chặn; nhập lý do thì PATCH chỉ gồm `removeRecordCodes` và `removeReason`; hồ sơ bị bớt hiện trong "Hồ sơ đã loại hoặc rút". Thêm lại 1 hồ sơ khác được. Gửi duyệt.
+2. **Trưởng phòng** mở đợt từ Hàng chờ duyệt (thẻ "Đợt hủy chờ duyệt cấp 1"). Đề nghị loại 1 hồ sơ (lý do ngắn bị chặn), bỏ đề nghị, đề nghị lại. Đề nghị loại toàn bộ rồi bấm Đồng ý: hiện lỗi của máy chủ. Bỏ bớt đề nghị, bấm **Trả lại** kèm lý do: Cán bộ lưu trữ thấy "Đợt bị trả lại: …" và đợt về Nháp.
+3. Cán bộ lưu trữ gửi lại; Trưởng phòng đề nghị loại 1 hồ sơ rồi Đồng ý: hồ sơ đó sang "Hồ sơ đã loại hoặc rút" với trạng thái Bị loại và lý do.
+4. **Giám đốc** mở đợt từ Hàng chờ duyệt: nút Phê duyệt khóa đến khi tick. Phê duyệt xong hiện giờ hủy và thời gian còn lại; Steps ở "Đã phê duyệt". **Thu hồi**: thiếu tick hoặc lý do bị chặn; thu hồi xong đợt về Nháp, lịch sử có "Thu hồi quyết định hủy". Gửi, duyệt cấp 1, cấp 2 lại.
+5. Người review chỉnh giờ hủy về quá khứ và chạy tay tác vụ thực hiện hủy. Đợt chuyển "Hoàn tất", các hồ sơ "Đã hủy" có thời điểm hủy; thẻ Biên bản hủy tải được tệp `BB-….pdf`. Xuất danh mục Excel và PDF ra đúng tên tệp.
+6. Nhân viên không có menu Đợt hủy. Trưởng phòng không thấy Sửa, Gửi duyệt, Hủy bỏ đợt. Cán bộ lưu trữ không thấy Đồng ý, Phê duyệt, Thu hồi. Hủy bỏ một đợt Nháp khác: Steps biến mất, hiện "Đợt đã hủy bỏ: …".
+
+---
+
+### FE-07 → FE-08 (phác thảo)
 
 | # | Phạm vi | API chính |
 |---|---|---|
-| FE-06 | `/disposals` (danh sách, lập đợt BM05, sửa đợt Nháp); chi tiết đợt có thanh tiến trình 5 bước; đề nghị loại, duyệt cấp 1, cấp 2, trả lại, thu hồi BM17 (đếm ngược `minutesLeft`); tải biên bản BM16, xuất BM05 | `/disposals/*` |
 | FE-07 | `/audit`: bảng nhật ký (lọc theo BM18, 50 dòng); kiểm tra toàn vẹn BM19 với kết quả trong `TerminalPanel`; lịch sử kiểm tra; tab **Điểm neo** (danh sách, nút Đối chiếu, nút Tải tệp neo) | `/audit/logs`, `/audit/verify`, `/audit/checks`, `/audit/anchors`, `/audit/anchors/verify`, `/audit/anchors/file` |
 | FE-08 | `/admin` (phòng ban, tài khoản kèm mật khẩu tạm hiện một lần, vai trò, tham số BM22, lịch sử tác vụ và nút chạy tay, sao lưu); `/reports` (BM13, thẻ số liệu và bảng theo phòng, đợt hủy theo trạng thái `batchesByStatus`) | `/admin/*`, `/reports/summary` |
 
