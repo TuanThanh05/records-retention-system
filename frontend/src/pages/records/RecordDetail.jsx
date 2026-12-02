@@ -1,4 +1,5 @@
-import { Alert, Button, Card, Descriptions, Result, Space, Spin, Timeline } from 'antd'
+import { RecordFields } from '../../components/RecordFields'
+import { Alert, Button, Card, Result, Space, Spin, Timeline } from 'antd'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useParams } from 'react-router'
 import { getRecord } from '../../api/records'
@@ -13,14 +14,8 @@ import { colors } from '../../styles/theme'
 import { renderExpiry } from './recordValues'
 import { RecordApproval } from './RecordApproval'
 import { RecordActions } from './RecordActions'
+import { RecordRetentionActions } from './RecordRetentionActions'
 import { RecordFiles } from './RecordFiles'
-
-// Hiển thị các cặp nhãn và giá trị theo hai cột.
-function RecordFields({ entries }) {
-  return <Descriptions column={{ xs: 1, sm: 2 }} items={entries.map(([label, value]) => ({
-    key: label, label, children: value ?? '—',
-  }))} />
-}
 
 // Hiển thị thông tin, thời hạn, tệp và lịch sử của hồ sơ trong phạm vi được xem.
 export function RecordDetail() {
@@ -39,6 +34,7 @@ export function RecordDetail() {
   return <>
     <PageHeader title={record.title} actions={<Space key={code} wrap>
       <RecordActions record={record} isOwner={isOwner} /><RecordApproval record={record} />
+      <RecordRetentionActions record={record} />
     </Space>}
       description={<span style={{ display: 'inline-flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}><MonoText>{code}</MonoText>
         <StatusTag tone={toneOf(record.status)}>{RECORD_VN[record.status]}</StatusTag>

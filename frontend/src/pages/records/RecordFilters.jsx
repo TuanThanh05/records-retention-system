@@ -1,22 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Alert, Button, Checkbox, DatePicker, Form, Input, Select, Space } from 'antd'
-import dayjs from 'dayjs'
+import { dateRange, options } from '../../utils/form'
 import { listDocumentTypes, listGroups } from '../../api/catalog'
 import { colors } from '../../styles/theme'
 import { RECORD_VN, VALIDITY_VN } from '../../utils/labels'
 
 const ADVANCED = ['groupCode', 'documentTypeCode', 'validity', 'onHold', 'documentDateFrom', 'documentDateTo', 'expiryDateFrom', 'expiryDateTo', 'mine']
-
-// Chuyển bảng tên tiếng Việt thành các lựa chọn.
-function options(labels) {
-  return Object.entries(labels).map(([value, label]) => ({ value, label }))
-}
-
-// Khôi phục khoảng ngày trên URL vào bộ chọn ngày.
-function dateRange(from, to) {
-  return from || to ? [from ? dayjs(from) : null, to ? dayjs(to) : null] : undefined
-}
 
 // Hiển thị bộ lọc và chuyển lựa chọn sang tham số tra cứu.
 export function RecordFilters({ params, error, apply }) {

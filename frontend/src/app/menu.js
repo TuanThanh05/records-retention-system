@@ -1,3 +1,7 @@
+import { HoldList } from '../pages/holds/HoldList'
+import { ExtensionList } from '../pages/extensions/ExtensionList'
+import { Expired } from '../pages/retention/Expired'
+import { Alerts } from '../pages/retention/Alerts'
 import { createElement } from 'react'
 import { InboxOutlined, FileTextOutlined, BellOutlined, FieldTimeOutlined, HistoryOutlined, LockOutlined, DeleteOutlined, AppstoreOutlined, TagsOutlined, AuditOutlined, BarChartOutlined, SettingOutlined } from '@ant-design/icons'
 import { ApprovalQueue } from '../pages/approvals/ApprovalQueue'
@@ -14,10 +18,10 @@ function menuEntry(path, label, icon, anyOf, task) {
 export const menu = [
   { path: '/approvals', label: 'Hàng chờ duyệt', icon: createElement(InboxOutlined), anyOf: ['RECORD.APPROVE_ARCHIVE', 'DISPOSAL.APPROVE_LEVEL_2'], element: createElement(ApprovalQueue) },
   { path: '/records', label: 'Hồ sơ', icon: createElement(FileTextOutlined), anyOf: ['RECORD.VIEW'], element: createElement(RecordList) },
-  menuEntry('/alerts', 'Cảnh báo hạn', BellOutlined, ['RECORD.VIEW_EXPIRY_ALERTS'], 'FE-05'),
-  menuEntry('/expired', 'Rà soát hết hạn', FieldTimeOutlined, ['RECORD.REVIEW_EXPIRED'], 'FE-05'),
-  menuEntry('/extensions', 'Gia hạn', HistoryOutlined, ['EXTENSION.VIEW'], 'FE-05'),
-  menuEntry('/holds', 'Phong tỏa', LockOutlined, ['HOLD.MANAGE'], 'FE-05'),
+  { path: '/alerts', label: 'Cảnh báo hạn', icon: createElement(BellOutlined), anyOf: ['RECORD.VIEW_EXPIRY_ALERTS'], element: createElement(Alerts) },
+  { path: '/expired', label: 'Rà soát hết hạn', icon: createElement(FieldTimeOutlined), anyOf: ['RECORD.REVIEW_EXPIRED'], element: createElement(Expired) },
+  { path: '/extensions', label: 'Gia hạn', icon: createElement(HistoryOutlined), anyOf: ['EXTENSION.VIEW'], element: createElement(ExtensionList) },
+  { path: '/holds', label: 'Phong tỏa', icon: createElement(LockOutlined), anyOf: ['HOLD.MANAGE'], element: createElement(HoldList) },
   menuEntry('/disposals', 'Đợt hủy', DeleteOutlined, ['DISPOSAL.VIEW'], 'FE-06'),
   { path: '/catalog', label: 'Danh mục', icon: createElement(AppstoreOutlined), anyOf: ['CATALOG.MANAGE'], element: createElement(Catalog) },
   { path: '/labels', label: 'Nhãn lưu trữ', icon: createElement(TagsOutlined), anyOf: ['LABEL.VIEW'], element: createElement(LabelList) },
