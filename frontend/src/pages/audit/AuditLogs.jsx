@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { DatePicker, Input, Select, Space } from 'antd'
 import { useQuery } from '@tanstack/react-query'
 import { listLogs } from '../../api/audit'
@@ -31,6 +32,21 @@ function logDetails(row) {
   return <TerminalPanel>{'prev_hash: ' + row.prevHash + '\nhash: ' + row.hash + '\ndetails: ' + JSON.stringify(row.details ?? {}, null, 2)}</TerminalPanel>
 }
 
+// Giữ nội dung đang gõ cho đến khi xác nhận bộ lọc hoặc xóa ô.
+function LogTextFilter({ field, label, max, value, filter }) {
+  const [draft, setDraft] = useState(value)
+  useEffect(() => { setDraft(value) }, [value])
+
+  // Chỉ cập nhật URL khi nội dung khác với bộ lọc đang áp dụng.
+  function apply(next) {
+    if (next !== value) filter({ [field]: next })
+  }
+
+  return <Input aria-label={label} placeholder={label} maxLength={max} value={draft} allowClear
+    onChange={(event) => setDraft(field === 'userEmail' ? event.target.value.toLowerCase() : event.target.value)}
+    onPressEnter={() => apply(draft)} onBlur={() => apply(draft)} onClear={() => apply('')} />
+}
+
 // Tra cứu nhật ký theo bộ lọc và số trang trên URL.
 export function AuditLogs() {
   const { params, filter, pagination } = useListParams(['from', 'to', 'userEmail', 'actions', 'objectCode', 'result', 'ip'])
@@ -42,8 +58,7 @@ export function AuditLogs() {
       showSearch={{ optionFilterProp: 'label' }} style={{ minWidth: 200 }} value={params.actions?.split(',') ?? []}
       onChange={(values) => filter({ actions: values.join(',') })} />
     {[['userEmail', 'Email người dùng', 255], ['objectCode', 'Mã đối tượng', 50], ['ip', 'IP', 45]].map(([key, label, max]) =>
-      <Input key={key} aria-label={label} placeholder={label} maxLength={max} value={params[key] ?? ''}
-        onChange={(e) => filter({ [key]: key === 'userEmail' ? e.target.value.toLowerCase() : e.target.value })} />)}
+      <LogTextFilter key={key} field={key} label={label} max={max} value={params[key] ?? ''} filter={filter} />)}
     <Select allowClear aria-label="Kết quả" placeholder="Kết quả" style={{ minWidth: 140 }} options={results}
       value={params.result} onChange={(result) => filter({ result })} />
   </Space>

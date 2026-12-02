@@ -546,3 +546,5 @@ Cột **File** tính từ `frontend/src/`, ví dụ `api/client.js`, `pages/reco
 | `IntegrityResult` | `pages/audit/Integrity.jsx` | Trình bày kết quả trên phạm vi thực tế mà máy chủ đã kiểm tra | TuanThanh05 | 02/12/2026 |
 | `Integrity` | `pages/audit/Integrity.jsx` | Kiểm tra toàn vẹn chuỗi băm và xem lịch sử kiểm tra phân trang | TuanThanh05 | 02/12/2026 |
 | `submit` | `pages/audit/Integrity.jsx` | Chặn khoảng ngược và bỏ các đầu mút trống trước khi gửi | TuanThanh05 | 02/12/2026 |
+| `LogTextFilter` | `pages/audit/AuditLogs.jsx` | Giữ nội dung đang gõ cho đến khi xác nhận bộ lọc hoặc xóa ô | TuanThanh05 | 02/12/2026 |
+| `apply` | `pages/audit/AuditLogs.jsx` | Chỉ cập nhật URL khi nội dung khác với bộ lọc đang áp dụng | TuanThanh05 | 02/12/2026 |
