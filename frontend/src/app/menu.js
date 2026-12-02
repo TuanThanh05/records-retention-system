@@ -1,3 +1,4 @@
+import { DisposalList } from '../pages/disposals/DisposalList'
 import { HoldList } from '../pages/holds/HoldList'
 import { ExtensionList } from '../pages/extensions/ExtensionList'
 import { Expired } from '../pages/retention/Expired'
@@ -22,7 +23,7 @@ export const menu = [
   { path: '/expired', label: 'Rà soát hết hạn', icon: createElement(FieldTimeOutlined), anyOf: ['RECORD.REVIEW_EXPIRED'], element: createElement(Expired) },
   { path: '/extensions', label: 'Gia hạn', icon: createElement(HistoryOutlined), anyOf: ['EXTENSION.VIEW'], element: createElement(ExtensionList) },
   { path: '/holds', label: 'Phong tỏa', icon: createElement(LockOutlined), anyOf: ['HOLD.MANAGE'], element: createElement(HoldList) },
-  menuEntry('/disposals', 'Đợt hủy', DeleteOutlined, ['DISPOSAL.VIEW'], 'FE-06'),
+  { path: '/disposals', label: 'Đợt hủy', icon: createElement(DeleteOutlined), anyOf: ['DISPOSAL.VIEW'], element: createElement(DisposalList) },
   { path: '/catalog', label: 'Danh mục', icon: createElement(AppstoreOutlined), anyOf: ['CATALOG.MANAGE'], element: createElement(Catalog) },
   { path: '/labels', label: 'Nhãn lưu trữ', icon: createElement(TagsOutlined), anyOf: ['LABEL.VIEW'], element: createElement(LabelList) },
   menuEntry('/audit', 'Nhật ký', AuditOutlined, ['AUDIT.VIEW'], 'FE-07'),
