@@ -19,7 +19,7 @@ function DepartmentForm({ row, rows, close }) {
     onSuccess: () => { close(); return refreshAccounts(cache) },
     onError: (error) => {
       showFieldErrors(form, error)
-      if (error.status === 409 && !row.code) form.setFields([{ name: 'code', errors: [error.message] }])
+      if (error.code === 'DUPLICATE') form.setFields([{ name: 'code', errors: ['Mã phòng ban đã tồn tại'] }])
     } })
   // Bỏ trường không thay đổi và biểu diễn thao tác bỏ phòng cha bằng null.
   function submit({ code, name, parentCode }) {
@@ -40,7 +40,7 @@ function DepartmentForm({ row, rows, close }) {
         <Input maxLength={150} showCount /></Form.Item>
       <Form.Item label="Phòng cha" name="parentCode"><Select showSearch={{ optionFilterProp: 'label' }} allowClear
         options={departmentOptions(rows.filter((d) => d.status === 'ACTIVE' && d.code !== row.code))} /></Form.Item>
-      {save.error && <Alert type="error" title={save.error.message} />}
+      {save.error && save.error.code !== 'DUPLICATE' && <Alert type="error" title={save.error.message} />}
     </Form></Modal>
 }
 
@@ -56,7 +56,7 @@ export function Departments() {
   function confirm(row) {
     const active = row.status === 'ACTIVE'
     modal.confirm({ title: active ? 'Ngừng phòng ' + row.name + '? Không tạo được tài khoản mới vào phòng này.' : 'Mở lại phòng ' + row.name + '?',
-      okText: active ? 'Ngừng hoạt động' : 'Mở lại', cancelText: 'Đóng', okButtonProps: { danger: active }, onOk: () => change.mutateAsync(row) })
+      okText: active ? 'Ngừng hoạt động' : 'Mở lại', cancelText: 'Đóng', okButtonProps: { danger: active }, onOk: () => change.mutateAsync(row).catch(() => {}) })
   }
   const rows = query.data?.items ?? []
   return <><Button type="primary" onClick={() => setEdit({})}>Thêm phòng ban</Button>

@@ -27,7 +27,7 @@ export function Jobs() {
   function start(job) {
     if (job !== 'DISPOSAL_EXECUTION') return run.mutate(job)
     modal.confirm({ title: 'Hủy ngay mọi đợt đã đến giờ hủy? Không hoàn tác được.', okText: 'Chạy ngay', cancelText: 'Đóng',
-      okButtonProps: { danger: true }, onOk: () => run.mutateAsync(job) })
+      okButtonProps: { danger: true }, onOk: () => run.mutateAsync(job).catch(() => {}) })
   }
   return <><Row gutter={[16, 16]}>{Object.entries(jobs).map(([job, description]) => <Col xs={24} md={8} key={job}>
     <Card title={JOB_VN[job]}><p>{description}</p><Button danger={job === 'DISPOSAL_EXECUTION'} disabled={run.isPending}

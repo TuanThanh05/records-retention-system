@@ -43,7 +43,11 @@ export function Users() {
       if (action === 'roles' && !data.changed) message.info('Vai trò không thay đổi')
       return refreshAccounts(cache)
     },
-    onError: (error) => { if (dialog) showFieldErrors(form, error); else message.error(error.message) },
+    onError: (error, { action }) => {
+      if (action === 'create' && error.code === 'DUPLICATE') form.setFields([{ name: 'email', errors: ['Email đã được dùng'] }])
+      else if (dialog) showFieldErrors(form, error)
+      else message.error(error.message)
+    },
   })
   // Mở biểu mẫu mới với trạng thái lỗi sạch.
   function open(action, row) {
@@ -55,7 +59,7 @@ export function Users() {
     const titles = { reset: 'Cấp mật khẩu tạm mới cho ' + row.email + '? Mật khẩu cũ hết hiệu lực, mọi phiên bị đăng xuất.',
       lock: 'Khóa ' + row.email + '? Tài khoản bị đăng xuất ngay và không đăng nhập được.', unlock: 'Mở khóa ' + row.email + '?' }
     modal.confirm({ title: titles[action], okText: 'Xác nhận', cancelText: 'Đóng', okButtonProps: { danger: action !== 'unlock' },
-      onOk: () => mutation.mutateAsync({ action, id: row.id, email: row.email }) })
+      onOk: () => mutation.mutateAsync({ action, id: row.id, email: row.email }).catch(() => {}) })
   }
   const columns = [
     { title: 'Email', dataIndex: 'email' }, { title: 'Họ tên', dataIndex: 'fullName' },

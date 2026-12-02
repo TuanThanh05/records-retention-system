@@ -40,7 +40,7 @@ export function UserForm({ action, row, departments, mutation, form, close }) {
         <Select showSearch={{ optionFilterProp: 'label' }} options={departmentOptions(departments.filter((d) => d.status === 'ACTIVE'))} /></Form.Item></>}
     {(create || rolesOnly) && <Form.Item name="roles" label="Vai trò" rules={[{ type: 'array', required: true, min: 1, message: 'Chọn ít nhất một vai trò' }]}><RolePicker /></Form.Item>}
     {rolesOnly && <p>Tài khoản sẽ bị đăng xuất mọi phiên</p>}
-    {mutation.error && <Alert type="error" title={mutation.error.message} />}
+    {mutation.error && !(create && mutation.error.code === 'DUPLICATE') && <Alert type="error" title={mutation.error.message} />}
   </Form>
   const cancel = mutation.isPending ? undefined : close
   if (rolesOnly) return <Modal open title={'Vai trò của ' + row.email} onCancel={cancel} onOk={() => form.submit()} okText="Lưu" cancelText="Đóng" confirmLoading={mutation.isPending}>{fields}</Modal>

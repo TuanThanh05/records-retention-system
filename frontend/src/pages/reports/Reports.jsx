@@ -68,7 +68,7 @@ export function Reports() {
       {(all || (query.error && scopeOf('REPORT.VIEW') === 'ALL')) && <Space wrap>Kỳ tính gia hạn
         <DatePicker.RangePicker value={range} format="DD/MM/YYYY" allowEmpty={[true, true]}
           onChange={(v) => filter({ from: v?.[0]?.format('YYYY-MM-DD'), to: v?.[1]?.format('YYYY-MM-DD') })} /></Space>}
-      {query.isPending && <Spin />}{query.error && <Alert type="error" title={query.error.message} />}
+      {query.isPending && <Spin />}{query.error && <Alert type="error" title={query.error.details?.[0]?.message ?? query.error.message} />}
       {data && <><Metrics cards entries={[[ 'Tổng hồ sơ', data.total ], ['Đang phong tỏa', data.onHold], ['Hết hạn trong 30 ngày', data.expiringIn30Days],
         ['Hết hạn trong 90 ngày', data.expiringIn90Days], ['Chưa xác định hạn', data.undetermined]]} />
         <ReportTable title="Theo trạng thái" rows={data.total ? Object.entries(data.byStatus).map(([status, count]) => ({ status, count })) : []} rowKey="status"
