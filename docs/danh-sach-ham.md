@@ -327,7 +327,6 @@ Cột **File** tính từ `frontend/src/`, ví dụ `api/client.js`, `pages/reco
 | `getUnreadCount` | `api/notifications.js` | Lấy số thông báo chưa đọc | TuanThanh05 | 01/12/2026 |
 | `markRead` | `api/notifications.js` | Đánh dấu một thông báo đã đọc | TuanThanh05 | 01/12/2026 |
 | `markAllRead` | `api/notifications.js` | Đánh dấu toàn bộ thông báo đã đọc | TuanThanh05 | 01/12/2026 |
-| `menuEntry` | `app/menu.js` | Tạo cấu hình dùng chung cho thanh điều hướng và trang chờ tương ứng | TuanThanh05 | 01/12/2026 |
 | `retryQuery` | `app/queryClient.js` | Thử lại một lần khi mất mạng hoặc lỗi phía máy chủ | TuanThanh05 | 01/12/2026 |
 | `Home` | `app/router.jsx` | Chọn mục đầu tiên mà tài khoản có quyền truy cập | TuanThanh05 | 01/12/2026 |
 | `useAuth` | `auth/AuthProvider.jsx` | Đọc tài khoản và các phép kiểm tra quyền dùng chung | TuanThanh05 | 01/12/2026 |
@@ -342,9 +341,8 @@ Cột **File** tính từ `frontend/src/`, ví dụ `api/client.js`, `pages/reco
 | `canAny` | `auth/AuthProvider.jsx` | Kiểm tra xem tài khoản có ít nhất một quyền trong nhóm | TuanThanh05 | 01/12/2026 |
 | `refreshMe` | `auth/AuthProvider.jsx` | Nạp lại thông tin tài khoản sau khi xác thực thành công | TuanThanh05 | 01/12/2026 |
 | `RequirePermission` | `auth/RequirePermission.jsx` | Kiểm tra đăng nhập, yêu cầu đổi mật khẩu và quyền trước khi hiển thị trang | TuanThanh05 | 01/12/2026 |
-| `ComingSoon` | `components/ComingSoon.jsx` | Hiển thị tên chức năng và phần việc phụ trách màn hình | TuanThanh05 | 01/12/2026 |
 | `EmptyState` | `components/EmptyState.jsx` | Hiển thị lời giải thích khi danh sách chưa có dữ liệu | TuanThanh05 | 01/12/2026 |
-| `MonoText` | `components/MonoText.jsx` | Hiển thị mã với độ dài rút gọn tùy chọn, sao chép hoặc mở liên kết | TuanThanh05 | 02/12/2026 |
+| `MonoText` | `components/MonoText.jsx` | Hiển thị mã đủ hoặc rút gọn, sao chép bằng nút tùy chọn hoặc mở liên kết | TuanThanh05 | 02/12/2026 |
 | `copyText` | `components/MonoText.jsx` | Sao chép toàn bộ mã và thông báo kết quả | TuanThanh05 | 01/12/2026 |
 | `NotificationBell` | `components/NotificationBell.jsx` | Hiển thị chuông, phân trang thông báo và mở đối tượng sau khi đánh dấu đã đọc | TuanThanh05 | 01/12/2026 |
 | `onSuccess` | `components/NotificationBell.jsx` | Cập nhật số chưa đọc và mở trang liên quan tới thông báo | TuanThanh05 | 01/12/2026 |
@@ -546,5 +544,51 @@ Cột **File** tính từ `frontend/src/`, ví dụ `api/client.js`, `pages/reco
 | `IntegrityResult` | `pages/audit/Integrity.jsx` | Trình bày kết quả trên phạm vi thực tế mà máy chủ đã kiểm tra | TuanThanh05 | 02/12/2026 |
 | `Integrity` | `pages/audit/Integrity.jsx` | Kiểm tra toàn vẹn chuỗi băm và xem lịch sử kiểm tra phân trang | TuanThanh05 | 02/12/2026 |
 | `submit` | `pages/audit/Integrity.jsx` | Chặn khoảng ngược và bỏ các đầu mút trống trước khi gửi | TuanThanh05 | 02/12/2026 |
-| `LogTextFilter` | `pages/audit/AuditLogs.jsx` | Giữ nội dung đang gõ cho đến khi xác nhận bộ lọc hoặc xóa ô | TuanThanh05 | 02/12/2026 |
-| `apply` | `pages/audit/AuditLogs.jsx` | Chỉ cập nhật URL khi nội dung khác với bộ lọc đang áp dụng | TuanThanh05 | 02/12/2026 |
+| `listDepartments` | `api/admin.js` | Lấy danh sách phòng ban | TuanThanh05 | 02/12/2026 |
+| `createDepartment` | `api/admin.js` | Tạo phòng ban | TuanThanh05 | 02/12/2026 |
+| `editDepartment` | `api/admin.js` | Sửa thông tin phòng ban | TuanThanh05 | 02/12/2026 |
+| `setDepartmentActive` | `api/admin.js` | Mở lại hoặc ngừng phòng ban | TuanThanh05 | 02/12/2026 |
+| `listUsers` | `api/admin.js` | Tra cứu tài khoản theo bộ lọc | TuanThanh05 | 02/12/2026 |
+| `createUser` | `api/admin.js` | Tạo tài khoản và nhận mật khẩu tạm | TuanThanh05 | 02/12/2026 |
+| `editUser` | `api/admin.js` | Sửa thông tin tài khoản | TuanThanh05 | 02/12/2026 |
+| `setUserLocked` | `api/admin.js` | Khóa hoặc mở khóa tài khoản | TuanThanh05 | 02/12/2026 |
+| `resetPassword` | `api/admin.js` | Cấp mật khẩu tạm mới cho tài khoản | TuanThanh05 | 02/12/2026 |
+| `setUserRoles` | `api/admin.js` | Gán các vai trò của tài khoản | TuanThanh05 | 02/12/2026 |
+| `listSettings` | `api/admin.js` | Lấy danh sách tham số | TuanThanh05 | 02/12/2026 |
+| `editSetting` | `api/admin.js` | Thay đổi giá trị tham số | TuanThanh05 | 02/12/2026 |
+| `listRuns` | `api/admin.js` | Lấy lịch sử chạy tác vụ | TuanThanh05 | 02/12/2026 |
+| `runJob` | `api/admin.js` | Chạy tay tác vụ định kỳ | TuanThanh05 | 02/12/2026 |
+| `listBackups` | `api/admin.js` | Lấy bản sao lưu và kết quả gần nhất | TuanThanh05 | 02/12/2026 |
+| `runBackup` | `api/admin.js` | Tạo bản sao lưu | TuanThanh05 | 02/12/2026 |
+| `getSummary` | `api/reports.js` | Lấy thống kê theo phạm vi tài khoản và kỳ tính gia hạn | TuanThanh05 | 02/12/2026 |
+| `TextFilter` | `components/TextFilter.jsx` | Giữ nội dung đang gõ cho đến khi xác nhận bộ lọc hoặc xóa ô | TuanThanh05 | 02/12/2026 |
+| `apply` | `components/TextFilter.jsx` | Chỉ cập nhật URL khi nội dung khác với bộ lọc đang áp dụng | TuanThanh05 | 02/12/2026 |
+| `AdminTabs` | `pages/admin/AdminTabs.jsx` | Điều hướng tới tab quản trị được cấp quyền và giữ bộ lọc riêng theo tab | TuanThanh05 | 02/12/2026 |
+| `Backups` | `pages/admin/Backups.jsx` | Theo dõi bản sao lưu đang giữ và xác nhận chạy sao lưu mới | TuanThanh05 | 02/12/2026 |
+| `DepartmentForm` | `pages/admin/Departments.jsx` | Tạo hoặc sửa phòng ban và chỉ gửi những thay đổi cần lưu | TuanThanh05 | 02/12/2026 |
+| `submit` | `pages/admin/Departments.jsx` | Bỏ trường không thay đổi và biểu diễn thao tác bỏ phòng cha bằng null | TuanThanh05 | 02/12/2026 |
+| `Departments` | `pages/admin/Departments.jsx` | Quản lý danh sách phòng ban và trạng thái hoạt động | TuanThanh05 | 02/12/2026 |
+| `confirm` | `pages/admin/Departments.jsx` | Xác nhận ngừng hoặc mở lại phòng đã chọn | TuanThanh05 | 02/12/2026 |
+| `runResult` | `pages/admin/Jobs.jsx` | Hiển thị kết quả tác vụ theo tên và màu trạng thái chung | TuanThanh05 | 02/12/2026 |
+| `Jobs` | `pages/admin/Jobs.jsx` | Chạy tay tác vụ và lọc lịch sử thực hiện theo trang | TuanThanh05 | 02/12/2026 |
+| `start` | `pages/admin/Jobs.jsx` | Yêu cầu xác nhận riêng trước khi thực hiện hủy | TuanThanh05 | 02/12/2026 |
+| `SettingForm` | `pages/admin/Settings.jsx` | Sửa một tham số bằng kiểu nhập và giới hạn do máy chủ cung cấp | TuanThanh05 | 02/12/2026 |
+| `submit` | `pages/admin/Settings.jsx` | Chỉ gọi API khi giá trị sau chuẩn hóa đã thay đổi | TuanThanh05 | 02/12/2026 |
+| `Settings` | `pages/admin/Settings.jsx` | Liệt kê tham số và mở hộp thoại sửa giá trị | TuanThanh05 | 02/12/2026 |
+| `TempPasswordModal` | `pages/admin/TempPasswordModal.jsx` | Hiển thị mật khẩu tạm một lần đến khi người quản trị xác nhận đã lưu | TuanThanh05 | 02/12/2026 |
+| `RolePicker` | `pages/admin/UserForm.jsx` | Khóa các vai trò không được kiêm nhiệm theo lựa chọn hiện tại | TuanThanh05 | 02/12/2026 |
+| `UserForm` | `pages/admin/UserForm.jsx` | Nhập thông tin tài khoản hoặc gán vai trò với cùng quy tắc kiểm tra | TuanThanh05 | 02/12/2026 |
+| `submit` | `pages/admin/UserForm.jsx` | Bỏ các trường chưa sửa và giữ vai trò ngoài yêu cầu cập nhật thông tin | TuanThanh05 | 02/12/2026 |
+| `saveUser` | `pages/admin/Users.jsx` | Gửi thao tác quản trị tương ứng với lựa chọn trên dòng tài khoản | TuanThanh05 | 02/12/2026 |
+| `Users` | `pages/admin/Users.jsx` | Tra cứu tài khoản và thực hiện các thao tác được cấp quyền | TuanThanh05 | 02/12/2026 |
+| `open` | `pages/admin/Users.jsx` | Mở biểu mẫu mới với trạng thái lỗi sạch | TuanThanh05 | 02/12/2026 |
+| `confirm` | `pages/admin/Users.jsx` | Xác nhận tác động trước khi đổi mật khẩu hoặc trạng thái đăng nhập | TuanThanh05 | 02/12/2026 |
+| `useDepartments` | `pages/admin/departments.js` | Dùng chung danh sách phòng cho bảng quản trị và biểu mẫu tài khoản | TuanThanh05 | 02/12/2026 |
+| `departmentOptions` | `pages/admin/departments.js` | Tạo lựa chọn phòng gồm mã và tên | TuanThanh05 | 02/12/2026 |
+| `refreshAccounts` | `pages/admin/departments.js` | Làm mới số tài khoản, trưởng phòng và thông tin phòng của tài khoản | TuanThanh05 | 02/12/2026 |
+| `useRunJob` | `pages/admin/useRunJob.js` | Chạy tác vụ hoặc sao lưu, báo kết quả và làm mới dữ liệu liên quan | TuanThanh05 | 02/12/2026 |
+| `ReportTable` | `pages/reports/Reports.jsx` | Hiển thị bảng chỉ tiêu hoặc thông báo rỗng trong một thẻ | TuanThanh05 | 02/12/2026 |
+| `Metrics` | `pages/reports/Reports.jsx` | Trình bày các chỉ tiêu số theo hàng thích ứng với chiều rộng trang | TuanThanh05 | 02/12/2026 |
+| `DisposedMatrix` | `pages/reports/Reports.jsx` | Dựng bảng chéo từ các cặp năm và mã phòng có hồ sơ đã hủy | TuanThanh05 | 02/12/2026 |
+| `EnterpriseReports` | `pages/reports/Reports.jsx` | Hiển thị các chỉ tiêu chỉ có trong báo cáo toàn doanh nghiệp | TuanThanh05 | 02/12/2026 |
+| `Reports` | `pages/reports/Reports.jsx` | Tra cứu thống kê theo phạm vi và kỳ tính gia hạn | TuanThanh05 | 02/12/2026 |

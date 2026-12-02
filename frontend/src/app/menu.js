@@ -10,12 +10,8 @@ import { ApprovalQueue } from '../pages/approvals/ApprovalQueue'
 import { Catalog } from '../pages/catalog/Catalog'
 import { LabelList } from '../pages/labels/LabelList'
 import { RecordList } from '../pages/records/RecordList'
-import { ComingSoon } from '../components/ComingSoon'
-
-// Tạo cấu hình dùng chung cho thanh điều hướng và trang chờ tương ứng.
-function menuEntry(path, label, icon, anyOf, task) {
-  return { path, label, icon: createElement(icon), anyOf, element: createElement(ComingSoon, { title: label, task }) }
-}
+import { AdminTabs, adminTabs } from '../pages/admin/AdminTabs'
+import { Reports } from '../pages/reports/Reports'
 
 export const menu = [
   { path: '/approvals', label: 'Hàng chờ duyệt', icon: createElement(InboxOutlined), anyOf: ['RECORD.APPROVE_ARCHIVE', 'DISPOSAL.APPROVE_LEVEL_2'], element: createElement(ApprovalQueue) },
@@ -28,6 +24,6 @@ export const menu = [
   { path: '/catalog', label: 'Danh mục', icon: createElement(AppstoreOutlined), anyOf: ['CATALOG.MANAGE'], element: createElement(Catalog) },
   { path: '/labels', label: 'Nhãn lưu trữ', icon: createElement(TagsOutlined), anyOf: ['LABEL.VIEW'], element: createElement(LabelList) },
   { path: '/audit', label: 'Nhật ký', icon: createElement(AuditOutlined), anyOf: ['AUDIT.VIEW'], element: createElement(AuditLogs) },
-  menuEntry('/reports', 'Thống kê', BarChartOutlined, ['REPORT.VIEW'], 'FE-08'),
-  menuEntry('/admin', 'Quản trị', SettingOutlined, ['ADMIN.DEPARTMENTS', 'ADMIN.USERS', 'ADMIN.ROLES', 'ADMIN.SETTINGS', 'ADMIN.JOBS', 'ADMIN.BACKUP'], 'FE-08'),
+  { path: '/reports', label: 'Thống kê', icon: createElement(BarChartOutlined), anyOf: ['REPORT.VIEW'], element: createElement(Reports) },
+  { path: '/admin', label: 'Quản trị', icon: createElement(SettingOutlined), anyOf: adminTabs.map((tab) => tab.permission), element: createElement(AdminTabs) },
 ]
