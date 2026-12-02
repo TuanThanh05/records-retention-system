@@ -20,7 +20,7 @@
 ### Git
 - Không commit thẳng lên `main`. Mỗi việc một nhánh:
   - `feature/be-…` cho backend
-  - `feature/fe-<số>-<tên>` cho frontend, ví dụ `feature/fe-01-khung`
+  - `feature/fe-<số>-<tên>` cho frontend, ví dụ `feature/fe-01-khung`, tạo từ và merge vào nhánh tích hợp `frontend`; xong hết frontend mới merge `frontend` vào `main`
   - `docs/…` cho tài liệu
 - Một nhánh chỉ sửa một phía (backend, frontend hoặc tài liệu).
 - Commit message tiếng Việt không dấu, ngắn gọn, nói việc đã làm. Ví dụ: `Them man hinh tra cuu ho so`.

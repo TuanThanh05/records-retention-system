@@ -195,6 +195,6 @@ Theo danh sách phần việc FE-01 → FE-08 trong [`ke-hoach-frontend.md`](ke-
 ## 10. Làm việc chung trên repo
 
 - Chỉ sửa trong `frontend/`. Cần đổi hoặc thêm API thì báo bạn backend, không tự sửa `backend/` hay `database/`.
-- Nhánh đặt tên `feature/fe-<số>-<tên>` theo phần việc, ví dụ `feature/fe-01-khung`. Làm xong mở Pull Request vào `main`.
+- Nhánh đặt tên `feature/fe-<số>-<tên>` theo phần việc, ví dụ `feature/fe-01-khung`, tạo từ nhánh `frontend`. Làm xong mở Pull Request vào `frontend`; xong hết frontend mới merge `frontend` vào `main`.
 - Không commit `.env`, `node_modules`, `dist`. `.gitignore` ở gốc đã chặn sẵn.
 - Khi hoàn thiện: thêm `frontend/Dockerfile` (build Vite, dùng Nginx phục vụ `dist/`, chuyển `/api` sang `api:3000`) và bỏ chú thích service `frontend` trong `compose.yaml`.
