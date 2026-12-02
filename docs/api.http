@@ -85,7 +85,7 @@ POST {{base}}/admin/users/2/unlock
 POST {{base}}/admin/users/2/reset-password
 
 ### Đặt lại vai trò (BM21 phần B) – gửi đủ danh sách vai trò mới; hủy phiên của người bị đổi
-# Mã vai trò: EMPLOYEE, DEPARTMENT_HEAD, RECORDS_OFFICER, DIRECTOR, SYSTEM_ADMIN
+# Mã vai trò: EMPLOYEE, DEPARTMENT_HEAD, DIRECTOR, SYSTEM_ADMIN
 PUT {{base}}/admin/users/2/roles
 Content-Type: application/json
 
@@ -100,7 +100,7 @@ Content-Type: application/json
 
 { "value": 3 }
 
-# ==================== CATALOG (ghi: Cán bộ lưu trữ; đọc: ai cần chọn loại tài liệu) ====================
+# ==================== CATALOG (ghi: Trưởng phòng – phòng mình; đọc: theo phạm vi) ====================
 
 ### Danh sách nhóm hồ sơ
 GET {{base}}/catalog/groups
@@ -142,7 +142,7 @@ POST {{base}}/catalog/document-types/HD-GTGT/deactivate
 ###
 POST {{base}}/catalog/document-types/HD-GTGT/activate
 
-# ==================== LABELS (lập: Cán bộ lưu trữ; duyệt: Giám đốc; xem: cả hai) ====================
+# ==================== LABELS (lập: Trưởng phòng – nhãn của phòng mình; duyệt: Giám đốc) ====================
 
 ### Danh sách nhãn kèm phiên bản hiệu lực, loại đang gắn, đề xuất đang mở
 GET {{base}}/labels
@@ -287,7 +287,7 @@ POST {{base}}/records/HS-KT-2026-000001/submit
 ### Rút yêu cầu lưu trữ
 POST {{base}}/records/HS-KT-2026-000001/withdraw
 
-### Hàng chờ duyệt (Trưởng phòng: hồ sơ phòng mình; Cán bộ lưu trữ: hồ sơ do Trưởng phòng tạo)
+### Hàng chờ duyệt (Trưởng phòng: hồ sơ phòng mình; Giám đốc: hồ sơ do Trưởng phòng tạo, nhãn, đợt hủy)
 GET {{base}}/records/approvals
 
 ### Duyệt lưu trữ: gắn nhãn, tính hạn chính thức
@@ -316,10 +316,10 @@ GET {{base}}/admin/jobs/runs?jobName=EXPIRY_SCAN&page=1
 ### Trưởng phòng: cảnh báo hạn của phòng (upcoming / expired / undetermined)
 GET {{base}}/retention/alerts
 
-### Cán bộ lưu trữ: rà soát hồ sơ hết hạn mọi phòng
-GET {{base}}/retention/expired?departmentCode=KT&expiryDateFrom=2020-01-01&page=1
+### Trưởng phòng: rà soát hồ sơ hết hạn của phòng
+GET {{base}}/retention/expired?expiryDateFrom=2020-01-01&page=1
 
-### Cán bộ lưu trữ: đánh dấu đủ điều kiện hủy (eligible=false để bỏ dấu)
+### Trưởng phòng: đánh dấu đủ điều kiện hủy (eligible=false để bỏ dấu)
 POST {{base}}/retention/eligibility
 Content-Type: application/json
 
@@ -376,16 +376,16 @@ POST {{base}}/notifications/1/read
 ### Đánh dấu tất cả đã đọc
 POST {{base}}/notifications/read-all
 
-### ---------- Ngày 8: đợt hủy và duyệt 2 cấp ----------
+### ---------- Đợt hủy: Trưởng phòng lập, Giám đốc phê duyệt ----------
 
-### Cán bộ lưu trữ: chọn hồ sơ đủ điều kiện, chưa vào đợt nào
-GET {{base}}/retention/expired?departmentCode=KT&eligibleOnly=true
+### Trưởng phòng: chọn hồ sơ đủ điều kiện của phòng, chưa vào đợt nào
+GET {{base}}/retention/expired?eligibleOnly=true
 
-### Lập đợt hủy (BM05)
+### Trưởng phòng: lập đợt hủy cho phòng mình (BM05)
 POST {{base}}/disposals
 Content-Type: application/json
 
-{ "departmentCode": "KT", "reason": "Hồ sơ kế toán đã hết thời hạn lưu trữ", "recordCodes": ["HS-KT-2026-000001", "HS-KT-2026-000002"] }
+{ "reason": "Hồ sơ kế toán đã hết thời hạn lưu trữ", "recordCodes": ["HS-KT-2026-000001", "HS-KT-2026-000002"] }
 
 ### Sửa đợt Nháp: thêm / bớt hồ sơ, sửa lý do
 PATCH {{base}}/disposals/DH-KT-2026-001
@@ -399,23 +399,11 @@ Content-Type: application/json
 
 { "reason": "Lập nhầm phòng ban, làm lại" }
 
-### Gửi đợt duyệt cấp 1
+### Gửi đợt cho Giám đốc phê duyệt
 POST {{base}}/disposals/DH-KT-2026-001/submit
 
-### Trưởng phòng: đề nghị loại một hồ sơ (bỏ đề nghị: /exclusions/remove với recordCode)
-POST {{base}}/disposals/DH-KT-2026-001/exclusions
-Content-Type: application/json
-
-{ "recordCode": "HS-KT-2026-000001", "reason": "Còn cần cho kiểm toán năm sau" }
-
-### Trưởng phòng: đồng ý cấp 1 (trả lại: /return-level-1 với reason)
-POST {{base}}/disposals/DH-KT-2026-001/approve-level-1
-Content-Type: application/json
-
-{ "comment": "Đồng ý" }
-
-### Giám đốc: phê duyệt cấp 2 (trả lại: /return-level-2 với reason)
-POST {{base}}/disposals/DH-KT-2026-001/approve-level-2
+### Giám đốc: phê duyệt đợt (trả lại: /return với reason)
+POST {{base}}/disposals/DH-KT-2026-001/approve
 Content-Type: application/json
 
 { "comment": "Đồng ý hủy" }
@@ -440,7 +428,7 @@ POST {{base}}/admin/jobs/disposal-execution/run
 ### Giám đốc: hàng chờ (labelProposals, disposalsLevel2, disposalsScheduled kèm minutesLeft)
 GET {{base}}/records/approvals
 
-### Cán bộ lưu trữ: tải biên bản hủy (đợt Hoàn tất); header X-Content-SHA256 = mã băm file
+### Trưởng phòng (phòng mình) hoặc Giám đốc: tải biên bản hủy (đợt Hoàn tất); header X-Content-SHA256 = mã băm file
 GET {{base}}/disposals/DH-KT-2026-001/certificate
 
 ### Giám đốc / Quản trị: tra cứu nhật ký (BM18) – thời điểm ISO 8601, actions cách nhau dấu phẩy
@@ -469,7 +457,7 @@ POST {{base}}/admin/jobs/audit-anchor/run
 
 ### ---------- Ngày 10: thống kê, xuất file, sao lưu ----------
 
-### Thống kê BM13 (Trưởng phòng: phòng mình; Cán bộ lưu trữ / Giám đốc: toàn bộ, from/to cho chỉ tiêu gia hạn)
+### Thống kê BM13 (Trưởng phòng: phòng mình; Giám đốc: toàn bộ, from/to cho chỉ tiêu gia hạn)
 GET {{base}}/reports/summary?from=2026-01-01&to=2026-12-31
 
 ### Xuất danh sách hồ sơ theo điều kiện BM07 (format=xlsx|pdf, tối đa 5.000 dòng)

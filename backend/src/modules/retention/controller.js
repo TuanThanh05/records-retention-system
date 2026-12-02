@@ -8,10 +8,10 @@ export async function expiryAlerts(req, res) {
 
 // GET /api/retention/expired
 export async function listExpired(req, res) {
-  res.json(await service.listExpired(req.input.query));
+  res.json(await service.listExpired(req.user, req.scope, req.input.query));
 }
 
 // POST /api/retention/eligibility
 export async function setEligibility(req, res) {
-  res.json(await service.setEligibility(actorFromReq(req), req.user, req.input.body));
+  res.json(await service.setEligibility(actorFromReq(req), req.user, req.scope, req.input.body));
 }

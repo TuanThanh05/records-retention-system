@@ -2,7 +2,7 @@ import { pool } from '../../config/database.js';
 import { todayVN } from '../../core/time.js';
 
 const STATUSES = ['IN_USE', 'PENDING_ARCHIVE', 'ARCHIVED', 'EXPIRED', 'PENDING_DISPOSAL', 'DISPOSED', 'CANCELLED'];
-const BATCH_STATUSES = ['DRAFT', 'PENDING_LEVEL_1', 'PENDING_LEVEL_2', 'APPROVED', 'COMPLETED', 'CANCELLED'];
+const BATCH_STATUSES = ['DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'COMPLETED', 'CANCELLED'];
 const n = (v) => Number(v ?? 0);
 
 // Chỉ tiêu hồ sơ của một phạm vi (deptId null = toàn doanh nghiệp), tính tại thời điểm xem (5.2 CN16)
@@ -32,7 +32,7 @@ async function recordMetrics(deptId) {
   };
 }
 
-// Thống kê (BM13): Trưởng phòng – phòng mình (5.2 CN16); Cán bộ lưu trữ, Giám đốc – toàn doanh nghiệp, chia theo phòng (5.3 CN19)
+// Thống kê (BM13): Trưởng phòng – phòng mình (5.2 CN16); Giám đốc – toàn doanh nghiệp, chia theo phòng (5.3 CN19)
 export async function summary(user, scope, q) {
   const today = todayVN();
   if (scope !== 'ALL') {

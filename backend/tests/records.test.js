@@ -46,7 +46,7 @@ async function storageNameOf(fileId, versionNo = 1) {
 
 beforeAll(async () => {
   usable = await createUsableType(app);
-  dept = await createDepartment();
+  dept = usable.department;
   owner = await createUser({ roles: [ROLE.EMPLOYEE], departmentId: dept.id });
   ({ cookie: ownerCookie } = await login(app, owner.email, owner.password));
 });
@@ -96,7 +96,7 @@ describe('Tạo, xem, sửa hồ sơ (BM01)', () => {
   });
 
   it('nhãn theo sự kiện: có ngày kết thúc → Hết hiệu lực + hạn dự kiến; chưa có → Chưa xác định', async () => {
-    const ev = await createUsableType(app, { startTrigger: 'EVENT_END', eventName: 'Nhân viên nghỉ việc', retentionYears: 5 });
+    const ev = await createUsableType(app, { startTrigger: 'EVENT_END', eventName: 'Nhân viên nghỉ việc', retentionYears: 5 }, usable);
     const a = await me().post('/api/records', { title: 'HĐLĐ A', documentTypeCode: ev.type, documentDate: '2026-01-01', eventEndDate: '2026-03-31' });
     expect(a.body).toMatchObject({ validity: 'ENDED', eventNote: 'Nhân viên nghỉ việc', expiry: { kind: 'DATE', expiryDate: '2031-03-31' } });
     const b = await me().post('/api/records', { title: 'HĐLĐ B', documentTypeCode: ev.type, documentDate: '2026-01-01' });

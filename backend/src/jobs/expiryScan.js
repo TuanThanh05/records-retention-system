@@ -2,7 +2,7 @@ import { pool } from '../config/database.js';
 import { withTx, SYSTEM_ACTOR } from '../core/tx.js';
 import { todayVN, formatDateVN } from '../core/time.js';
 import { logger } from '../core/logger.js';
-import { notifyUsers, notifyRole, notifyDepartmentHead } from '../core/notify.js';
+import { notifyUsers, notifyDepartmentHead } from '../core/notify.js';
 import { runJob } from './runner.js';
 
 // Quét hạn hằng ngày (QT3.1 nhánh B): đến hạn → Hết hạn; còn ≤ N ngày và chưa cảnh báo → cảnh báo; gửi thông báo tổng hợp
@@ -79,11 +79,6 @@ async function scan(today) {
     for (const [deptId, d] of depts) {
       await notifyDepartmentHead(conn, deptId, { type: 'EXPIRY_WARNING', objectType: 'DEPARTMENT', objectCode: d.code,
         message: `Quét hạn ngày ${day}: phòng ${d.code} có ${d.expired} hồ sơ đã hết hạn, ${d.warned} hồ sơ sắp hết hạn` });
-    }
-    if (depts.length) {
-      const parts = depts.map(([, d]) => `${d.code}: ${d.expired} hết hạn, ${d.warned} sắp hết hạn`).join('; ');
-      await notifyRole(conn, 'RECORDS_OFFICER', { type: 'EXPIRY_WARNING',
-        message: `Quét hạn ngày ${day}: ${total.expired} hồ sơ đã hết hạn, ${total.warned} hồ sơ sắp hết hạn (${parts})` });
     }
     await audit({ action: 'JOB_EXPIRY_SCAN', objectType: 'JOB', objectCode: 'EXPIRY_SCAN',
       result: stats.errors ? 'FAILURE' : 'SUCCESS', details: { day: today, ...total, errors: stats.errors } });

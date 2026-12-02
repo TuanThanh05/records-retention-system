@@ -4,7 +4,7 @@ import { AppError } from '../../core/errors.js';
 import { nextCode } from '../../core/codes.js';
 import { todayVN, formatDateVN } from '../../core/time.js';
 import { getSettings } from '../../core/settings.js';
-import { notifyUsers, notifyRole, notifyDepartmentHead } from '../../core/notify.js';
+import { notifyUsers, notifyDepartmentHead } from '../../core/notify.js';
 import { addYears, diffYMD, daysBetween } from '../records/retention.js';
 import { findRecord } from '../records/repo.js';
 import * as repo from './repo.js';
@@ -36,7 +36,7 @@ export async function createExtension(actor, user, { recordCode, newExpiryDate, 
     if (!r || !sameId(r.department_id, user.departmentId)) throw AppError.notFound('Không tìm thấy hồ sơ');
     if (r.status !== 'EXPIRED') throw AppError.conflict('Chỉ đề xuất gia hạn cho hồ sơ ở trạng thái Hết hạn');
     const b = await repo.recordBlockers(conn, r.id);
-    if (b.inBatch) throw AppError.conflict('Hồ sơ đang nằm trong đợt hủy; báo Trưởng phòng loại hồ sơ khi duyệt cấp 1');
+    if (b.inBatch) throw AppError.conflict('Hồ sơ đang nằm trong đợt hủy; Trưởng phòng phải rút hồ sơ khỏi đợt (hoặc Giám đốc trả lại đợt) trước khi gia hạn');
     if (b.pending) throw AppError.conflict('Hồ sơ đã có đề xuất gia hạn đang chờ duyệt');
     const today = todayVN();
     const { MAX_EXTENSION_YEARS } = await getSettings(conn, ['MAX_EXTENSION_YEARS']);
@@ -66,7 +66,7 @@ async function lockForReview(conn, user, code) {
   return e;
 }
 
-// Duyệt gia hạn (5.2 CN10): hồ sơ Hết hạn → Lưu trữ với ngày hết hạn mới; báo người đề xuất và Cán bộ lưu trữ
+// Duyệt gia hạn (5.2 CN10): hồ sơ Hết hạn → Lưu trữ với ngày hết hạn mới; báo người đề xuất
 export async function approveExtension(actor, user, code, { comment }) {
   await withTx(actor, async ({ conn, audit }) => {
     const e = await lockForReview(conn, user, code);
@@ -81,12 +81,11 @@ export async function approveExtension(actor, user, code, { comment }) {
     const payload = { type: 'REVIEW_RESULT', objectType: 'EXTENSION', objectCode: code,
       message: `Đề xuất gia hạn ${code} (hồ sơ ${e.record_code}) đã được duyệt; hạn mới ${formatDateVN(e.new_expiry_date)}` };
     await notifyUsers(conn, [e.requested_by], payload);
-    await notifyRole(conn, 'RECORDS_OFFICER', payload);
   });
   return toDto(await repo.findExtension(pool, code));
 }
 
-// Từ chối gia hạn (5.2 CN11): hồ sơ giữ Hết hạn; báo lý do cho người đề xuất và Cán bộ lưu trữ
+// Từ chối gia hạn (5.2 CN11): hồ sơ giữ Hết hạn; báo lý do cho người đề xuất
 export async function rejectExtension(actor, user, code, { comment }) {
   await withTx(actor, async ({ conn, audit }) => {
     const e = await lockForReview(conn, user, code);
@@ -96,12 +95,11 @@ export async function rejectExtension(actor, user, code, { comment }) {
     const payload = { type: 'REVIEW_RESULT', objectType: 'EXTENSION', objectCode: code,
       message: `Đề xuất gia hạn ${code} (hồ sơ ${e.record_code}) bị từ chối: ${comment}` };
     await notifyUsers(conn, [e.requested_by], payload);
-    await notifyRole(conn, 'RECORDS_OFFICER', payload);
   });
   return toDto(await repo.findExtension(pool, code));
 }
 
-// Theo dõi đề xuất gia hạn (5.3 CN12 toàn bộ; Nhân viên/Trưởng phòng theo phòng)
+// Theo dõi đề xuất gia hạn theo phòng (Nhân viên, Trưởng phòng)
 export async function listExtensions(user, scope, q) {
   const { total, rows } = await repo.listExtensions(pool, q, {
     departmentId: scope === 'ALL' ? null : user.departmentId, page: q.page, pageSize: PAGE_SIZE });

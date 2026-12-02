@@ -1,13 +1,16 @@
 import { pool } from '../../config/database.js';
 
 const VERSION_COLUMNS = `v.*, l.code AS label_code, l.group_id, g.code AS group_code, g.status AS group_status,
-  cu.email AS created_by_email, ru.email AS reviewed_by_email`;
+  g.department_id, d.code AS department_code, cu.email AS created_by_email, ru.email AS reviewed_by_email`;
 const VERSION_FROM = `FROM label_versions v JOIN retention_labels l ON l.id = v.label_id JOIN record_groups g ON g.id = l.group_id
+  JOIN departments d ON d.id = g.department_id
   JOIN users cu ON cu.id = v.created_by LEFT JOIN users ru ON ru.id = v.reviewed_by`;
 
-// Lấy nhãn theo mã (khóa dòng nếu forUpdate)
+// Lấy nhãn theo mã kèm phòng của nhóm (khóa dòng nhãn nếu forUpdate)
 export async function findLabel(conn, code, { forUpdate = false } = {}) {
-  const [[row]] = await conn.query(`SELECT * FROM retention_labels WHERE code = ?${forUpdate ? ' FOR UPDATE' : ''}`, [code]);
+  const [[row]] = await conn.query(
+    `SELECT l.*, g.department_id FROM retention_labels l JOIN record_groups g ON g.id = l.group_id
+     WHERE l.code = ?${forUpdate ? ' FOR UPDATE OF l' : ''}`, [code]);
   return row ?? null;
 }
 
@@ -158,18 +161,18 @@ export async function countStoredRecordsOfTypes(conn, typeIds) {
   return Number(row.n);
 }
 
-// Danh sách nhãn kèm phiên bản hiệu lực, đề xuất đang mở, loại tài liệu đang gắn
-export async function listLabels() {
+// Danh sách nhãn kèm phiên bản hiệu lực, đề xuất đang mở, loại tài liệu đang gắn; departmentId khác null thì chỉ phòng đó
+export async function listLabels(departmentId) {
   const [rows] = await pool.query(
-    `SELECT l.id, l.code, l.name, g.code AS group_code, g.name AS group_name,
+    `SELECT l.id, l.code, l.name, g.code AS group_code, g.name AS group_name, d.code AS department_code, d.name AS department_name,
             v.id AS active_id, v.version_no AS active_no, v.retention_type, v.retention_years, v.start_trigger, v.event_name,
             v.warning_days, v.contains_personal_data, v.effective_at,
             o.id AS open_id, o.version_no AS open_no, o.status AS open_status, o.proposal_type AS open_type,
             (SELECT JSON_ARRAYAGG(t.code) FROM document_types t WHERE t.current_label_version_id = v.id) AS document_types
-     FROM retention_labels l JOIN record_groups g ON g.id = l.group_id
+     FROM retention_labels l JOIN record_groups g ON g.id = l.group_id JOIN departments d ON d.id = g.department_id
      LEFT JOIN label_versions v ON v.label_id = l.id AND v.status = 'ACTIVE'
      LEFT JOIN label_versions o ON o.label_id = l.id AND o.status IN ('DRAFT','PENDING')
-     ORDER BY l.code`);
+     ${departmentId ? 'WHERE g.department_id = ?' : ''} ORDER BY l.code`, departmentId ? [departmentId] : []);
   return rows;
 }
 
@@ -184,10 +187,13 @@ export async function listVersionsOfLabel(labelId) {
   return rows;
 }
 
-// Danh sách phiên bản theo trạng thái (Giám đốc xem đề xuất chờ duyệt)
-export async function listVersionsByStatus(status) {
+// Danh sách phiên bản theo trạng thái; departmentId khác null thì chỉ nhãn của phòng đó
+export async function listVersionsByStatus(status, departmentId) {
+  const where = [];
+  const params = [];
+  if (status) { where.push('v.status = ?'); params.push(status); }
+  if (departmentId) { where.push('g.department_id = ?'); params.push(departmentId); }
   const [rows] = await pool.query(
-    `SELECT ${VERSION_COLUMNS} ${VERSION_FROM} ${status ? 'WHERE v.status = ?' : ''} ORDER BY v.id DESC LIMIT 200`,
-    status ? [status] : []);
+    `SELECT ${VERSION_COLUMNS} ${VERSION_FROM} ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY v.id DESC LIMIT 200`, params);
   return rows;
 }

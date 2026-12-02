@@ -5,7 +5,7 @@ import { validate } from '../../middlewares/validate.js';
 import * as s from './schema.js';
 import * as ctrl from './controller.js';
 
-// Nhóm API /api/catalog: ghi chỉ Cán bộ lưu trữ (CATALOG.MANAGE); đọc cho ai cần chọn loại tài liệu
+// Nhóm API /api/catalog: Trưởng phòng quản lý nhóm và loại tài liệu của phòng mình (CATALOG.MANAGE); đọc theo phạm vi cho ai cần chọn loại tài liệu
 export const catalogRoutes = Router();
 catalogRoutes.use(authenticate());
 

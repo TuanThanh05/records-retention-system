@@ -1,9 +1,19 @@
 import request from 'supertest';
-import { rand, ROLE, sessionWithRoles, directorSession } from './fixtures.js';
+import { rand, ROLE, createDepartment, createUser, login, directorSession } from './fixtures.js';
 
-// Tạo nhóm + loại tài liệu + nhãn đã được Giám đốc duyệt qua API; trả về mã loại dùng được để tạo hồ sơ
-export async function createUsableType(app, rule = {}) {
-  const { cookie: cb } = await sessionWithRoles(app, [ROLE.RECORDS_OFFICER]);
+// Phòng test kèm Trưởng phòng đã đăng nhập (mỗi phòng chỉ 1 Trưởng phòng)
+export async function departmentWithHead(app) {
+  const dept = await createDepartment();
+  const user = await createUser({ roles: [ROLE.DEPARTMENT_HEAD], departmentId: dept.id });
+  const { cookie } = await login(app, user.email, user.password);
+  return { department: { id: String(dept.id), code: dept.code }, head: { user, cookie } };
+}
+
+// Trưởng phòng tạo nhóm + loại tài liệu + đề xuất nhãn của phòng mình, Giám đốc duyệt; trả về mã loại dùng được để tạo hồ sơ
+// owner: { department, head } của departmentWithHead; bỏ trống thì tạo phòng mới
+export async function createUsableType(app, rule = {}, owner = null) {
+  const o = owner ?? await departmentWithHead(app);
+  const cb = o.head.cookie;
   const { cookie: gd } = await directorSession(app);
   const group = 'G' + rand(6);
   const type = 'T' + rand(7);
@@ -16,5 +26,5 @@ export async function createUsableType(app, rule = {}) {
   }).expect(201);
   await request(app).post(`/api/labels/proposals/${p.body.id}/submit`).set('Cookie', cb).expect(200);
   await request(app).post(`/api/labels/proposals/${p.body.id}/approve`).set('Cookie', gd).expect(200);
-  return { type, group, labelCode: p.body.labelCode };
+  return { type, group, labelCode: p.body.labelCode, department: o.department, head: o.head };
 }

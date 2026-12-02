@@ -6,7 +6,7 @@ import { createApp } from '../src/app.js';
 import { pool, closeDb } from '../src/config/database.js';
 import { todayVN } from '../src/core/time.js';
 import { addYears } from '../src/modules/records/retention.js';
-import { ROLE, createUser, createDepartment, login, sessionWithRoles, lastAudit } from './helpers/fixtures.js';
+import { ROLE, createUser, createDepartment, login, directorSession, getAdminId, lastAudit } from './helpers/fixtures.js';
 import { createUsableType } from './helpers/catalog.js';
 
 const app = createApp();
@@ -47,17 +47,17 @@ let dept;
 let emp;
 let emp2;
 let head;
-let officer;
+let director;
 
 beforeAll(async () => {
   fiscal = await createUsableType(app);
-  byEvent = await createUsableType(app, { retentionYears: 5, startTrigger: 'EVENT_END', eventName: 'Thanh lý hợp đồng' });
-  dept = await createDepartment();
+  byEvent = await createUsableType(app, { retentionYears: 5, startTrigger: 'EVENT_END', eventName: 'Thanh lý hợp đồng' }, fiscal);
+  dept = fiscal.department;
   emp = await userIn(dept.id, [ROLE.EMPLOYEE]);
   emp2 = await userIn(dept.id, [ROLE.EMPLOYEE]);
-  head = await userIn(dept.id, [ROLE.DEPARTMENT_HEAD]);
-  const o = await sessionWithRoles(app, [ROLE.RECORDS_OFFICER]);
-  officer = { user: o.user, api: as(o.cookie) };
+  head = { user: fiscal.head.user, api: as(fiscal.head.cookie) };
+  const d = await directorSession(app);
+  director = { user: d.director, api: as(d.cookie) };
 });
 afterAll(() => closeDb());
 
@@ -87,36 +87,38 @@ describe('Gửi / rút yêu cầu lưu trữ (5.1 CN8, CN9)', () => {
     expect((await emp.api.post(`/api/records/${code}/withdraw`)).status).toBe(409);
   });
 
-  it('loại tài liệu bị ngưng → 409, báo Cán bộ lưu trữ, ghi nhật ký thất bại', async () => {
-    const t = await createUsableType(app);
+  it('loại tài liệu bị ngưng → 409, báo Trưởng phòng, ghi nhật ký thất bại', async () => {
+    const t = await createUsableType(app, {}, fiscal);
     const code = await newRecord(emp.api, t.type);
-    await officer.api.post(`/api/catalog/document-types/${t.type}/deactivate`).expect(200);
+    await head.api.post(`/api/catalog/document-types/${t.type}/deactivate`).expect(200);
     const r = await emp.api.post(`/api/records/${code}/submit`);
     expect(r.status).toBe(409);
-    expect(await notesFor(officer.user.id, t.type, 'ACTION_REQUIRED')).toBe(1);
+    expect(await notesFor(head.user.id, t.type, 'ACTION_REQUIRED')).toBe(1);
     expect((await lastAudit('RECORD_SUBMIT', code)).result).toBe('FAILURE');
   });
 
   it('phòng chưa có Trưởng phòng: vẫn gửi được, báo Quản trị hệ thống', async () => {
-    const lonely = await createDepartment();
-    const solo = await userIn(lonely.id, [ROLE.EMPLOYEE]);
+    const lonely = await createUsableType(app);
+    const solo = await userIn(lonely.department.id, [ROLE.EMPLOYEE]);
     const admin = await createUser({ roles: [ROLE.SYSTEM_ADMIN] });
-    const code = await newRecord(solo.api, fiscal.type);
+    const code = await newRecord(solo.api, lonely.type);
+    await pool.query('UPDATE user_roles SET revoked_at = UTC_TIMESTAMP(3), revoked_by = ? WHERE user_id = ? AND revoked_at IS NULL',
+      [await getAdminId(), lonely.head.user.id]);
     expect((await solo.api.post(`/api/records/${code}/submit`)).status).toBe(200);
     expect(await notesFor(admin.id, code, 'ACTION_REQUIRED')).toBe(1);
   });
 });
 
-describe('Duyệt / từ chối lưu trữ (5.2 CN4–7, 5.3 CN3)', () => {
-  it('hồ sơ Nhân viên: Cán bộ lưu trữ không duyệt được; Trưởng phòng thấy trong hàng chờ', async () => {
+describe('Duyệt / từ chối lưu trữ (Trưởng phòng; hồ sơ của Trưởng phòng do Giám đốc duyệt)', () => {
+  it('hồ sơ Nhân viên: Giám đốc không duyệt được; Trưởng phòng thấy trong hàng chờ', async () => {
     const code = await newRecord(emp.api, fiscal.type);
     await emp.api.post(`/api/records/${code}/submit`).expect(200);
-    expect((await officer.api.post(`/api/records/${code}/approve`)).body.error.code).toBe('NOT_APPROVER');
+    expect((await director.api.post(`/api/records/${code}/approve`)).body.error.code).toBe('NOT_APPROVER');
     const q = await head.api.get('/api/records/approvals');
     const item = q.body.items.find((i) => i.code === code);
     expect(item.waitingDays).toBe(0);
     expect(item.title).toBe('Hợp đồng mua bán số 07');
-    expect((await officer.api.get('/api/records/approvals')).body.items.some((i) => i.code === code)).toBe(false);
+    expect((await director.api.get('/api/records/approvals')).body.items.some((i) => i.code === code)).toBe(false);
     expect((await emp.api.get('/api/records/approvals')).status).toBe(403);
   });
 
@@ -144,14 +146,15 @@ describe('Duyệt / từ chối lưu trữ (5.2 CN4–7, 5.3 CN3)', () => {
     expect((await head.api.post(`/api/records/${code}/approve`)).status).toBe(409);
   });
 
-  it('hồ sơ do Trưởng phòng tạo: tự duyệt → 403; Cán bộ lưu trữ duyệt được', async () => {
+  it('hồ sơ do Trưởng phòng tạo: tự duyệt → 403; Giám đốc duyệt được', async () => {
     const code = await newRecord(head.api, fiscal.type);
     await head.api.post(`/api/records/${code}/submit`).expect(200);
-    expect(await notesFor(officer.user.id, code, 'ACTION_REQUIRED')).toBe(1);
+    expect((await lastAudit('RECORD_SUBMIT', code)).details.approver).toBe('DIRECTOR');
+    expect(await notesFor(director.user.id, code, 'ACTION_REQUIRED')).toBe(1);
     expect((await head.api.post(`/api/records/${code}/approve`)).body.error.code).toBe('SEPARATION_OF_DUTIES');
     expect((await head.api.get('/api/records/approvals')).body.items.some((i) => i.code === code)).toBe(false);
-    expect((await officer.api.get('/api/records/approvals')).body.items.some((i) => i.code === code)).toBe(true);
-    expect((await officer.api.post(`/api/records/${code}/approve`)).body.status).toBe('ARCHIVED');
+    expect((await director.api.get('/api/records/approvals')).body.items.some((i) => i.code === code)).toBe(true);
+    expect((await director.api.post(`/api/records/${code}/approve`)).body.status).toBe('ARCHIVED');
   });
 });
 
@@ -208,7 +211,7 @@ describe('Tra cứu hồ sơ (5.1 CN11, BM07)', () => {
     expect(r.body.items[0].department).toBe(dept.code);
     expect((await emp.api.get('/api/records').query({ q: marker })).body.total).toBe(2);
     expect((await other.api.get('/api/records').query({ q: marker })).body.total).toBe(0);
-    expect((await officer.api.get('/api/records').query({ q: marker })).body.total).toBe(2);
+    expect((await director.api.get('/api/records').query({ q: marker })).body.total).toBe(2);
   });
 
   it('lọc trạng thái, của tôi, nhóm; sắp xếp; khoảng ngày sai → 422', async () => {

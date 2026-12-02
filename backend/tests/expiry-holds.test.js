@@ -8,7 +8,7 @@ import { pool, closeDb } from '../src/config/database.js';
 import { todayVN } from '../src/core/time.js';
 import { addYears, daysBetween } from '../src/modules/records/retention.js';
 import { tick } from '../src/jobs/scheduler.js';
-import { ROLE, createUser, createDepartment, login, sessionWithRoles, adminSession, directorSession, lastAudit } from './helpers/fixtures.js';
+import { ROLE, createUser, createDepartment, login, adminSession, directorSession, lastAudit } from './helpers/fixtures.js';
 import { createUsableType } from './helpers/catalog.js';
 
 const app = createApp();
@@ -45,7 +45,6 @@ async function recordRow(code) {
 let dept;
 let emp;
 let head;
-let officer;
 let admin;
 let director;
 let types;
@@ -71,17 +70,16 @@ let far;
 let undetermined;
 
 beforeAll(async () => {
+  const short = await createUsableType(app, { retentionYears: 1, warningDays: 30 });
   types = {
-    short: await createUsableType(app, { retentionYears: 1, warningDays: 30 }),
-    soon: await createUsableType(app, { retentionYears: 1, warningDays: 365 }),
-    far: await createUsableType(app, { retentionYears: 10, warningDays: 1 }),
-    event: await createUsableType(app, { retentionYears: 5, startTrigger: 'EVENT_END', eventName: 'Thanh lý hợp đồng', warningDays: 30 }),
+    short,
+    soon: await createUsableType(app, { retentionYears: 1, warningDays: 365 }, short),
+    far: await createUsableType(app, { retentionYears: 10, warningDays: 1 }, short),
+    event: await createUsableType(app, { retentionYears: 5, startTrigger: 'EVENT_END', eventName: 'Thanh lý hợp đồng', warningDays: 30 }, short),
   };
-  dept = await createDepartment();
+  dept = short.department;
   emp = await userIn(dept.id, [ROLE.EMPLOYEE]);
-  head = await userIn(dept.id, [ROLE.DEPARTMENT_HEAD]);
-  const o = await sessionWithRoles(app, [ROLE.RECORDS_OFFICER]);
-  officer = { user: o.user, api: as(o.cookie) };
+  head = { user: short.head.user, api: as(short.head.cookie) };
   admin = as((await adminSession(app)).cookie);
   const d = await directorSession(app);
   director = { user: d.director, api: as(d.cookie) };
@@ -120,7 +118,7 @@ describe('Job quét hạn (QT3.1 nhánh B)', () => {
     const runs = await admin.get('/api/admin/jobs/runs', { jobName: 'EXPIRY_SCAN' });
     expect(runs.body.items[0]).toMatchObject({ jobName: 'EXPIRY_SCAN', runType: 'MANUAL' });
     expect(runs.body.items[0].triggeredBy).toMatch(/@test\.vn$/);
-    expect((await officer.api.post('/api/admin/jobs/expiry-scan/run')).status).toBe(403);
+    expect((await head.api.post('/api/admin/jobs/expiry-scan/run')).status).toBe(403);
     expect((await admin.post('/api/admin/jobs/backup/run')).status).toBe(422);
   });
 
@@ -168,18 +166,17 @@ describe('Gia hạn (QT3.2, BM03)', () => {
   });
 
   it('đang chờ gia hạn thì không đánh dấu đủ điều kiện hủy được', async () => {
-    const r = await officer.api.post('/api/retention/eligibility', { recordCodes: [past], eligible: true });
+    const r = await head.api.post('/api/retention/eligibility', { recordCodes: [past], eligible: true });
     expect(r.status).toBe(422);
     expect(r.body.error.details[0].message).toContain('gia hạn');
   });
 
-  it('từ chối: bắt buộc lý do, hồ sơ giữ Hết hạn, báo người đề xuất và Cán bộ lưu trữ', async () => {
+  it('từ chối: bắt buộc lý do, hồ sơ giữ Hết hạn, báo người đề xuất', async () => {
     expect((await head.api.post(`/api/extensions/${ext}/reject`, { comment: 'ngắn' })).status).toBe(422);
     const r = await head.api.post(`/api/extensions/${ext}/reject`, { comment: 'Hồ sơ đã đối chiếu xong, không cần giữ' });
     expect(r.body.status).toBe('REJECTED');
     expect((await recordRow(past)).status).toBe('EXPIRED');
     expect(await notesFor(emp.user.id, ext, 'REVIEW_RESULT')).toBe(1);
-    expect(await notesFor(officer.user.id, ext, 'REVIEW_RESULT')).toBe(1);
     expect((await head.api.post(`/api/extensions/${ext}/approve`, {})).status).toBe(409);
   });
 
@@ -194,33 +191,33 @@ describe('Gia hạn (QT3.2, BM03)', () => {
     expect(await recordRow(tmp)).toMatchObject({ status: 'ARCHIVED', expiry_date: newDate, is_warned: false });
     const detail = await emp.api.get(`/api/records/${tmp}`);
     expect(detail.body.history.some((h) => h.action === 'RECORD_EXTEND')).toBe(true);
-    expect(await notesFor(officer.user.id, c, 'REVIEW_RESULT')).toBe(1);
+    expect(await notesFor(emp.user.id, c, 'REVIEW_RESULT')).toBe(1);
   });
 
-  it('theo dõi: Cán bộ lưu trữ thấy mọi phòng, phòng khác không thấy', async () => {
-    expect((await officer.api.get('/api/extensions', { recordCode: past })).body.total).toBe(1);
+  it('theo dõi: Trưởng phòng thấy đề xuất của phòng mình, phòng khác không thấy', async () => {
+    expect((await head.api.get('/api/extensions', { recordCode: past })).body.total).toBe(1);
     const other = await userIn((await createDepartment()).id, [ROLE.EMPLOYEE]);
     expect((await other.api.get('/api/extensions', { recordCode: past })).body.total).toBe(0);
     expect((await other.api.get(`/api/extensions/${ext}`)).status).toBe(404);
-    expect((await officer.api.post('/api/extensions', { recordCode: past, newExpiryDate: addYears(today, 1), reason: 'Cán bộ lưu trữ không được lập' })).status).toBe(403);
+    expect((await director.api.post('/api/extensions', { recordCode: past, newExpiryDate: addYears(today, 1), reason: 'Giám đốc không được lập' })).status).toBe(403);
   });
 });
 
-describe('Rà soát và đánh dấu đủ điều kiện hủy (5.3 CN10–11)', () => {
+describe('Rà soát và đánh dấu đủ điều kiện hủy (Trưởng phòng)', () => {
   it('danh sách hết hạn có số ngày quá hạn; đánh dấu / bỏ dấu; có hồ sơ sai thì không đổi hồ sơ nào', async () => {
-    const list = await officer.api.get('/api/retention/expired', { departmentCode: dept.code });
+    const list = await head.api.get('/api/retention/expired');
     const item = list.body.items.find((i) => i.code === past);
     expect(item).toMatchObject({ canMark: true, isDisposalEligible: false, overdueDays: daysBetween('2021-12-31', today) });
 
-    const bad = await officer.api.post('/api/retention/eligibility', { recordCodes: [past, far], eligible: true });
+    const bad = await head.api.post('/api/retention/eligibility', { recordCodes: [past, far], eligible: true });
     expect(bad.status).toBe(422);
     expect((await recordRow(past)).is_disposal_eligible).toBe(false);
 
-    const ok = await officer.api.post('/api/retention/eligibility', { recordCodes: [past], eligible: true });
+    const ok = await head.api.post('/api/retention/eligibility', { recordCodes: [past], eligible: true });
     expect(ok.body.updated).toEqual([past]);
     expect((await recordRow(past)).is_disposal_eligible).toBe(true);
     expect((await lastAudit('RECORD_MARK_ELIGIBLE', past))).toBeTruthy();
-    expect((await head.api.post('/api/retention/eligibility', { recordCodes: [past], eligible: false })).status).toBe(403);
+    expect((await emp.api.post('/api/retention/eligibility', { recordCodes: [past], eligible: false })).status).toBe(403);
   });
 });
 
@@ -228,7 +225,7 @@ describe('Phong tỏa (QT3.3, BM04)', () => {
   let hold;
 
   it('chỉ Giám đốc; hồ sơ sai trạng thái → 422 không đặt hồ sơ nào', async () => {
-    expect((await officer.api.post('/api/holds', { recordCodes: [past], reason: 'Thanh tra thuế năm 2026', legalBasis: 'QĐ 12/QĐ-TTr' })).status).toBe(403);
+    expect((await head.api.post('/api/holds', { recordCodes: [past], reason: 'Thanh tra thuế năm 2026', legalBasis: 'QĐ 12/QĐ-TTr' })).status).toBe(403);
     const inUse = (await emp.api.post('/api/records', { title: 'Đang soạn', documentTypeCode: types.far.type, documentDate: '2026-01-01' })).body.code;
     const r = await director.api.post('/api/holds', { recordCodes: [past, inUse], reason: 'Thanh tra thuế năm 2026', legalBasis: 'QĐ 12/QĐ-TTr' });
     expect(r.status).toBe(422);
@@ -236,17 +233,16 @@ describe('Phong tỏa (QT3.3, BM04)', () => {
     expect((await recordRow(past)).is_on_hold).toBe(false);
   });
 
-  it('đặt phong tỏa: bật cờ, bỏ dấu đủ điều kiện hủy, báo Cán bộ lưu trữ và Trưởng phòng; hồ sơ đã bị phong tỏa → 422', async () => {
+  it('đặt phong tỏa: bật cờ, bỏ dấu đủ điều kiện hủy, báo Trưởng phòng; hồ sơ đã bị phong tỏa → 422', async () => {
     const r = await director.api.post('/api/holds', { recordCodes: [past, far], reason: 'Thanh tra thuế năm 2026', legalBasis: 'QĐ 12/QĐ-TTr', expectedReleaseDate: today });
     expect(r.status).toBe(201);
     hold = r.body.code;
     expect(hold).toMatch(/^PT-\d{4}-\d{4}$/);
     expect(r.body).toMatchObject({ status: 'ACTIVE', activeCount: 2, overdue: false });
     expect(await recordRow(past)).toMatchObject({ is_on_hold: true, is_disposal_eligible: false, status: 'EXPIRED' });
-    expect(await notesFor(officer.user.id, hold, 'SYSTEM_CHANGE')).toBe(1);
     expect(await notesFor(head.user.id, hold, 'SYSTEM_CHANGE')).toBe(1);
     expect((await director.api.post('/api/holds', { recordCodes: [far], reason: 'Lệnh thứ hai cùng hồ sơ', legalBasis: 'QĐ 13' })).status).toBe(422);
-    expect((await officer.api.post('/api/retention/eligibility', { recordCodes: [past], eligible: true })).status).toBe(422);
+    expect((await head.api.post('/api/retention/eligibility', { recordCodes: [past], eligible: true })).status).toBe(422);
     const detail = await emp.api.get(`/api/records/${past}`);
     expect(detail.body.isOnHold).toBe(true);
     expect(detail.body.history.some((h) => h.action === 'RECORD_HOLD')).toBe(true);

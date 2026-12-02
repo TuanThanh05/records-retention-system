@@ -28,17 +28,17 @@ export async function expiryAlerts(user) {
   return { today, upcoming, expired, undetermined };
 }
 
-// Rà soát hồ sơ hết hạn mọi phòng ban (5.3 CN10); canMark = được chọn để đánh dấu hủy
-export async function listExpired(q) {
+// Rà soát hồ sơ hết hạn trong phạm vi (Trưởng phòng: phòng mình); canMark = được chọn để đánh dấu hủy
+export async function listExpired(user, scope, q) {
   const today = todayVN();
-  const { total, rows } = await repo.expiredRows(pool, q, { page: q.page, pageSize: PAGE_SIZE });
+  const { total, rows } = await repo.expiredRows(pool, q, { departmentId: scope === 'ALL' ? null : user.departmentId, page: q.page, pageSize: PAGE_SIZE });
   return {
     page: q.page, pageSize: PAGE_SIZE, total,
     items: rows.map((r) => ({
       code: r.code, title: r.title, department: r.department_code, group: r.group_code,
       documentType: { code: r.type_code, name: r.type_name }, label: { code: r.label_code, versionNo: r.version_no },
       expiryDate: r.expiry_date, overdueDays: daysBetween(r.expiry_date, today),
-      isOnHold: flag(r.is_on_hold), pendingExtension: r.pending_extension, lastExclusionReason: r.last_exclusion_reason,
+      isOnHold: flag(r.is_on_hold), pendingExtension: r.pending_extension, lastWithdrawReason: r.last_withdraw_reason,
       isDisposalEligible: flag(r.is_disposal_eligible), inBatch: flag(r.in_batch),
       canMark: !flag(r.is_on_hold) && !r.pending_extension,
     })),
@@ -58,10 +58,11 @@ function eligibilityProblem(r, eligible) {
   return null;
 }
 
-// Đánh / bỏ dấu đủ điều kiện hủy nhiều hồ sơ (5.3 CN11): có hồ sơ không hợp lệ thì không đổi hồ sơ nào
-export async function setEligibility(actor, user, { recordCodes, eligible }) {
+// Đánh / bỏ dấu đủ điều kiện hủy nhiều hồ sơ trong phạm vi: có hồ sơ không hợp lệ thì không đổi hồ sơ nào
+export async function setEligibility(actor, user, scope, { recordCodes, eligible }) {
   return withTx(actor, async ({ conn, audit }) => {
-    const rows = await repo.lockForEligibility(conn, recordCodes);
+    const rows = (await repo.lockForEligibility(conn, recordCodes))
+      .filter((r) => scope === 'ALL' || String(r.department_id) === String(user.departmentId));
     const found = new Map(rows.map((r) => [r.code, r]));
     const problems = recordCodes.map((c) => {
       const r = found.get(c);

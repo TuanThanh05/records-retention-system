@@ -3,23 +3,23 @@ import { withTx } from '../../core/tx.js';
 import { AppError } from '../../core/errors.js';
 import { todayVN } from '../../core/time.js';
 import { getSettings } from '../../core/settings.js';
-import { notifyRole, notifyUsers } from '../../core/notify.js';
+import { notifyRole, notifyUsers, notifyDepartmentHead } from '../../core/notify.js';
 import { computeExpiry } from './retention.js';
 import * as repo from './repo.js';
 import { loadRecordDetail } from './service.js';
-import { pendingLevel1, directorQueue } from '../disposals/repo.js';
+import { directorQueue } from '../disposals/repo.js';
 
 const sameId = (a, b) => String(a) === String(b);
 
-// Ai duyệt hồ sơ (xét tại thời điểm gọi): người tạo đang là Trưởng phòng → Cán bộ lưu trữ; còn lại → Trưởng phòng của phòng
+// Ai duyệt hồ sơ (xét tại thời điểm gọi): người tạo đang là Trưởng phòng → Giám đốc; còn lại → Trưởng phòng của phòng
 async function approverMode(conn, record) {
-  return (await repo.creatorIsDepartmentHead(conn, record.created_by)) ? 'RECORDS_OFFICER' : 'DEPARTMENT_HEAD';
+  return (await repo.creatorIsDepartmentHead(conn, record.created_by)) ? 'DIRECTOR' : 'DEPARTMENT_HEAD';
 }
 
 // Báo cho người duyệt; phòng chưa có Trưởng phòng thì báo Quản trị hệ thống
 async function notifyApprovers(conn, record, { type, message }) {
   const payload = { type, message, objectType: 'RECORD', objectCode: record.code };
-  if (await approverMode(conn, record) === 'RECORDS_OFFICER') return notifyRole(conn, 'RECORDS_OFFICER', payload);
+  if (await approverMode(conn, record) === 'DIRECTOR') return notifyRole(conn, 'DIRECTOR', payload);
   const head = await repo.departmentHeadOf(conn, record.department_id);
   if (head) return notifyUsers(conn, [head], payload);
   const dept = await repo.departmentCode(conn, record.department_id);
@@ -27,16 +27,16 @@ async function notifyApprovers(conn, record, { type, message }) {
     message: `Phòng ${dept} chưa có Trưởng phòng; hồ sơ ${record.code} đang chờ duyệt lưu trữ` });
 }
 
-// Người dùng có đúng là người duyệt của hồ sơ này không (5.2 CN5, 5.3 CN3); người duyệt khác người tạo
+// Người dùng có đúng là người duyệt của hồ sơ này không; người duyệt khác người tạo
 async function requireApprover(conn, user, record) {
   if (sameId(user.id, record.created_by)) throw new AppError(403, 'SEPARATION_OF_DUTIES', 'Người duyệt phải khác người tạo hồ sơ');
   const mode = await approverMode(conn, record);
-  const ok = mode === 'RECORDS_OFFICER'
-    ? user.roles.includes('RECORDS_OFFICER')
+  const ok = mode === 'DIRECTOR'
+    ? user.roles.includes('DIRECTOR')
     : user.roles.includes('DEPARTMENT_HEAD') && sameId(user.departmentId, record.department_id);
   if (!ok) {
-    throw new AppError(403, 'NOT_APPROVER', mode === 'RECORDS_OFFICER'
-      ? 'Hồ sơ do Trưởng phòng tạo phải do Cán bộ lưu trữ duyệt'
+    throw new AppError(403, 'NOT_APPROVER', mode === 'DIRECTOR'
+      ? 'Hồ sơ do Trưởng phòng tạo phải do Giám đốc duyệt'
       : 'Chỉ Trưởng phòng của phòng ban được duyệt hồ sơ này');
   }
 }
@@ -58,7 +58,7 @@ async function typeOf(conn, record) {
 
 // ---------- Gửi / rút yêu cầu lưu trữ (5.1 CN8, CN9) ----------
 
-// Gửi: người tạo, Đang sử dụng, có ít nhất 1 file, loại còn nhãn hiệu lực (không thì báo Cán bộ lưu trữ); khóa sửa, báo người duyệt
+// Gửi: người tạo, Đang sử dụng, có ít nhất 1 file, loại còn nhãn hiệu lực (không thì báo Trưởng phòng); khóa sửa, báo người duyệt
 export async function submitRecord(actor, user, code) {
   const result = await withTx(actor, async ({ conn, audit }) => {
     const r = await lockRecord(conn, user, code);
@@ -68,7 +68,7 @@ export async function submitRecord(actor, user, code) {
       throw AppError.unprocessable('Hồ sơ chưa có file', [{ field: 'files', message: 'Cần ít nhất 1 file đang dùng trước khi gửi lưu trữ' }]);
     }
     const t = await typeOf(conn, r);
-    if (t.status !== 'ACTIVE' || !t.label_version_id) return { blockedType: t.code };
+    if (t.status !== 'ACTIVE' || !t.label_version_id) return { blockedType: t.code, departmentId: r.department_id };
     await repo.setRecordStatus(conn, r.id, 'PENDING_ARCHIVE', { submitted_at: 'NOW' });
     await audit({ action: 'RECORD_SUBMIT', objectType: 'RECORD', objectCode: code, details: { approver: await approverMode(conn, r) } });
     await notifyApprovers(conn, r, { type: 'ACTION_REQUIRED', message: `Hồ sơ ${code} chờ duyệt lưu trữ` });
@@ -78,10 +78,10 @@ export async function submitRecord(actor, user, code) {
     await withTx(actor, async ({ conn, audit }) => {
       await audit({ action: 'RECORD_SUBMIT', objectType: 'RECORD', objectCode: code, result: 'FAILURE',
         details: { reason: 'TYPE_WITHOUT_ACTIVE_LABEL', documentType: result.blockedType } });
-      await notifyRole(conn, 'RECORDS_OFFICER', { type: 'ACTION_REQUIRED', objectType: 'DOCUMENT_TYPE', objectCode: result.blockedType,
+      await notifyDepartmentHead(conn, result.departmentId, { type: 'ACTION_REQUIRED', objectType: 'DOCUMENT_TYPE', objectCode: result.blockedType,
         message: `Loại tài liệu ${result.blockedType} chưa gắn nhãn đang hiệu lực; hồ sơ ${code} không gửi lưu trữ được` });
     });
-    throw AppError.conflict(`Loại tài liệu ${result.blockedType} chưa gắn nhãn đang hiệu lực; đã báo Cán bộ lưu trữ`);
+    throw AppError.conflict(`Loại tài liệu ${result.blockedType} chưa gắn nhãn đang hiệu lực; đã báo Trưởng phòng`);
   }
   return loadRecordDetail(pool, code);
 }
@@ -99,7 +99,7 @@ export async function withdrawRecord(actor, user, code) {
   return loadRecordDetail(pool, code);
 }
 
-// ---------- Duyệt / từ chối (5.2 CN5–7, 5.3 CN3) ----------
+// ---------- Duyệt / từ chối (Trưởng phòng; hồ sơ do Trưởng phòng tạo thì Giám đốc) ----------
 
 // Duyệt: gắn phiên bản nhãn đang hiệu lực, tính hạn chính thức (mốc ngày lưu trữ = ngày duyệt), Chờ duyệt → Lưu trữ
 export async function approveRecord(actor, user, code) {
@@ -139,17 +139,17 @@ export async function rejectRecord(actor, user, code, { reason }) {
   return loadRecordDetail(pool, code);
 }
 
-// Hàng chờ duyệt (5.2 CN4, 5.4 CN3): yêu cầu lưu trữ; Trưởng phòng thêm gia hạn, đợt chờ cấp 1; Giám đốc thêm đề xuất nhãn, đợt chờ cấp 2, đợt đang chờ hủy
+// Hàng chờ duyệt: yêu cầu lưu trữ; Trưởng phòng thêm gia hạn; Giám đốc thêm hồ sơ của Trưởng phòng, đề xuất nhãn, đợt chờ phê duyệt, đợt đang chờ hủy
 export async function listApprovals(user) {
   const isHead = user.roles.includes('DEPARTMENT_HEAD');
+  const isDirector = user.roles.includes('DIRECTOR');
   const rows = await repo.listPendingApprovals(pool, {
     headOfDepartmentId: isHead ? user.departmentId : null,
-    asRecordsOfficer: user.roles.includes('RECORDS_OFFICER'),
+    asDirector: isDirector,
     excludeUserId: user.id,
   });
   const ext = isHead ? await repo.listPendingExtensions(pool, user.departmentId, user.id) : [];
-  const batches = isHead ? await pendingLevel1(pool, user.departmentId, user.id) : [];
-  const director = user.roles.includes('DIRECTOR') ? await directorQueue(pool, user.id) : null;
+  const director = isDirector ? await directorQueue(pool, user.id) : null;
   return {
     items: rows.map((r) => ({
       code: r.code, title: r.title, documentDate: r.document_date, submittedAt: r.submitted_at, waitingDays: Number(r.waiting_days),
@@ -160,15 +160,11 @@ export async function listApprovals(user) {
       code: e.code, recordCode: e.record_code, oldExpiryDate: e.old_expiry_date, newExpiryDate: e.new_expiry_date,
       requestedAt: e.requested_at, waitingDays: Number(e.waiting_days), requestedBy: { email: e.requested_by_email, fullName: e.requested_by_name },
     })),
-    disposals: batches.map((b) => ({
-      code: b.code, reason: b.reason, recordCount: Number(b.record_count), submittedAt: b.submitted_at,
-      waitingDays: Number(b.waiting_days), createdBy: b.created_by_email,
-    })),
     ...(director && {
       labelProposals: director.labels.map((l) => ({ id: String(l.id), labelCode: l.label_code, versionNo: l.version_no, proposalType: l.proposal_type,
         submittedAt: l.submitted_at, waitingDays: Number(l.waiting_days) })),
-      disposalsLevel2: director.level2.map((b) => ({ code: b.code, department: b.department_code, recordCount: Number(b.record_count),
-        level1ApprovedAt: b.level1_approved_at, waitingDays: Number(b.waiting_days) })),
+      disposalsPending: director.pending.map((b) => ({ code: b.code, department: b.department_code, recordCount: Number(b.record_count),
+        submittedAt: b.submitted_at, waitingDays: Number(b.waiting_days) })),
       disposalsScheduled: director.scheduled.map((b) => ({ code: b.code, department: b.department_code, recordCount: Number(b.record_count),
         scheduledAt: b.scheduled_at, minutesLeft: Math.max(0, Number(b.minutes_left)) })),
     }),

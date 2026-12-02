@@ -23,21 +23,17 @@ export async function createBatch(req, res) {
   res.status(201).json(await service.createBatch(actorFromReq(req), req.user, req.input.body));
 }
 
-// PATCH /api/disposals/:code, POST /:code/{cancel,submit,exclusions,exclusions/remove,approve-level-1,return-level-1,approve-level-2,return-level-2,revoke}
+// PATCH /api/disposals/:code, POST /:code/{cancel,submit,approve,return,revoke}
 export const updateBatch = action(service.updateBatch);
 export const cancelBatch = action(service.cancelBatch);
 export const submitBatch = action((a, u, c) => service.submitBatch(a, u, c));
-export const requestExclusion = action(service.requestExclusion);
-export const removeExclusion = action(service.removeExclusion);
-export const approveLevel1 = action(service.approveLevel1);
-export const returnLevel1 = action(service.returnLevel1);
-export const approveLevel2 = action(service.approveLevel2);
-export const returnLevel2 = action(service.returnLevel2);
+export const approveBatch = action(service.approveBatch);
+export const returnBatch = action(service.returnBatch);
 export const revokeBatch = action(service.revokeBatch);
 
 // GET /api/disposals/:code/certificate
 export async function downloadCertificate(req, res) {
-  const out = await download(actorFromReq(req), req.input.params.code);
+  const out = await download(actorFromReq(req), req.user, req.scope, req.input.params.code);
   res.set({
     'Content-Type': 'application/pdf',
     'Content-Length': out.buffer.length,
@@ -51,5 +47,5 @@ export async function downloadCertificate(req, res) {
 // GET /api/disposals/:code/export?format=xlsx|pdf
 export async function exportBatch(req, res) {
   const { code } = req.input.params;
-  sendExport(res, await service.exportBatch(actorFromReq(req), req.user, code, req.input.query.format), `danh-muc-${code}`);
+  sendExport(res, await service.exportBatch(actorFromReq(req), req.user, req.scope, code, req.input.query.format), `danh-muc-${code}`);
 }

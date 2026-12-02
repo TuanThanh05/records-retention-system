@@ -8,7 +8,7 @@ import path from 'node:path';
 import { createApp } from '../src/app.js';
 import { pool, closeDb } from '../src/config/database.js';
 import { env } from '../src/config/env.js';
-import { ROLE, createUser, createDepartment, login, sessionWithRoles, adminSession, lastAudit } from './helpers/fixtures.js';
+import { ROLE, createUser, createDepartment, login, adminSession, directorSession, lastAudit } from './helpers/fixtures.js';
 import { createUsableType } from './helpers/catalog.js';
 
 const app = createApp();
@@ -43,18 +43,17 @@ async function xlsxRows(buffer) {
 let dept;
 let emp;
 let head;
-let officer;
+let director;
 let admin;
 let type;
 let codes;
 
 beforeAll(async () => {
   type = await createUsableType(app, { retentionYears: 1 });
-  dept = await createDepartment();
+  dept = type.department;
   emp = await userIn(dept.id, [ROLE.EMPLOYEE]);
-  head = await userIn(dept.id, [ROLE.DEPARTMENT_HEAD]);
-  const o = await sessionWithRoles(app, [ROLE.RECORDS_OFFICER]);
-  officer = { user: o.user, api: as(o.cookie) };
+  head = { user: type.head.user, api: as(type.head.cookie) };
+  director = as((await directorSession(app)).cookie);
   admin = as((await adminSession(app)).cookie);
   codes = [];
   for (const t of ['Hóa đơn 01', 'Hóa đơn 02', 'Hóa đơn 03']) {
@@ -82,13 +81,13 @@ describe('Thống kê (BM13)', () => {
     expect((await emp.api.get('/api/reports/summary')).status).toBe(403);
   });
 
-  it('Cán bộ lưu trữ: toàn doanh nghiệp, chia theo phòng, đợt hủy, gia hạn trong kỳ', async () => {
-    const r = await officer.api.get('/api/reports/summary', { from: '2026-01-01', to: '2026-12-31' });
+  it('Giám đốc: toàn doanh nghiệp, chia theo phòng, đợt hủy, gia hạn trong kỳ', async () => {
+    const r = await director.get('/api/reports/summary', { from: '2026-01-01', to: '2026-12-31' });
     expect(r.body.scope).toBe('ALL');
     expect(r.body.byDepartment.find((d) => d.code === dept.code)).toMatchObject({ total: 3 });
-    expect(Object.keys(r.body.batchesByStatus)).toContain('COMPLETED');
+    expect(Object.keys(r.body.batchesByStatus)).toEqual(['DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'COMPLETED', 'CANCELLED']);
     expect(r.body.extensions.period).toEqual({ from: '2026-01-01', to: '2026-12-31' });
-    expect((await officer.api.get('/api/reports/summary', { from: '2026-12-31', to: '2026-01-01' })).status).toBe(422);
+    expect((await director.get('/api/reports/summary', { from: '2026-12-31', to: '2026-01-01' })).status).toBe(422);
   });
 });
 
@@ -107,7 +106,7 @@ describe('Xuất file', () => {
   });
 
   it('xuất PDF; phòng khác không thấy hồ sơ của phòng này', async () => {
-    const p = await officer.api.raw('/api/records/export', { format: 'pdf', q: codes[0] });
+    const p = await director.raw('/api/records/export', { format: 'pdf', q: codes[0] });
     expect(p.body.subarray(0, 5).toString()).toBe('%PDF-');
     const otherHead = await userIn((await createDepartment()).id, [ROLE.DEPARTMENT_HEAD]);
     const rows = await xlsxRows((await otherHead.api.raw('/api/records/export', { q: codes[0] })).body);
@@ -115,18 +114,18 @@ describe('Xuất file', () => {
   });
 
   it('xuất danh mục đề nghị hủy BM05 của một đợt', async () => {
-    await officer.api.post('/api/retention/eligibility', { recordCodes: codes.slice(0, 2), eligible: true }).expect(200);
-    const b = (await officer.api.post('/api/disposals', { departmentCode: dept.code, reason: 'Hóa đơn hết thời hạn lưu trữ', recordCodes: codes.slice(0, 2) })).body.code;
-    const r = await officer.api.raw(`/api/disposals/${b}/export`, { format: 'xlsx' });
+    await head.api.post('/api/retention/eligibility', { recordCodes: codes.slice(0, 2), eligible: true }).expect(200);
+    const b = (await head.api.post('/api/disposals', { reason: 'Hóa đơn hết thời hạn lưu trữ', recordCodes: codes.slice(0, 2) })).body.code;
+    const r = await head.api.raw(`/api/disposals/${b}/export`, { format: 'xlsx' });
     expect(r.status).toBe(200);
     const rows = await xlsxRows(r.body);
     expect(rows.find((x) => x[0] === 'Mã đợt hủy')[1]).toBe(b);
     const header = rows.findIndex((x) => x[0] === 'STT');
     expect(rows.slice(header + 1)).toHaveLength(2);
     expect(rows[header + 1][7]).toBe(1);
-    expect((await officer.api.raw(`/api/disposals/${b}/export`, { format: 'pdf' })).body.subarray(0, 5).toString()).toBe('%PDF-');
+    expect((await director.raw(`/api/disposals/${b}/export`, { format: 'pdf' })).body.subarray(0, 5).toString()).toBe('%PDF-');
     expect(await lastAudit('DISPOSAL_BATCH_EXPORT', b)).toBeTruthy();
-    expect((await head.api.get(`/api/disposals/${b}/export`)).status).toBe(403);
+    expect((await emp.api.get(`/api/disposals/${b}/export`)).status).toBe(403);
   });
 });
 
@@ -136,7 +135,7 @@ describe.skipIf(!hasMysqldump)('Sao lưu (5.5 CN7)', () => {
     const old = path.join(env.BACKUP_DIR, 'rr-backup-2020-01-01T00-00-00Z.rrbk');
     await writeFile(old, 'cũ');
     await utimes(old, new Date('2020-01-01'), new Date('2020-01-01'));
-    expect((await officer.api.post('/api/admin/backups/run')).status).toBe(403);
+    expect((await director.post('/api/admin/backups/run')).status).toBe(403);
     const r = await admin.post('/api/admin/backups/run');
     expect(r.status).toBe(200);
     expect(r.body.result).toBe('SUCCESS');

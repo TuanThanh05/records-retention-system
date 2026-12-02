@@ -47,7 +47,7 @@ records-retention-system/
   .env.example         biến cho docker compose (MYSQL_ROOT_PASSWORD)
   .gitignore           dùng chung cho cả repo
   database/            records_retention.sql – nguồn chuẩn của CSDL (bảng, trigger, thủ tục, tài khoản)
-  docs/                ke-hoach.md, quy-uoc-code.md, danh-sach-ham.md, api.http, openapi.json, frontend/ (kế hoạch FE, hướng dẫn, màn hình theo vai trò, danh sách API)
+  docs/                ke-hoach.md, thay-doi-bo-cblt.md, quy-uoc-code.md, danh-sach-ham.md, api.http, openapi.json, frontend/ (kế hoạch FE, hướng dẫn, màn hình theo vai trò, danh sách API)
   backend/
     src/
       config/          env.js, database.js (pool)
@@ -92,7 +92,7 @@ P0 = bắt buộc để demo luồng chính. P1 = làm nếu còn thời gian.
 | 5 | Records | Tạo, sửa khi Đang sử dụng, hủy bỏ hồ sơ tạo nhầm; gửi/rút yêu cầu lưu trữ; duyệt/từ chối (gắn phiên bản nhãn, tính mốc và ngày hết hạn); Trưởng phòng đánh dấu hết hiệu lực; tra cứu có lọc, phân trang, tìm "chứa chuỗi" (LIKE) | P0 |
 | 6 | Files | Tải lên (magic bytes, dung lượng, số file, sha256, mã hóa AES-GCM); tải về (giải mã, kiểm tra auth_tag); gỡ file; phiên bản mới | P0 |
 | 7 | Job quét hạn | Hằng ngày: ARCHIVED → EXPIRED khi đến hạn; cảnh báo trước N ngày (`is_warned`); ghi `job_runs` | P0 |
-| 8 | Rà soát hết hạn | Cán bộ lưu trữ xem hồ sơ hết hạn, đặt/bỏ dấu đủ điều kiện hủy | P0 |
+| 8 | Rà soát hết hạn | Trưởng phòng xem hồ sơ hết hạn của phòng, đặt/bỏ dấu đủ điều kiện hủy (trước 02/12 là Cán bộ lưu trữ) | P0 |
 | 9 | Disposals | Lập đợt (Nháp), thêm/bỏ hồ sơ, gửi. Cấp 1 (Trưởng phòng): duyệt, đề nghị loại, trả lại. Cấp 2 (Giám đốc): duyệt (`scheduled_at = duyệt + DISPOSAL_WAIT_DAYS`), trả lại, thu hồi. Hủy bỏ đợt | P0 |
 | 10 | Job thực hiện hủy | Đợt APPROVED đã đến `scheduled_at`: kiểm tra phong tỏa lần cuối → xóa `wrapped_key` (hủy bằng mật mã) → xóa bản mã trên đĩa, `is_purged` → che tiêu đề nếu nhãn có dữ liệu cá nhân → `DISPOSED`. Có thử lại (`attempt_count`) | P0 |
 | 11 | Certificates | Lập biên bản BM16: snapshot JSON, sinh PDF, lưu sha256, đợt → COMPLETED; tải biên bản | P0 |
@@ -184,6 +184,14 @@ Những chỗ code đã khác hoặc chi tiết hơn báo cáo; nhóm sửa báo
 | 34 | Báo cáo bản v12 (`hoan-thien-v12.docx`) | Sửa các chỗ sai so với hệ thống và lỗi soạn thảo liệt kê trong tài liệu `sua-bao-cao-v12.md` của nhóm: điểm neo, Bảng 3.24 API, bảng `legal_holds`, giờ chạy 00:00, node-cron, 403/404, MH07… | 30/11 | [ ] |
 | 35 | Điểm neo nhật ký (MT6, 7.1 số 5, 7.2 số 6, 7.3 b, MH07, Bảng 3.24) | Đã làm thật (cách 1): giữ các đoạn về điểm neo; API là `GET /api/audit/anchors`, `POST /api/audit/anchors/verify`, `GET /api/audit/anchors/file`, chạy tay `POST /api/admin/jobs/audit-anchor/run`; tệp `audit-anchors.log` trong `ANCHOR_DIR`; neo lúc 23:55 và sau mỗi lần kiểm tra toàn vẹn ra INTACT đến đầu chuỗi | 01/12 | [ ] |
 | 36 | Chương 3 – thiết kế CSDL, bảng `job_runs` | `job_name` thêm giá trị `AUDIT_ANCHOR` (tác vụ neo nhật ký) | 01/12 | [ ] |
+| 37 | Chương 3 / Chương 4 – thiết kế giao diện (danh sách màn hình, MH…) | Đối chiếu với giao diện đã làm: Nhật ký gồm 3 tab (Nhật ký, Kiểm tra toàn vẹn, Điểm neo); Quản trị gồm 5 tab (Phòng ban, Tài khoản, Tham số, Tác vụ định kỳ, Sao lưu); Thống kê một màn, Trưởng phòng xem phòng mình, Giám đốc xem toàn doanh nghiệp (sau thay đổi #40). Thay hình minh họa bằng ảnh chụp từ bản build | 02/12 | [ ] |
+| 38 | Chương 2 – 5.5 chức năng 3 (Tạo tài khoản, đặt lại mật khẩu) | Ghi rõ: mật khẩu tạm chỉ hiện **một lần** trong hộp thoại, quản trị viên giao trực tiếp; người dùng bị buộc đổi ở lần đăng nhập đầu. Khóa, đặt lại mật khẩu, đổi vai trò đều đăng xuất mọi phiên của tài khoản; quản trị viên không tự khóa, tự đặt lại mật khẩu hay tự đổi vai trò của mình | 02/12 | [ ] |
+| 39 | Chương 2 – 7.2 yêu cầu số 20 (Triển khai) | Mục 31 còn dở: giao diện hiện chạy bằng `npm run dev` / `vite preview`; nếu báo cáo ghi Nginx phục vụ giao diện thì cần thêm service frontend + Nginx vào `compose.yaml`, hoặc sửa câu chữ cho khớp | 02/12 | [ ] |
+| 40 | **Toàn báo cáo – bỏ vai trò Cán bộ lưu trữ** (xem `docs/thay-doi-bo-cblt.md`) | Còn 4 tác nhân: Nhân viên, Trưởng phòng, Giám đốc, Quản trị hệ thống. Chương 1: danh sách tác nhân. Chương 2: bỏ mục 5.3, chuyển chức năng sang 5.2 (Trưởng phòng: danh mục, đề xuất nhãn, rà soát hết hạn, đánh dấu đủ điều kiện hủy, lập / sửa / gửi / hủy bỏ đợt, tải biên bản – đều trong phòng mình) và 5.4 (Giám đốc: duyệt lưu trữ hồ sơ do Trưởng phòng tạo, phê duyệt / trả lại đợt hủy). Chương 3: sơ đồ và bảng use case, bảng phân quyền | 02/12 | [ ] |
+| 41 | Chương 2 – QT4.1, BM12, BM16, BM17 | Đợt hủy **một cấp duyệt**: Trưởng phòng lập và gửi → Giám đốc phê duyệt hoặc trả lại → chờ `DISPOSAL_WAIT_DAYS` → hủy. Bỏ duyệt cấp 1, bỏ "đề nghị loại / bỏ đề nghị loại" (Trưởng phòng tự bớt hồ sơ khi còn Nháp). BM16 phần xét duyệt còn 1 dòng (Giám đốc), ký xác nhận còn người lập và người phê duyệt. Lý do bù cho việc bớt một cấp: thời gian chờ, Giám đốc thu hồi được, phong tỏa chặn đến phút cuối, nhật ký không sửa được | 02/12 | [ ] |
+| 42 | Chương 3 – thiết kế CSDL | `roles` còn 4 giá trị; `record_groups` thêm `department_id` (nhóm thuộc phòng; loại tài liệu, nhãn theo nhóm); hồ sơ chỉ dùng loại tài liệu của phòng mình (thủ tục `sp_check_type_department`); `disposal_batches`: trạng thái `DRAFT / PENDING_APPROVAL / APPROVED / COMPLETED / CANCELLED`, cột `approver_id`, `approved_at`, `approval_comment` thay các cột cấp 1, cấp 2; `disposal_batch_records`: bỏ `EXCLUDED` và `exclusion_requested`, `exclusion_reason` đổi thành `withdraw_reason`; quyền `DISPOSAL.APPROVE_LEVEL_1/2` thay bằng `DISPOSAL.APPROVE` | 02/12 | [ ] |
+| 43 | Chương 2 – 5.2 CN5, 5.4 | Hồ sơ do Trưởng phòng tạo: **Giám đốc** duyệt lưu trữ (trước là Cán bộ lưu trữ); hàng chờ của Giám đốc có thêm mục này | 02/12 | [ ] |
+| 44 | Mục 7 cũ: #11, #14, #15, #19, #20, #21, #22, #23, #28, #37 | Các mục này nhắc tới Cán bộ lưu trữ hoặc duyệt cấp 1: khi sửa báo cáo, viết theo phân vai mới (#40–#43); riêng #20 (bỏ đề nghị loại) không còn áp dụng | 02/12 | [ ] |
 
 ---
 
@@ -215,3 +223,4 @@ Những chỗ code đã khác hoặc chi tiết hơn báo cáo; nhóm sửa báo
 | 01/12/2026 | Hủy bỏ hồ sơ tạo nhầm chỉ khi hồ sơ chưa từng gửi lưu trữ (`submitted_at IS NULL`), đã gửi rồi bị trả về thì 409 | Đúng báo cáo (QT1 e, 5.1 CN10, 7.1 số 4) |
 | 01/12/2026 | Frontend chuyển sang React theo báo cáo, làm theo phần việc FE-01…FE-08: thêm `docs/quy-uoc-code.md` (quy ước chung, công nghệ, phong cách giao diện), `docs/frontend/ke-hoach-frontend.md` (đặc tả, điều kiện xong, nhật ký quyết định), phần Frontend trong `danh-sach-ham.md`; `huong-dan-frontend.md` trỏ về hai tài liệu này; danh sách API lên 102 | Thống nhất một nguồn đặc tả cho người và công cụ cùng làm; bản HTML thuần chỉ giữ làm tham khảo |
 | 01/12/2026 | Thêm nhánh tích hợp `frontend` (tạo lại từ `main`): các nhánh `feature/fe-...` merge vào `frontend`, xong toàn bộ giao diện mới merge vào `main` | `main` chỉ nhận giao diện hoàn chỉnh, tránh trang dở dang |
+| 02/12/2026 | **Bỏ vai trò Cán bộ lưu trữ**, gộp vào Trưởng phòng; đợt hủy còn 1 cấp duyệt (Giám đốc); danh mục, nhãn theo phòng; hồ sơ của Trưởng phòng do Giám đốc duyệt. Sửa CSDL, backend, 159 test qua; tài liệu thiết kế `docs/thay-doi-bo-cblt.md`; giao diện làm sau ở FE-09 | Góp ý của bạn kiểm thử, nhóm duyệt: Trưởng phòng hiểu nội dung tài liệu của phòng hơn |

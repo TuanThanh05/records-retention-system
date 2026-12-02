@@ -97,19 +97,19 @@ describe('Phòng ban (BM20)', () => {
 });
 
 describe('Tài khoản (BM21 phần A)', () => {
-  it('tạo đủ 5 vai trò qua API; mật khẩu tạm dùng được và bắt buộc đổi', async () => {
+  it('tạo đủ 4 vai trò qua API; mật khẩu tạm dùng được và bắt buộc đổi; không còn vai trò Cán bộ lưu trữ', async () => {
     const dept = await createDepartment();
     await getOrCreateDirector();
     const emp = await createViaApi(['EMPLOYEE'], dept.code);
-    const head = await createViaApi(['DEPARTMENT_HEAD'], dept.code);
-    const officer = await createViaApi(['RECORDS_OFFICER', 'EMPLOYEE'], dept.code);
+    const head = await createViaApi(['DEPARTMENT_HEAD', 'EMPLOYEE'], dept.code);
     const sysadmin = await createViaApi(['SYSTEM_ADMIN'], dept.code);
-    for (const x of [emp, head, officer, sysadmin]) {
+    for (const x of [emp, head, sysadmin]) {
       expect(x.r.status).toBe(201);
       expect(x.tempPassword.length).toBeGreaterThanOrEqual(16);
       expect(x.r.headers['cache-control']).toBe('no-store');
     }
-    expect(officer.r.body.user.roles).toEqual(['EMPLOYEE', 'RECORDS_OFFICER']);
+    expect(head.r.body.user.roles).toEqual(['EMPLOYEE', 'DEPARTMENT_HEAD']);
+    expect((await createViaApi(['RECORDS_OFFICER'], dept.code)).r.status).toBe(422);
     const { res } = await login(app, emp.email, emp.tempPassword);
     expect(res.status).toBe(200);
     expect(res.body.mustChangePassword).toBe(true);
@@ -209,20 +209,20 @@ describe('Vai trò (BM21 phần B)', () => {
     const director = await getOrCreateDirector();
     const u = await createUser({ roles: [ROLE.EMPLOYEE] });
     const { cookie: userCookie } = await login(app, u.email, u.password);
-    const r = await api().put(`/api/admin/users/${u.id}/roles`, { roles: ['EMPLOYEE', 'RECORDS_OFFICER'] });
+    const r = await api().put(`/api/admin/users/${u.id}/roles`, { roles: ['EMPLOYEE', 'DEPARTMENT_HEAD'] });
     expect(r.status).toBe(200);
-    expect(r.body).toMatchObject({ changed: true, roles: ['EMPLOYEE', 'RECORDS_OFFICER'] });
+    expect(r.body).toMatchObject({ changed: true, roles: ['EMPLOYEE', 'DEPARTMENT_HEAD'] });
     expect((await request(app).get('/api/auth/me').set('Cookie', userCookie)).status).toBe(401);
-    expect((await lastAudit('USER_ROLES_CHANGE', u.email)).details).toMatchObject({ before: ['EMPLOYEE'], after: ['EMPLOYEE', 'RECORDS_OFFICER'] });
+    expect((await lastAudit('USER_ROLES_CHANGE', u.email)).details).toMatchObject({ before: ['EMPLOYEE'], after: ['EMPLOYEE', 'DEPARTMENT_HEAD'] });
     const [[n]] = await pool.query(
       "SELECT * FROM notifications WHERE recipient_id = ? AND type = 'SYSTEM_CHANGE' AND object_code = ?", [director.id, u.email]);
-    expect(n.message).toMatch(/Cán bộ lưu trữ/);
+    expect(n.message).toMatch(/Trưởng phòng/);
     const [[hist]] = await pool.query('SELECT COUNT(*) AS n FROM user_roles WHERE user_id = ?', [u.id]);
     expect(Number(hist.n)).toBe(2);
   });
 
   it('thu hồi được ghi dấu, không xóa dòng (giữ lịch sử phân quyền)', async () => {
-    const u = await createUser({ roles: [ROLE.EMPLOYEE, ROLE.RECORDS_OFFICER] });
+    const u = await createUser({ roles: [ROLE.EMPLOYEE, ROLE.DEPARTMENT_HEAD] });
     await api().put(`/api/admin/users/${u.id}/roles`, { roles: ['EMPLOYEE'] });
     const [rows] = await pool.query('SELECT role_id, revoked_by, revoked_at FROM user_roles WHERE user_id = ? ORDER BY role_id', [u.id]);
     expect(rows).toHaveLength(2);
@@ -235,11 +235,11 @@ describe('Vai trò (BM21 phần B)', () => {
     expect(r.body.error.code).toBe('SELF_ACTION_FORBIDDEN');
   });
 
-  it('Quản trị không kiêm Giám đốc / Trưởng phòng / Cán bộ lưu trữ', async () => {
+  it('Quản trị không kiêm Giám đốc / Trưởng phòng', async () => {
     const u = await createUser({ roles: [ROLE.SYSTEM_ADMIN] });
-    const r = await api().put(`/api/admin/users/${u.id}/roles`, { roles: ['SYSTEM_ADMIN', 'RECORDS_OFFICER'] });
+    const r = await api().put(`/api/admin/users/${u.id}/roles`, { roles: ['SYSTEM_ADMIN', 'DEPARTMENT_HEAD'] });
     expect(r.status).toBe(409);
-    expect(r.body.error.message).toBe('Quản trị hệ thống không được kiêm Trưởng phòng, Cán bộ lưu trữ hoặc Giám đốc');
+    expect(r.body.error.message).toBe('Quản trị hệ thống không được kiêm Trưởng phòng hoặc Giám đốc');
   });
 
   it('mỗi phòng 1 Trưởng phòng, cả doanh nghiệp 1 Giám đốc', async () => {

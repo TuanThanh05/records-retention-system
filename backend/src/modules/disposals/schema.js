@@ -8,9 +8,8 @@ const comment = z.strictObject({ comment: z.string().trim().max(500).nullish() }
 
 export const codeParam = z.object({ code: z.string().trim().toUpperCase().regex(/^DH-[A-Z0-9]{1,10}-\d{4}-\d{3}$/, 'Mã đợt hủy không hợp lệ') });
 
-// BM05 - Lập đợt hủy: một phòng ban, lý do, ít nhất 1 hồ sơ
+// BM05 - Lập đợt hủy cho phòng của người lập: lý do, ít nhất 1 hồ sơ
 export const createBatchSchema = z.strictObject({
-  departmentCode: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{1,10}$/, 'Mã phòng ban không hợp lệ'),
   reason: reason(10, 1000, 'Lý do đề xuất hủy'),
   recordCodes: codes.refine((a) => a.length > 0, 'Chọn ít nhất 1 hồ sơ'),
 });
@@ -23,7 +22,7 @@ export const updateBatchSchema = z.strictObject({
   removeReason: reason(10, 500, 'Lý do bỏ hồ sơ').optional(),
 }).refine((v) => v.reason || v.addRecordCodes?.length || v.removeRecordCodes?.length, { message: 'Không có gì để sửa' });
 
-// Lý do bắt buộc: hủy bỏ đợt, trả lại cấp 1 / cấp 2
+// Lý do bắt buộc: hủy bỏ đợt, trả lại đợt
 export const reasonSchema = z.strictObject({ reason: reason(10, 500, 'Lý do') });
 
 // BM17 - Thu hồi quyết định hủy: lý do và xác nhận
@@ -32,16 +31,12 @@ export const revokeSchema = z.strictObject({
   confirm: z.literal(true, { message: 'Phải xác nhận thu hồi quyết định hủy' }),
 });
 
-// BM12 phần B - Đề nghị loại / bỏ đề nghị loại một hồ sơ
-export const exclusionSchema = z.strictObject({ recordCode, reason: reason(10, 500, 'Lý do loại') });
-export const removeExclusionSchema = z.strictObject({ recordCode });
-
-// BM12 phần A - Ý kiến khi đồng ý (tùy chọn)
+// BM12 - Ý kiến khi phê duyệt (tùy chọn)
 export const approveSchema = comment;
 
-// Theo dõi đợt hủy (5.3 CN16): lọc trạng thái, phòng ban, khoảng ngày lập
+// Theo dõi đợt hủy: lọc trạng thái, phòng ban (Giám đốc), khoảng ngày lập
 export const listBatchesQuery = z.object({
-  status: z.enum(['DRAFT', 'PENDING_LEVEL_1', 'PENDING_LEVEL_2', 'APPROVED', 'COMPLETED', 'CANCELLED']).optional(),
+  status: z.enum(['DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'COMPLETED', 'CANCELLED']).optional(),
   departmentCode: z.string().trim().toUpperCase().max(10).optional(),
   from: isoDate.optional(),
   to: isoDate.optional(),

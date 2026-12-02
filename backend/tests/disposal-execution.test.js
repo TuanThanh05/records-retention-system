@@ -7,8 +7,8 @@ import path from 'node:path';
 import { createApp } from '../src/app.js';
 import { pool, closeDb } from '../src/config/database.js';
 import { env } from '../src/config/env.js';
-import { ROLE, createUser, createDepartment, login, sessionWithRoles, adminSession, directorSession, lastAudit } from './helpers/fixtures.js';
-import { createUsableType } from './helpers/catalog.js';
+import { ROLE, createUser, login, adminSession, directorSession, lastAudit } from './helpers/fixtures.js';
+import { createUsableType, departmentWithHead } from './helpers/catalog.js';
 
 const app = createApp();
 const pdf = readFileSync(path.join('tests/fixtures', 'sample.pdf'));
@@ -35,7 +35,6 @@ async function userIn(departmentId, roles) {
 let dept;
 let emp;
 let head;
-let officer;
 let director;
 let admin;
 let types;
@@ -50,16 +49,15 @@ async function eligible({ personal = false, extraVersion = false, title = 'Hợp
   return r.body.code;
 }
 
-// Đưa các hồ sơ vào đợt, duyệt đủ 2 cấp, rồi lùi giờ hẹn hủy về quá khứ
+// Trưởng phòng đưa các hồ sơ vào đợt, Giám đốc phê duyệt, rồi lùi giờ hẹn hủy về quá khứ
 async function dueBatch(codes) {
   await admin.post('/api/admin/jobs/expiry-scan/run').expect(200);
-  await officer.api.post('/api/retention/eligibility', { recordCodes: codes, eligible: true }).expect(200);
-  const c = (await officer.api.post('/api/disposals', { departmentCode: dept.code, reason: 'Hồ sơ nhân sự quá hạn lưu trữ', recordCodes: codes })).body.code;
-  await officer.api.post(`/api/disposals/${c}/submit`).expect(200);
-  await head.api.post(`/api/disposals/${c}/approve-level-1`, { comment: 'Đồng ý' }).expect(200);
-  await director.api.post(`/api/disposals/${c}/approve-level-2`, { comment: 'Đồng ý hủy' }).expect(200);
+  await head.api.post('/api/retention/eligibility', { recordCodes: codes, eligible: true }).expect(200);
+  const c = (await head.api.post('/api/disposals', { reason: 'Hồ sơ nhân sự quá hạn lưu trữ', recordCodes: codes })).body.code;
+  await head.api.post(`/api/disposals/${c}/submit`).expect(200);
+  await director.api.post(`/api/disposals/${c}/approve`, { comment: 'Đồng ý hủy' }).expect(200);
   await pool.query(
-    `UPDATE disposal_batches SET level2_approved_at = level2_approved_at - INTERVAL 4 DAY, scheduled_at = UTC_TIMESTAMP(3) - INTERVAL 1 SECOND WHERE code = ?`, [c]);
+    `UPDATE disposal_batches SET approved_at = approved_at - INTERVAL 4 DAY, scheduled_at = UTC_TIMESTAMP(3) - INTERVAL 1 SECOND WHERE code = ?`, [c]);
   return c;
 }
 
@@ -73,15 +71,14 @@ async function versionsOf(code) {
 }
 
 beforeAll(async () => {
+  const plain = await createUsableType(app, { retentionYears: 1 });
   types = {
-    plain: (await createUsableType(app, { retentionYears: 1 })).type,
-    personal: (await createUsableType(app, { retentionYears: 1, containsPersonalData: true })).type,
+    plain: plain.type,
+    personal: (await createUsableType(app, { retentionYears: 1, containsPersonalData: true }, plain)).type,
   };
-  dept = await createDepartment();
+  dept = plain.department;
   emp = await userIn(dept.id, [ROLE.EMPLOYEE]);
-  head = await userIn(dept.id, [ROLE.DEPARTMENT_HEAD]);
-  const o = await sessionWithRoles(app, [ROLE.RECORDS_OFFICER]);
-  officer = { user: o.user, api: as(o.cookie) };
+  head = { user: plain.head.user, api: as(plain.head.cookie) };
   admin = as((await adminSession(app)).cookie);
   const d = await directorSession(app);
   director = { user: d.director, api: as(d.cookie) };
@@ -96,12 +93,11 @@ describe('Thực hiện hủy và lập biên bản (QT4.2, BM16)', () => {
   it('Giám đốc thấy đợt đang trong thời gian chờ ở hàng chờ duyệt', async () => {
     const tmp = await eligible({ title: 'Chờ hủy' });
     await admin.post('/api/admin/jobs/expiry-scan/run').expect(200);
-    await officer.api.post('/api/retention/eligibility', { recordCodes: [tmp], eligible: true }).expect(200);
-    const c = (await officer.api.post('/api/disposals', { departmentCode: dept.code, reason: 'Hồ sơ nhân sự quá hạn lưu trữ', recordCodes: [tmp] })).body.code;
-    await officer.api.post(`/api/disposals/${c}/submit`).expect(200);
-    await head.api.post(`/api/disposals/${c}/approve-level-1`, {}).expect(200);
-    expect((await director.api.get('/api/records/approvals')).body.disposalsLevel2.some((b) => b.code === c)).toBe(true);
-    await director.api.post(`/api/disposals/${c}/approve-level-2`, {}).expect(200);
+    await head.api.post('/api/retention/eligibility', { recordCodes: [tmp], eligible: true }).expect(200);
+    const c = (await head.api.post('/api/disposals', { reason: 'Hồ sơ nhân sự quá hạn lưu trữ', recordCodes: [tmp] })).body.code;
+    await head.api.post(`/api/disposals/${c}/submit`).expect(200);
+    expect((await director.api.get('/api/records/approvals')).body.disposalsPending.some((b) => b.code === c)).toBe(true);
+    await director.api.post(`/api/disposals/${c}/approve`, {}).expect(200);
     const q = await director.api.get('/api/records/approvals');
     const item = q.body.disposalsScheduled.find((b) => b.code === c);
     expect(item.minutesLeft).toBeGreaterThan(60 * 24);
@@ -129,7 +125,7 @@ describe('Thực hiện hủy và lập biên bản (QT4.2, BM16)', () => {
     const [[n]] = await pool.query('SELECT status, title FROM records WHERE code = ?', [plain]);
     expect(n).toMatchObject({ status: 'DISPOSED', title: 'Bảng chấm công tháng 3' });
 
-    const d = (await officer.api.get(`/api/disposals/${batch}`)).body;
+    const d = (await head.api.get(`/api/disposals/${batch}`)).body;
     expect(d.status).toBe('COMPLETED');
     expect(d.certificate.no).toMatch(/^BB-\d{4}-\d{4}$/);
     expect(d.records.every((x) => x.itemStatus === 'DISPOSED' && x.disposedAt)).toBe(true);
@@ -146,8 +142,8 @@ describe('Thực hiện hủy và lập biên bản (QT4.2, BM16)', () => {
     expect((await director.api.post(`/api/disposals/${batch}/revoke`, { reason: 'Thử thu hồi sau khi hủy', confirm: true })).status).toBe(409);
   });
 
-  it('tải biên bản: PDF đúng mã băm; chỉ Cán bộ lưu trữ; bản chụp không chứa tiêu đề đã che', async () => {
-    const res = await officer.api.raw(`/api/disposals/${batch}/certificate`);
+  it('tải biên bản: PDF đúng mã băm; Trưởng phòng phòng mình và Giám đốc tải được, phòng khác 404; bản chụp không chứa tiêu đề đã che', async () => {
+    const res = await head.api.raw(`/api/disposals/${batch}/certificate`);
     expect(res.status).toBe(200);
     expect(res.body.subarray(0, 5).toString()).toBe('%PDF-');
     const [[c]] = await pool.query('SELECT c.pdf_sha256, c.snapshot FROM disposal_certificates c JOIN disposal_batches b ON b.id = c.batch_id WHERE b.code = ?', [batch]);
@@ -157,15 +153,18 @@ describe('Thực hiện hủy và lập biên bản (QT4.2, BM16)', () => {
     expect(snap.records.map((x) => x.code).sort()).toEqual([personal, plain].sort());
     expect(snap.records.find((x) => x.code === personal)).toMatchObject({ title: personal, fileCount: 2 });
     expect(JSON.stringify(snap)).not.toContain('Nguyễn Văn A');
-    expect(snap.batch.level2.comment).toBe('Đồng ý hủy');
-    expect((await director.api.get(`/api/disposals/${batch}/certificate`)).status).toBe(403);
+    expect(snap.batch.approver.comment).toBe('Đồng ý hủy');
+    expect((await director.api.raw(`/api/disposals/${batch}/certificate`)).status).toBe(200);
+    const other = await departmentWithHead(app);
+    expect((await as(other.head.cookie).get(`/api/disposals/${batch}/certificate`)).status).toBe(404);
+    expect((await emp.api.get(`/api/disposals/${batch}/certificate`)).status).toBe(403);
     expect(await lastAudit('CERTIFICATE_DOWNLOAD', snap.certificateNo)).toBeTruthy();
   });
 
   it('biên bản bị sửa trong kho → 409, cảnh báo Giám đốc', async () => {
     const [[c]] = await pool.query('SELECT c.certificate_no, c.pdf_storage_name FROM disposal_certificates c JOIN disposal_batches b ON b.id = c.batch_id WHERE b.code = ?', [batch]);
     await writeFile(path.resolve(env.STORAGE_DIR, 'certificates', c.pdf_storage_name), Buffer.from('%PDF-1.3 bị sửa'));
-    const r = await officer.api.get(`/api/disposals/${batch}/certificate`);
+    const r = await head.api.get(`/api/disposals/${batch}/certificate`);
     expect(r.status).toBe(409);
     expect(r.body.error.code).toBe('FILE_INTEGRITY_FAILED');
     const [[{ n }]] = await pool.query("SELECT COUNT(*) AS n FROM notifications WHERE recipient_id = ? AND object_code = ? AND type = 'SECURITY_ALERT'", [director.user.id, c.certificate_no]);
@@ -178,7 +177,7 @@ describe('Thực hiện hủy và lập biên bản (QT4.2, BM16)', () => {
     const c = await dueBatch([ok, bad]);
     await pool.query("UPDATE records SET status = 'EXPIRED' WHERE code = ?", [bad]);
     expect((await runExecution()).body.result).toBe('SUCCESS');
-    const d = (await officer.api.get(`/api/disposals/${c}`)).body;
+    const d = (await head.api.get(`/api/disposals/${c}`)).body;
     expect(d.status).toBe('COMPLETED');
     expect(d.removed[0]).toMatchObject({ code: bad, itemStatus: 'WITHDRAWN' });
     expect(d.removed[0].reason).toMatch(/^Không đạt kiểm tra lần cuối/);
@@ -193,8 +192,8 @@ describe('Thực hiện hủy và lập biên bản (QT4.2, BM16)', () => {
     const c = await dueBatch([only]);
     await pool.query("UPDATE records SET status = 'EXPIRED' WHERE code = ?", [only]);
     await runExecution().expect(200);
-    const d = (await officer.api.get(`/api/disposals/${c}`)).body;
-    expect(d).toMatchObject({ status: 'DRAFT', lastReturnReason: 'Không còn hồ sơ đạt kiểm tra lần cuối', certificate: null, level2: null });
+    const d = (await head.api.get(`/api/disposals/${c}`)).body;
+    expect(d).toMatchObject({ status: 'DRAFT', lastReturnReason: 'Không còn hồ sơ đạt kiểm tra lần cuối', certificate: null, approval: null });
   });
 });
 
@@ -209,22 +208,22 @@ describe('Nhật ký và kiểm tra toàn vẹn (5.4 CN14–15, BM18–19)', () 
     expect(all.body.items.every((i) => i.action === 'RECORD_DISPOSE' && i.hash.length === 64)).toBe(true);
     const [[last]] = await pool.query("SELECT action, user_id FROM audit_logs ORDER BY seq DESC LIMIT 1");
     expect(last.action).toBe('AUDIT_VIEW');
-    expect((await officer.api.get('/api/audit/logs')).status).toBe(403);
+    expect((await head.api.get('/api/audit/logs')).status).toBe(403);
     expect((await director.api.get('/api/audit/logs', { from: '2026-12-01T00:00:00Z', to: '2026-11-01T00:00:00Z' })).status).toBe(422);
   });
 
   it('kiểm tra toàn vẹn toàn bộ chuỗi → INTACT; lưu lịch sử; phạm vi sai → 422', async () => {
-    const [[head]] = await pool.query('SELECT last_seq FROM audit_chain_head WHERE id = 1');
+    const [[chain]] = await pool.query('SELECT last_seq FROM audit_chain_head WHERE id = 1');
     const r = await director.api.post('/api/audit/verify', {});
     expect(r.status).toBe(200);
     expect(r.body).toMatchObject({ result: 'INTACT', fromSeq: 1, firstBad: null });
-    expect(r.body.checkedCount).toBe(Number(head.last_seq));
+    expect(r.body.checkedCount).toBe(Number(chain.last_seq));
     expect(r.body.lastHash).toMatch(/^[0-9a-f]{64}$/);
     const part = await admin.post('/api/audit/verify', { fromSeq: 2, toSeq: 5 });
     expect(part.body).toMatchObject({ result: 'INTACT', checkedCount: 4 });
     expect((await admin.post('/api/audit/verify', { fromSeq: 5, toSeq: 2 })).status).toBe(422);
     const checks = await admin.get('/api/audit/checks');
     expect(checks.body.items[0]).toMatchObject({ fromSeq: 2, toSeq: 5, result: 'INTACT' });
-    expect((await officer.api.post('/api/audit/verify', {})).status).toBe(403);
+    expect((await head.api.post('/api/audit/verify', {})).status).toBe(403);
   });
 });

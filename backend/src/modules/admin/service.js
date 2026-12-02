@@ -11,7 +11,7 @@ import { runBackup, listBackups as listBackupFiles } from '../../jobs/backup.js'
 import { runAuditAnchor } from '../../jobs/auditAnchor.js';
 
 const ROLE_NAMES = {
-  EMPLOYEE: 'Nhân viên', DEPARTMENT_HEAD: 'Trưởng phòng', RECORDS_OFFICER: 'Cán bộ lưu trữ',
+  EMPLOYEE: 'Nhân viên', DEPARTMENT_HEAD: 'Trưởng phòng',
   DIRECTOR: 'Giám đốc', SYSTEM_ADMIN: 'Quản trị hệ thống',
 };
 const userCode = (email) => email.slice(0, 50);

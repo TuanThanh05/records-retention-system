@@ -1,9 +1,8 @@
 const BATCH = `SELECT b.*, d.code AS department_code, d.name AS department_name,
-    c.email AS created_by_email, c.full_name AS created_by_name, a1.email AS level1_email, a1.full_name AS level1_name,
-    a2.email AS level2_email, a2.full_name AS level2_name,
+    c.email AS created_by_email, c.full_name AS created_by_name, a.email AS approver_email, a.full_name AS approver_name,
     (SELECT COUNT(*) FROM disposal_batch_records x WHERE x.batch_id = b.id AND x.item_status = 'INCLUDED') AS included_count
   FROM disposal_batches b JOIN departments d ON d.id = b.department_id JOIN users c ON c.id = b.created_by
-  LEFT JOIN users a1 ON a1.id = b.level1_approver_id LEFT JOIN users a2 ON a2.id = b.level2_approver_id`;
+  LEFT JOIN users a ON a.id = b.approver_id`;
 
 // Đợt hủy theo mã (forUpdate: khóa dòng đợt)
 export async function findBatch(conn, code, { forUpdate = false } = {}) {
@@ -59,36 +58,17 @@ export async function updateBatch(conn, id, fields) {
     [...cols.filter((c) => fields[c] !== 'NOW').map((c) => fields[c]), id]);
 }
 
-// Đặt trạng thái dòng đợt-hồ sơ (WITHDRAWN / EXCLUDED kèm lý do); đề nghị loại hết tác dụng
+// Rút hồ sơ khỏi đợt kèm lý do (không xóa dòng, để giữ dấu vết)
 export async function setItemStatus(conn, batchId, recordIds, status, reason) {
   if (!recordIds.length) return;
-  await conn.query('UPDATE disposal_batch_records SET item_status = ?, exclusion_reason = ?, exclusion_requested = FALSE WHERE batch_id = ? AND record_id IN (?)',
+  await conn.query('UPDATE disposal_batch_records SET item_status = ?, withdraw_reason = ? WHERE batch_id = ? AND record_id IN (?)',
     [status, reason, batchId, recordIds]);
-}
-
-// Đánh / bỏ đề nghị loại của Trưởng phòng trên một dòng
-export async function setExclusion(conn, batchId, recordId, requested, reason) {
-  await conn.query('UPDATE disposal_batch_records SET exclusion_requested = ?, exclusion_reason = ? WHERE batch_id = ? AND record_id = ?',
-    [requested, requested ? reason : null, batchId, recordId]);
-}
-
-// Bỏ mọi đề nghị loại của đợt (khi trả lại cấp 1)
-export async function clearExclusions(conn, batchId) {
-  await conn.query(
-    "UPDATE disposal_batch_records SET exclusion_requested = FALSE, exclusion_reason = NULL WHERE batch_id = ? AND item_status = 'INCLUDED' AND exclusion_requested",
-    [batchId]);
 }
 
 // Chuyển trạng thái nhiều hồ sơ
 export async function setRecordsStatus(conn, recordIds, status) {
   if (!recordIds.length) return;
   await conn.query('UPDATE records SET status = ? WHERE id IN (?)', [status, recordIds]);
-}
-
-// Bỏ dấu đủ điều kiện hủy (hồ sơ bị Trưởng phòng loại)
-export async function clearEligible(conn, recordIds) {
-  if (!recordIds.length) return;
-  await conn.query('UPDATE records SET is_disposal_eligible = FALSE, eligible_marked_by = NULL, eligible_marked_at = NULL WHERE id IN (?)', [recordIds]);
 }
 
 // Danh sách đợt có lọc; departmentId khác null thì chỉ phòng đó
@@ -115,17 +95,6 @@ export async function batchHistory(conn, code) {
   return rows;
 }
 
-// Đợt chờ Trưởng phòng duyệt cấp 1 (không gồm đợt do chính người duyệt lập), chờ lâu nhất trước
-export async function pendingLevel1(conn, departmentId, excludeUserId) {
-  const [rows] = await conn.query(
-    `SELECT b.code, b.reason, b.submitted_at, u.email AS created_by_email,
-            (SELECT COUNT(*) FROM disposal_batch_records x WHERE x.batch_id = b.id AND x.item_status = 'INCLUDED') AS record_count,
-            DATEDIFF(DATE(UTC_TIMESTAMP() + INTERVAL 7 HOUR), DATE(b.submitted_at + INTERVAL 7 HOUR)) AS waiting_days
-     FROM disposal_batches b JOIN users u ON u.id = b.created_by
-     WHERE b.status = 'PENDING_LEVEL_1' AND b.department_id = ? AND b.created_by <> ? ORDER BY b.submitted_at`, [departmentId, excludeUserId]);
-  return rows;
-}
-
 // Các đợt chưa kết thúc đang chứa hồ sơ (dùng khi phong tỏa để rút hồ sơ khỏi đợt)
 export async function openBatchesOf(conn, recordIds) {
   if (!recordIds.length) return [];
@@ -137,20 +106,20 @@ export async function openBatchesOf(conn, recordIds) {
   return rows;
 }
 
-// Hàng chờ của Giám đốc: đề xuất nhãn Chờ duyệt, đợt Chờ duyệt cấp 2, đợt Đã phê duyệt đang trong thời gian chờ
+// Hàng chờ của Giám đốc: đề xuất nhãn Chờ duyệt, đợt Chờ phê duyệt, đợt Đã phê duyệt đang trong thời gian chờ
 export async function directorQueue(conn) {
   const days = (col) => `DATEDIFF(DATE(UTC_TIMESTAMP() + INTERVAL 7 HOUR), DATE(${col} + INTERVAL 7 HOUR))`;
   const count = "(SELECT COUNT(*) FROM disposal_batch_records x WHERE x.batch_id = b.id AND x.item_status = 'INCLUDED')";
   const [labels] = await conn.query(
     `SELECT v.id, l.code AS label_code, v.version_no, v.proposal_type, v.submitted_at, ${days('v.submitted_at')} AS waiting_days
      FROM label_versions v JOIN retention_labels l ON l.id = v.label_id WHERE v.status = 'PENDING' ORDER BY v.submitted_at`);
-  const [level2] = await conn.query(
-    `SELECT b.code, d.code AS department_code, b.level1_approved_at, ${count} AS record_count, ${days('b.level1_approved_at')} AS waiting_days
-     FROM disposal_batches b JOIN departments d ON d.id = b.department_id WHERE b.status = 'PENDING_LEVEL_2' ORDER BY b.level1_approved_at`);
+  const [pending] = await conn.query(
+    `SELECT b.code, d.code AS department_code, b.submitted_at, ${count} AS record_count, ${days('b.submitted_at')} AS waiting_days
+     FROM disposal_batches b JOIN departments d ON d.id = b.department_id WHERE b.status = 'PENDING_APPROVAL' ORDER BY b.submitted_at`);
   const [scheduled] = await conn.query(
     `SELECT b.code, d.code AS department_code, b.scheduled_at, ${count} AS record_count,
             TIMESTAMPDIFF(MINUTE, UTC_TIMESTAMP(3), b.scheduled_at) AS minutes_left
      FROM disposal_batches b JOIN departments d ON d.id = b.department_id
      WHERE b.status = 'APPROVED' AND b.started_at IS NULL ORDER BY b.scheduled_at`);
-  return { labels, level2, scheduled };
+  return { labels, pending, scheduled };
 }

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const ROLE_CODES = ['EMPLOYEE', 'DEPARTMENT_HEAD', 'RECORDS_OFFICER', 'DIRECTOR', 'SYSTEM_ADMIN'];
+const ROLE_CODES = ['EMPLOYEE', 'DEPARTMENT_HEAD', 'DIRECTOR', 'SYSTEM_ADMIN'];
 const deptCode = z.string().trim().toUpperCase().regex(/^[A-Z0-9]{1,10}$/, 'Mã phòng ban: chữ in hoa hoặc số, tối đa 10 ký tự');
 const roleList = z.array(z.enum(ROLE_CODES)).min(1, 'Chọn ít nhất 1 vai trò').transform((a) => [...new Set(a)]);
 
