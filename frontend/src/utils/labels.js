@@ -245,3 +245,6 @@ export const AUDIT_ACTION_VN = {
   AUDIT_ANCHOR_VERIFY: 'Đối chiếu điểm neo',
   AUDIT_ANCHOR_DOWNLOAD: 'Tải tệp neo',
 }
+
+export const DEPARTMENT_VN = { ACTIVE: 'Hoạt động', INACTIVE: 'Ngừng hoạt động' }
+export const RUN_TYPE_VN = { SCHEDULED: 'Theo lịch', MANUAL: 'Chạy tay' }

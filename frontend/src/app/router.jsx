@@ -1,3 +1,4 @@
+import { adminTabs } from '../pages/admin/AdminTabs'
 import { AuditTabs } from '../pages/audit/AuditTabs'
 import { Integrity } from '../pages/audit/Integrity'
 import { Anchors } from '../pages/audit/Anchors'
@@ -40,6 +41,7 @@ export const router = createBrowserRouter([
     { path: '/disposals/:code', element: <RequirePermission anyOf={['DISPOSAL.VIEW']}><DisposalDetail /></RequirePermission> },
     ...menu.filter((item) => item.path !== '/audit').map(({ path, anyOf, element }) => ({
       path,
+      children: path === '/admin' ? adminTabs.map((tab) => ({ path: tab.key, element: tab.element })) : undefined,
       element: <RequirePermission anyOf={anyOf}>{element}</RequirePermission>,
     })),
     { path: '/audit', element: <AuditTabs />, children: [
