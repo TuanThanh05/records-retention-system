@@ -44,7 +44,8 @@ Gặp chỗ đặc tả không rõ hoặc thiếu API: **dừng lại và hỏi*
 | FE-06 | Đợt hủy: lập, duyệt cấp 1 / cấp 2, thu hồi, biên bản, xuất BM05 | `feature/fe-06-dot-huy` | FE-05 | Sẵn sàng | [x] 02/12 |
 | FE-07 | Nhật ký, kiểm tra toàn vẹn, điểm neo | `feature/fe-07-nhat-ky` | FE-01 | Sẵn sàng | [x] 02/12 |
 | FE-08 | Quản trị (phòng ban, tài khoản, vai trò, tham số, tác vụ, sao lưu) và thống kê | `feature/fe-08-quan-tri` | FE-01 | Sẵn sàng | [x] 02/12 |
-| FE-09 | Bỏ vai trò Cán bộ lưu trữ: đợt hủy một cấp, hàng chờ của Giám đốc, danh mục và nhãn theo phòng, 4 vai trò | `feature/fe-09-bo-cblt` | FE-08, `feature/be-bo-cblt` | Sẵn sàng | [ ] |
+| FE-09 | Bỏ vai trò Cán bộ lưu trữ: đợt hủy một cấp, hàng chờ của Giám đốc, danh mục và nhãn theo phòng, 4 vai trò | `feature/fe-09-bo-cblt` | FE-08, `feature/be-bo-cblt` | Sẵn sàng | [x] 02/12 |
+| FE-10 | Một vai trò mỗi tài khoản, Giám đốc không chọn phòng (Ban Giám đốc), trang rộng hết màn hình, Đổi mật khẩu nằm giữa | `feature/fe-10-mot-vai-tro` | FE-09, `feature/be-mot-vai-tro` | Sẵn sàng | [ ] |
 
 "Phác thảo" nghĩa là mới có phạm vi. Đặc tả chi tiết sẽ được viết trước khi giao làm.
 
@@ -1104,6 +1105,81 @@ grep -rnE "RECORDS_OFFICER|LEVEL_1|LEVEL_2|level1|level2|exclusion|Exclusion|dis
 9. Quản trị → Tài khoản: ô vai trò còn 4; chọn Quản trị hệ thống thì khóa Trưởng phòng và Giám đốc. Bộ lọc vai trò còn 4 lựa chọn.
 10. Lệnh `grep` ở trên không ra dòng nào; build, lint qua; bản build không trang trắng, không lỗi console ở mọi trang đã sửa, với cả 4 vai trò.
 
+### FE-10 – Một vai trò mỗi tài khoản, Giám đốc không chọn phòng, chỉnh bố cục
+
+**Mục tiêu:** Sửa giao diện theo các góp ý sau FE-09:
+1. Mỗi tài khoản đúng một vai trò.
+2. Giám đốc không chọn phòng: máy chủ tự xếp vào Ban Giám đốc (`BGD`).
+3. Trang rộng hết màn hình, để bảng nhiều cột (như Nhật ký của Quản trị) không bị hẹp.
+4. Trang Đổi mật khẩu nằm giữa màn hình.
+
+**Nhánh:** `feature/fe-10-mot-vai-tro`, tạo từ `main` **sau khi** nhánh backend `feature/be-mot-vai-tro` đã merge. Pull Request vào `main`.
+
+**Trước khi làm:** nạp lại CSDL (`docker compose down -v && docker compose up -d`, rồi `npm run init-admin`), vì cấu trúc bảng `user_roles` đã đổi. **Không** chạy `npm test` của backend trên CSDL đang dùng để kiểm giao diện: test sinh dữ liệu rác vào nhật ký, mà nhật ký thì không xóa được.
+
+**API đã đổi** (chi tiết trong `danh-sach-api.md`, API 5, 6, 11, 17):
+
+| API | Thay đổi |
+|---|---|
+| `POST /admin/users` | Gửi `role` (một chuỗi) thay `roles` (mảng). `departmentCode` bắt buộc khi `role` khác `DIRECTOR`; với `DIRECTOR` thì **không gửi** (gửi là 422 ở ô `departmentCode`) |
+| `PUT /admin/users/{id}/roles` | Gửi `{ role }` thay `{ roles }`. Đổi sang hoặc đổi từ `DIRECTOR` bị 409 |
+| `GET /admin/departments` | Mỗi phòng có thêm `board` (`true` là Ban Giám đốc) |
+| `POST /admin/departments` | Mã `BGD` bị 409 |
+| `PATCH /admin/users/{id}` | Giám đốc đổi phòng bị 409; tài khoản khác chọn `BGD` bị 422 |
+| Phản hồi tài khoản, `GET /auth/me` | Vẫn là mảng `roles`, nay luôn có **đúng một** phần tử |
+
+**1. `api/admin.js`**
+- `createUser(body)` gửi đúng body (`{ email, fullName, role, departmentCode? }`).
+- `setUserRoles(id, role)` gửi `{ role }`. Đổi tên hàm thành `setUserRole`; sửa chỗ gọi trong `Users.jsx` và chú thích.
+
+**2. `pages/admin/UserForm.jsx`**
+- Thay `RolePicker` (`Checkbox.Group`) bằng `Radio.Group` tên trường `role`, 4 lựa chọn lấy từ `ROLE_VN`. Xóa `professionalRoles` và logic khóa ô kiêm nhiệm.
+- **Tạo tài khoản:** mặc định `role: 'EMPLOYEE'`.
+  - Khi `role === 'DIRECTOR'`: ẩn ô Phòng ban, hiện dòng chữ `textMuted` "Giám đốc thuộc Ban Giám đốc, hệ thống tự xếp; không cần chọn phòng." Body không có `departmentCode`.
+  - Vai trò khác: ô Phòng ban bắt buộc; Select chỉ có phòng `ACTIVE` và `board !== true`.
+  - Đổi vai trò từ Giám đốc sang vai trò khác thì ô Phòng ban trống, phải chọn lại.
+- **Sửa tài khoản** (Drawer): tài khoản có vai trò `DIRECTOR` thì ô Phòng ban chỉ đọc, hiện "Ban Giám đốc" và không gửi `departmentCode`. Tài khoản khác: Select phòng `ACTIVE`, `board !== true`.
+- **Đổi vai trò** (Modal): `Radio.Group` 3 lựa chọn `EMPLOYEE`, `DEPARTMENT_HEAD`, `SYSTEM_ADMIN` (không có Giám đốc), giá trị ban đầu là vai trò hiện tại; gửi `{ role }`. Giữ ghi chú "Tài khoản sẽ bị đăng xuất mọi phiên". Thêm ghi chú: "Vai trò Giám đốc chỉ gán khi tạo tài khoản."
+
+**3. `pages/admin/Users.jsx`**
+- Nút **Vai trò** ẩn ở dòng có vai trò `DIRECTOR`, cùng với điều kiện đang có (có `ADMIN.ROLES`, không phải chính mình).
+- Cột Vai trò giữ nguyên (vẫn render mảng `roles`, nay chỉ một thẻ).
+- Bộ lọc Phòng ban giữ đủ các phòng, kể cả Ban Giám đốc, để lọc được tài khoản Giám đốc.
+- Thao tác thành công `changed === false` vẫn báo "Vai trò không thay đổi".
+
+**4. `pages/admin/Departments.jsx`**
+- Dòng `board === true`: thêm `StatusTag tone="accent"` "Tự tạo" cạnh tên phòng; ẩn nút **Ngừng hoạt động**.
+- Dưới bảng thêm dòng chữ `textMuted`: "Ban Giám đốc (BGD) do hệ thống tạo khi tạo tài khoản Giám đốc; chỉ Giám đốc thuộc phòng này."
+- Form thêm phòng: mã `BGD` báo lỗi ở ô Mã (lấy `message` của máy chủ khi nhận 409).
+
+**5. Bố cục rộng hết màn hình** (`styles/global.css`)
+- `.content`: bỏ `max-width: 1200px`, thêm `flex: 1`. Giữ `min-width: 0` và `padding`.
+- Biểu mẫu vẫn giữ độ rộng riêng như hiện tại (Drawer, Modal, `.password-form`); không kéo giãn ô nhập.
+- Bảng Nhật ký (`pages/audit/AuditLogs.jsx`) hiện đủ các cột trên màn rộng 1440px trở lên mà không phải cuộn ngang. Màn hẹp hơn thì vẫn cuộn ngang trong bảng như cũ, không tràn ra ngoài trang.
+
+**6. Trang Đổi mật khẩu nằm giữa** (`pages/auth/ChangePassword.jsx`, `styles/global.css`)
+- Bọc biểu mẫu trong khung mới `.password-screen`: `display: grid; place-items: center; min-height: calc(100vh - 64px - 64px)` (trừ chiều cao đầu trang và padding của `.content`). Khung `.password-form` (rộng 480) nằm giữa theo cả chiều ngang và chiều dọc.
+- Áp dụng cho cả hai trường hợp: bắt buộc đổi mật khẩu lần đầu (không có menu bên) và tự mở từ menu tài khoản (có menu bên; khi đó căn giữa trong phần nội dung).
+- Tiêu đề, mô tả và nút giữ căn trái **bên trong** khung 480; không căn giữa từng dòng chữ.
+
+**7. Tài liệu:** cập nhật phần Frontend của `docs/danh-sach-ham.md` (đổi tên `setUserRole`, mô tả `UserForm`, `ChangePassword`). Không sửa tài liệu khác.
+
+**Tự kiểm bằng lệnh:** trong `frontend/src`, lệnh sau không ra dòng nào:
+```
+grep -rnE "professionalRoles|setUserRoles|roles: \[|Checkbox.Group" pages/admin api/admin.js
+```
+
+**Nghiệm thu FE-10:**
+1. **Quản trị** → Tài khoản → Tạo tài khoản: ô Vai trò là 4 nút chọn một. Chọn Giám đốc thì ô Phòng ban biến mất, hiện ghi chú. Tạo `gd@…` thành công; trong danh sách, phòng là "Ban Giám đốc". Body gửi đi không có `departmentCode`.
+2. Tab Phòng ban có dòng "Ban Giám đốc", có thẻ "Tự tạo", không có nút Ngừng hoạt động. Thêm phòng mã `BGD` thì báo lỗi ở ô Mã.
+3. Tạo Nhân viên: ô Phòng ban bắt buộc, không có "Ban Giám đốc" trong danh sách chọn. Bỏ trống phòng thì bị chặn ở ô.
+4. Dòng Giám đốc không có nút Vai trò; Sửa thì ô Phòng ban chỉ đọc "Ban Giám đốc". Tạo Giám đốc thứ hai thì hiện lỗi "Doanh nghiệp đã có Giám đốc đang hoạt động".
+5. Đổi vai trò một Nhân viên thành Trưởng phòng: Modal chỉ có 3 lựa chọn, body gửi `{ "role": "DEPARTMENT_HEAD" }`, cột Vai trò còn đúng một thẻ. Chọn lại đúng vai trò cũ thì báo "Vai trò không thay đổi".
+6. **Quản trị** mở Nhật ký trên cửa sổ 1440 × 900: thấy đủ cột Kết quả, không có thanh cuộn ngang; vùng nội dung kéo hết chiều rộng còn lại bên phải menu. Các trang khác (Hồ sơ, Đợt hủy, Danh mục) cũng rộng hết, biểu mẫu không bị kéo giãn.
+7. Đăng nhập tài khoản mới (bắt buộc đổi mật khẩu): biểu mẫu nằm giữa màn hình theo chiều ngang và dọc. Mở Đổi mật khẩu từ menu tài khoản: biểu mẫu nằm giữa phần nội dung.
+8. Đăng nhập Giám đốc: đầu trang và menu chạy bình thường, các màn của Giám đốc như FE-09.
+9. Lệnh `grep` ở trên không ra dòng nào; build, lint qua; bản build không trang trắng, không lỗi console.
+
 ## 5. Nhật ký quyết định
 
 | Ngày | Quyết định | Lý do |
@@ -1125,3 +1201,6 @@ grep -rnE "RECORDS_OFFICER|LEVEL_1|LEVEL_2|level1|level2|exclusion|Exclusion|dis
 | 02/12/2026 | Xong FE-01 → FE-08; kiểm toàn bộ nhánh `frontend` trên bản build với backend thật (5 vai trò, mọi mục menu và tab, không lỗi console) rồi merge `frontend` vào `main` | Hết việc giao diện theo kế hoạch |
 | 02/12/2026 | Bỏ vai trò Cán bộ lưu trữ; giao diện sửa ở FE-09, làm từ `main`, PR vào thẳng `main` | Backend đã đổi ở `feature/be-bo-cblt` (`docs/thay-doi-bo-cblt.md`); nhánh `frontend` đã xong việc |
 | 02/12/2026 | Giám đốc vào Danh mục ở chế độ chỉ xem; Rà soát hết hạn và Lập đợt không còn ô mã phòng | Giám đốc có `LABEL.VIEW` (được đọc danh mục), không có `CATALOG.MANAGE`; Trưởng phòng chỉ làm việc với phòng mình nên máy chủ tự lọc |
+| 02/12/2026 | Xong FE-09; kiểm trên bản build với backend thật, 4 vai trò, 2 phòng (43 bước kiểm tra đạt) | Hết việc bỏ vai trò Cán bộ lưu trữ ở giao diện |
+| 02/12/2026 | Mỗi tài khoản đúng một vai trò; Giám đốc tự vào Ban Giám đốc, không chọn phòng (FE-10) | Góp ý khi kiểm thử FE-09; CSDL đã chặn hai vai trò cho một tài khoản |
+| 02/12/2026 | Vùng nội dung rộng hết màn hình thay vì tối đa 1200px | Bảng nhiều cột (Nhật ký) bị hẹp, phải cuộn ngang trên màn rộng |

@@ -5,7 +5,7 @@ export const DB_MESSAGES = {
   'Tai khoan phai do Quan tri vien tao': 'Tài khoản phải do Quản trị viên tạo',
   'Khong duoc sua email hoac nguoi tao': 'Không được sửa email hoặc người tạo',
   'Chi Quan tri vien duoc khoa tai khoan nguoi khac': 'Chỉ Quản trị viên được khóa tài khoản người khác',
-  'Quan tri khong duoc kiem TP hoac GD': 'Quản trị hệ thống không được kiêm Trưởng phòng hoặc Giám đốc',
+  'Moi tai khoan chi mot vai tro': 'Mỗi tài khoản chỉ có một vai trò',
   'Phong ban da co Truong phong': 'Phòng ban đã có Trưởng phòng đang hoạt động',
   'Doanh nghiep da co Giam doc': 'Doanh nghiệp đã có Giám đốc đang hoạt động',
   'Vai tro phai do Quan tri vien gan': 'Vai trò phải do Quản trị viên gán',

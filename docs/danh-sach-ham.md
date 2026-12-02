@@ -87,18 +87,20 @@ Cột **File**: tên file trơn tính từ thư mục ghi ở tiêu đề mục 
 | Tên hàm | File | Làm gì | Người viết | Ngày |
 |---|---|---|---|---|
 | `listDepartments()` | `service.js` | Danh sách phòng ban kèm phòng cha, Trưởng phòng, số tài khoản hoạt động | TuanThanh05 | 26/11/2026 |
-| `createDepartment(actor, body)` | `service.js` | Thêm phòng ban (BM20): mã duy nhất viết hoa, phòng cha đang hoạt động | TuanThanh05 | 26/11/2026 |
+| `createDepartment(actor, body)` | `service.js` | Thêm phòng ban (BM20): mã duy nhất viết hoa, phòng cha đang hoạt động; mã `BGD` dành cho Ban Giám đốc | TuanThanh05 | 02/12/2026 |
+| `requireMemberDepartment(conn, code)` | `service.js` | Phòng đang hoạt động cho tài khoản không phải Giám đốc; từ chối Ban Giám đốc | TuanThanh05 | 02/12/2026 |
+| `boardDepartment(conn, audit)` | `service.js` | Lấy Ban Giám đốc, chưa có thì tạo và ghi nhật ký | TuanThanh05 | 02/12/2026 |
 | `updateDepartment(actor, code, body)` | `service.js` | Sửa tên, phòng ban cha; chặn vòng lặp | TuanThanh05 | 26/11/2026 |
 | `deactivateDepartment(actor, code)` | `service.js` | Ngừng hoạt động khi không còn tài khoản hoạt động | TuanThanh05 | 26/11/2026 |
 | `activateDepartment(actor, code)` | `service.js` | Mở lại phòng ban đã ngừng hoạt động | TuanThanh05 | 26/11/2026 |
 | `listUsers(query)` | `service.js` | Danh sách tài khoản có lọc, phân trang | TuanThanh05 | 26/11/2026 |
 | `getUser(id)` | `service.js` | Chi tiết tài khoản | TuanThanh05 | 26/11/2026 |
-| `createUser(actor, body)` | `service.js` | Tạo tài khoản kèm vai trò (BM21), trả mật khẩu tạm một lần, báo Giám đốc | TuanThanh05 | 26/11/2026 |
-| `updateUser(actor, id, body)` | `service.js` | Sửa họ tên, phòng ban; Trưởng phòng phải thu hồi vai trò trước khi chuyển phòng | TuanThanh05 | 26/11/2026 |
+| `createUser(actor, body)` | `service.js` | Tạo tài khoản với đúng một vai trò (BM21); Giám đốc tự vào Ban Giám đốc; trả mật khẩu tạm một lần, báo Giám đốc | TuanThanh05 | 02/12/2026 |
+| `updateUser(actor, id, body)` | `service.js` | Sửa họ tên, phòng ban; Trưởng phòng phải đổi vai trò trước khi chuyển phòng; Giám đốc không chuyển phòng | TuanThanh05 | 02/12/2026 |
 | `lockUser(actor, id)` | `service.js` | Khóa tài khoản, hủy mọi phiên; không khóa chính mình | TuanThanh05 | 26/11/2026 |
 | `unlockUser(actor, id)` | `service.js` | Mở khóa; chặn nếu làm phòng có 2 Trưởng phòng hoặc có 2 Giám đốc | TuanThanh05 | 26/11/2026 |
 | `resetUserPassword(actor, id)` | `service.js` | Đặt lại mật khẩu tạm, hủy phiên, thông báo cho người dùng | TuanThanh05 | 26/11/2026 |
-| `setUserRoles(actor, id, body)` | `service.js` | Đặt lại vai trò (thu hồi rồi gán), hủy phiên, nhật ký trước/sau, báo Giám đốc | TuanThanh05 | 26/11/2026 |
+| `setUserRoles(actor, id, body)` | `service.js` | Đổi sang vai trò mới (thu hồi vai trò cũ rồi gán), không đổi sang / từ Giám đốc; hủy phiên, nhật ký trước/sau, báo Giám đốc | TuanThanh05 | 02/12/2026 |
 | `listSettings()` | `service.js` | Danh sách 11 tham số BM22 | TuanThanh05 | 26/11/2026 |
 | `checkSettingValue(setting, value)` | `service.js` | Kiểm tra giá trị theo kiểu và khoảng cho phép (ngày tháng thật, hh:mm) | TuanThanh05 | 26/11/2026 |
 | `updateSetting(actor, key, body)` | `service.js` | Sửa tham số, nhật ký giá trị cũ/mới, báo Giám đốc | TuanThanh05 | 26/11/2026 |

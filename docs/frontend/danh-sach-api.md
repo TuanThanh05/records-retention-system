@@ -154,6 +154,8 @@ Trả về **200**, ví dụ:
 
 Danh sách phòng ban. **Quyền:** ADMIN.DEPARTMENTS
 
+`board: true` là **Ban Giám đốc** (mã `BGD`): hệ thống tự tạo khi tạo tài khoản Giám đốc đầu tiên, chỉ Giám đốc thuộc phòng này. Ô chọn phòng cho tài khoản khác phải bỏ phòng này.
+
 Trả về **200**, ví dụ:
 
 ```json
@@ -164,15 +166,17 @@ Trả về **200**, ví dụ:
       "name": "CNTT",
       "status": "ACTIVE",
       "parentCode": null,
+      "board": false,
       "head": null,
       "activeUsers": 1,
       "createdAt": "2026-12-01T07:58:58.268Z"
     },
     {
-      "code": "D0C44802",
-      "name": "Khối A",
+      "code": "BGD",
+      "name": "Ban Giám đốc",
       "status": "ACTIVE",
       "parentCode": null,
+      "board": true,
       "head": null,
       "activeUsers": 0,
       "createdAt": "2026-12-01T07:58:59.990Z"
@@ -191,7 +195,7 @@ Gửi lên (JSON):
 
 | Trường | Kiểu | Bắt buộc | Ràng buộc |
 |---|---|---|---|
-| `code` | string | có | mẫu `^[A-Z0-9]{1,10}$` |
+| `code` | string | có | mẫu `^[A-Z0-9]{1,10}$`; không được là `BGD` (409, dành cho Ban Giám đốc) |
 | `name` | string | có | dài ≥ 1; dài ≤ 150 |
 | `parentCode` | string \| null |  | mẫu `^[A-Z0-9]{1,10}$` |
 
@@ -336,14 +340,16 @@ Trả về **200**, ví dụ:
 
 Tạo tài khoản (BM21) – trả mật khẩu tạm một lần. **Quyền:** ADMIN.USERS
 
+Mỗi tài khoản **đúng một vai trò**. Giám đốc không chọn phòng: máy chủ tự xếp vào Ban Giám đốc (`BGD`). Vai trò khác bắt buộc chọn phòng và không được chọn `BGD` (422 "Ban Giám đốc chỉ dành cho Giám đốc").
+
 Gửi lên (JSON):
 
 | Trường | Kiểu | Bắt buộc | Ràng buộc |
 |---|---|---|---|
 | `email` | string | có |  |
 | `fullName` | string | có | dài ≥ 1; dài ≤ 100 |
-| `departmentCode` | string | có | mẫu `^[A-Z0-9]{1,10}$` |
-| `roles` | mảng string | có | ≥ 1 phần tử; mỗi phần tử: `EMPLOYEE` / `DEPARTMENT_HEAD` / `DIRECTOR` / `SYSTEM_ADMIN` |
+| `role` | string | có | `EMPLOYEE` / `DEPARTMENT_HEAD` / `DIRECTOR` / `SYSTEM_ADMIN` |
+| `departmentCode` | string | khi `role` khác `DIRECTOR` | mẫu `^[A-Z0-9]{1,10}$`; với `DIRECTOR` phải bỏ trống (422) |
 
 Trả về **201**, ví dụ:
 
@@ -526,7 +532,7 @@ Trả về **200**, ví dụ:
 <a id="api-17"></a>
 ### 17. `PUT /api/admin/users/{id}/roles`
 
-Gán / thu hồi vai trò (BM21 phần B). **Quyền:** ADMIN.ROLES
+Đổi vai trò (BM21 phần B): thu hồi vai trò đang có rồi gán vai trò mới; tài khoản bị đăng xuất mọi phiên. Vai trò Giám đốc **chỉ gán khi tạo tài khoản**: đổi sang hoặc đổi từ `DIRECTOR` bị 409 (thay Giám đốc thì khóa tài khoản cũ và tạo tài khoản mới). **Quyền:** ADMIN.ROLES
 
 | Tham số | Ở đâu | Kiểu | Bắt buộc | Ràng buộc |
 |---|---|---|---|---|
@@ -536,15 +542,14 @@ Gửi lên (JSON):
 
 | Trường | Kiểu | Bắt buộc | Ràng buộc |
 |---|---|---|---|
-| `roles` | mảng string | có | ≥ 1 phần tử; mỗi phần tử: `EMPLOYEE` / `DEPARTMENT_HEAD` / `DIRECTOR` / `SYSTEM_ADMIN` |
+| `role` | string | có | `EMPLOYEE` / `DEPARTMENT_HEAD` / `SYSTEM_ADMIN` |
 
-Trả về **200**, ví dụ:
+Trả về **200** (`roles` luôn có đúng một phần tử; `changed: false` khi vai trò không đổi), ví dụ:
 
 ```json
 {
   "userId": "21",
   "roles": [
-    "EMPLOYEE",
     "DEPARTMENT_HEAD"
   ],
   "changed": true

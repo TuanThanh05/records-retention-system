@@ -2,7 +2,7 @@
 
 Tài liệu cho bạn làm frontend: mỗi vai trò thấy màn hình nào, làm được gì, gọi API nào. Đường dẫn API đều có tiền tố `/api`. Chi tiết tham số, dữ liệu gửi lên và ví dụ trả về xem [`danh-sach-api.md`](danh-sach-api.md); cách gọi API chung xem [`huong-dan-frontend.md`](huong-dan-frontend.md).
 
-**Nguyên tắc hiện menu**: gọi `GET /api/auth/me`, lấy `permissions` (mảng `{ code, scope }`). Có mã quyền ở cột "Quyền" thì hiện màn hình đó. Một người có thể giữ nhiều vai trò; menu là hợp của các quyền. Backend luôn tự kiểm tra lại (403 nếu không có quyền, 404 nếu đối tượng ngoài phạm vi).
+**Nguyên tắc hiện menu**: gọi `GET /api/auth/me`, lấy `permissions` (mảng `{ code, scope }`). Có mã quyền ở cột "Quyền" thì hiện màn hình đó. Mỗi tài khoản có **đúng một vai trò**; Giám đốc thuộc Ban Giám đốc (`BGD`, hệ thống tự tạo). Backend luôn tự kiểm tra lại (403 nếu không có quyền, 404 nếu đối tượng ngoài phạm vi).
 
 Phạm vi (`scope`): **OWN** – của chính mình, **DEPARTMENT** – trong phòng mình, **ALL** – toàn doanh nghiệp.
 
@@ -85,7 +85,7 @@ Làm được mọi thứ của Nhân viên với hồ sơ do mình tạo (trừ
 | Màn hình | Làm được gì | API |
 |---|---|---|
 | Phòng ban (BM20) | Thêm, sửa, ngừng, mở lại | `GET/POST /admin/departments`, `PATCH /admin/departments/{code}`, `POST .../deactivate`, `POST .../activate` |
-| Tài khoản (BM21) | Tạo (hiện **mật khẩu tạm một lần**), sửa, khóa, mở khóa, đặt lại mật khẩu, gán vai trò | `GET/POST /admin/users`, `GET/PATCH /admin/users/{id}`, `POST .../lock`, `POST .../unlock`, `POST .../reset-password`, `PUT .../roles` |
+| Tài khoản (BM21) | Tạo với đúng một vai trò (hiện **mật khẩu tạm một lần**; Giám đốc không chọn phòng), sửa, khóa, mở khóa, đặt lại mật khẩu, đổi vai trò (không đổi sang / từ Giám đốc) | `GET/POST /admin/users`, `GET/PATCH /admin/users/{id}`, `POST .../lock`, `POST .../unlock`, `POST .../reset-password`, `PUT .../roles` |
 | Tham số (BM22) | Sửa giá trị trong khoảng cho phép | `GET /admin/settings`, `PATCH /admin/settings/{key}` |
 | Tác vụ định kỳ | Lịch sử chạy quét hạn, thực hiện hủy, sao lưu, neo nhật ký; chạy tay quét hạn / thực hiện hủy / neo nhật ký | `GET /admin/jobs/runs`, `POST /admin/jobs/{job}/run` |
 | Sao lưu | Danh sách bản sao lưu, lần gần nhất, nút sao lưu ngay | `GET /admin/backups`, `POST /admin/backups/run` |

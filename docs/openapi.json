@@ -688,29 +688,24 @@
                     "minLength": 1,
                     "maxLength": 100
                   },
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "EMPLOYEE",
+                      "DEPARTMENT_HEAD",
+                      "DIRECTOR",
+                      "SYSTEM_ADMIN"
+                    ]
+                  },
                   "departmentCode": {
                     "type": "string",
                     "pattern": "^[A-Z0-9]{1,10}$"
-                  },
-                  "roles": {
-                    "minItems": 1,
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "enum": [
-                        "EMPLOYEE",
-                        "DEPARTMENT_HEAD",
-                        "DIRECTOR",
-                        "SYSTEM_ADMIN"
-                      ]
-                    }
                   }
                 },
                 "required": [
                   "email",
                   "fullName",
-                  "departmentCode",
-                  "roles"
+                  "role"
                 ],
                 "additionalProperties": false
               }
@@ -1044,22 +1039,18 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "roles": {
-                    "minItems": 1,
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "enum": [
-                        "EMPLOYEE",
-                        "DEPARTMENT_HEAD",
-                        "DIRECTOR",
-                        "SYSTEM_ADMIN"
-                      ]
-                    }
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "EMPLOYEE",
+                      "DEPARTMENT_HEAD",
+                      "DIRECTOR",
+                      "SYSTEM_ADMIN"
+                    ]
                   }
                 },
                 "required": [
-                  "roles"
+                  "role"
                 ],
                 "additionalProperties": false
               }
