@@ -1,3 +1,4 @@
+import { fileError } from '../../utils/fileError'
 import { useState } from 'react'
 import { Alert, App, Button, Card, Collapse, Modal, Space, Table, Upload } from 'antd'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -29,13 +30,6 @@ function FileUpload({ code, fileId, onSaved, onFailure }) {
     maxCount={1} disabled={mutation.isPending} showUploadList={{ showRemoveIcon: false }}>
     <Button icon={<UploadOutlined />} loading={mutation.isPending}>{fileId ? 'Thay file' : 'Tải file lên'}</Button>
   </Upload>
-}
-
-// Chọn thông báo phù hợp cho lỗi đọc nội dung tệp.
-function fileError(error) {
-  if (error.code === 'FILE_INTEGRITY_FAILED') return 'File không khớp mã băm – đã cảnh báo Quản trị hệ thống và Giám đốc'
-  if (error.code === 'CONTENT_DESTROYED') return 'Nội dung file đã bị hủy'
-  return error.message
 }
 
 // Hiển thị trực tiếp phiên bản tệp và nhận diện lỗi do máy chủ trả về.

@@ -5,18 +5,11 @@ import { getApprovals } from '../../api/records'
 import { useAuth } from '../../auth/AuthProvider'
 import { PageHeader } from '../../components/PageHeader'
 import { MonoText } from '../../components/MonoText'
-import { StatusTag } from '../../components/StatusTag'
+import { codeColumn, waiting } from '../../components/recordColumns'
 import { EmptyState } from '../../components/EmptyState'
 import { formatDate, formatDateTime, formatDuration } from '../../utils/format'
 import { PROPOSAL_VN } from '../../utils/labels'
 
-// Tạo cột mã nghiệp vụ liên kết tới trang chi tiết tương ứng.
-function codeColumn(title, path, dataIndex = 'code') {
-  return { title, dataIndex, render: (code) => <MonoText to={path + '/' + encodeURIComponent(code)}>{code}</MonoText> }
-}
-
-const waiting = { title: 'Chờ', dataIndex: 'waitingDays', render: (days) =>
-  <StatusTag tone={days >= 3 ? 'warning' : 'neutral'}>{days === 0 ? 'Hôm nay' : days + ' ngày'}</StatusTag> }
 const submitted = { title: 'Ngày gửi', dataIndex: 'submittedAt', render: formatDateTime }
 const department = { title: 'Phòng ban', dataIndex: 'department' }
 const count = { title: 'Số hồ sơ', dataIndex: 'recordCount' }

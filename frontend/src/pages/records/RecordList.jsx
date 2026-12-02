@@ -1,5 +1,5 @@
-import { Alert, App, Button, Dropdown, Space, Table, Tooltip } from 'antd'
-import { LockOutlined } from '@ant-design/icons'
+import { Alert, App, Button, Dropdown, Space, Table } from 'antd'
+import { recordTitleColumn } from '../../components/recordColumns'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router'
 import { exportRecords, listRecords } from '../../api/records'
@@ -34,8 +34,7 @@ export function RecordList() {
   const all = scopeOf('RECORD.VIEW') === 'ALL'
   const columns = [
     { title: 'Mã hồ sơ', dataIndex: 'code', render: (code) => <MonoText to={'/records/' + code}>{code}</MonoText> },
-    { title: 'Tiêu đề', dataIndex: 'title', render: (title, row) => <Space>{title}{row.isOnHold &&
-      <Tooltip title="Đang phong tỏa"><LockOutlined style={{ color: colors.accent }} /></Tooltip>}</Space> },
+    recordTitleColumn,
     { title: 'Loại tài liệu', dataIndex: ['documentType', 'name'] },
     { title: 'Nhóm', dataIndex: ['group', 'name'] },
     { title: 'Trạng thái', dataIndex: 'status', render: (status) => <StatusTag tone={toneOf(status)}>{RECORD_VN[status]}</StatusTag> },

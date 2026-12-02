@@ -1,3 +1,6 @@
+import { HoldDetail } from '../pages/holds/HoldDetail'
+import { HoldCreate } from '../pages/holds/HoldCreate'
+import { ExtensionDetail } from '../pages/extensions/ExtensionDetail'
 import { createBrowserRouter, Navigate } from 'react-router'
 import { LabelDetail } from '../pages/labels/LabelDetail'
 import { ProposalCreate } from '../pages/labels/ProposalCreate'
@@ -19,7 +22,7 @@ function Home() {
   return first ? <Navigate replace to={first.path} /> : <Result status="403" title="403" subTitle="Bạn không có quyền xem trang này" />
 }
 
-const detailPaths = new Set(['/disposals', '/extensions', '/holds'])
+const detailPaths = new Set(['/disposals'])
 
 export const router = createBrowserRouter([
   { path: '/login', element: <Login /> },
@@ -35,6 +38,9 @@ export const router = createBrowserRouter([
     { path: '/labels/proposals/new', element: <RequirePermission anyOf={['LABEL.PROPOSE']}><ProposalCreate /></RequirePermission> },
     { path: '/labels/proposals/:id', element: <RequirePermission anyOf={['LABEL.VIEW']}><ProposalDetail /></RequirePermission> },
     { path: '/labels/:code', element: <RequirePermission anyOf={['LABEL.VIEW']}><LabelDetail /></RequirePermission> },
+    { path: '/extensions/:code', element: <RequirePermission anyOf={['EXTENSION.VIEW']}><ExtensionDetail /></RequirePermission> },
+    { path: '/holds/new', element: <RequirePermission anyOf={['HOLD.MANAGE']}><HoldCreate /></RequirePermission> },
+    { path: '/holds/:code', element: <RequirePermission anyOf={['HOLD.MANAGE']}><HoldDetail /></RequirePermission> },
     { path: '*', element: <Result status="404" title="404" subTitle="Không tìm thấy trang" /> },
   ] },
 ])

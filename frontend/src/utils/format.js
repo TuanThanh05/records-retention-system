@@ -56,3 +56,9 @@ export function retentionText(label) {
   }
   return label.retentionYears + ' năm – tính từ ' + triggers[label.startTrigger]
 }
+
+// Hiển thị thời gian gia hạn, bỏ các đơn vị bằng không.
+export function formatPeriod({ years, months, days }) {
+  return [[years, 'năm'], [months, 'tháng'], [days, 'ngày']].filter(([n]) => n)
+    .map(([n, unit]) => n + ' ' + unit).join(' ') || '0 ngày'
+}
