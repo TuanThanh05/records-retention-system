@@ -322,7 +322,7 @@ Cột **File** tính từ `frontend/src/`, ví dụ `api/client.js`, `pages/reco
 | `changePassword` | `api/auth.js` | Đổi mật khẩu của tài khoản hiện tại | TuanThanh05 | 01/12/2026 |
 | `ApiError` | `api/client.js` | Giữ các trường lỗi mà máy chủ gửi cho giao diện | TuanThanh05 | 01/12/2026 |
 | `rejectResponse` | `api/client.js` | Đọc cả lỗi tải file và thông báo cho ứng dụng khi phiên thay đổi | TuanThanh05 | 01/12/2026 |
-| `downloadFile` | `api/download.js` | Tải file và ưu tiên tên UTF-8 do máy chủ cung cấp | TuanThanh05 | 01/12/2026 |
+| `downloadFile` | `api/download.js` | Tải file theo tên UTF-8 hoặc tên thường do máy chủ cung cấp | TuanThanh05 | 02/12/2026 |
 | `listNotifications` | `api/notifications.js` | Lấy một trang thông báo của tài khoản | TuanThanh05 | 01/12/2026 |
 | `getUnreadCount` | `api/notifications.js` | Lấy số thông báo chưa đọc | TuanThanh05 | 01/12/2026 |
 | `markRead` | `api/notifications.js` | Đánh dấu một thông báo đã đọc | TuanThanh05 | 01/12/2026 |
@@ -344,7 +344,7 @@ Cột **File** tính từ `frontend/src/`, ví dụ `api/client.js`, `pages/reco
 | `RequirePermission` | `auth/RequirePermission.jsx` | Kiểm tra đăng nhập, yêu cầu đổi mật khẩu và quyền trước khi hiển thị trang | TuanThanh05 | 01/12/2026 |
 | `ComingSoon` | `components/ComingSoon.jsx` | Hiển thị tên chức năng và phần việc phụ trách màn hình | TuanThanh05 | 01/12/2026 |
 | `EmptyState` | `components/EmptyState.jsx` | Hiển thị lời giải thích khi danh sách chưa có dữ liệu | TuanThanh05 | 01/12/2026 |
-| `MonoText` | `components/MonoText.jsx` | Hiển thị mã rút gọn để sao chép hoặc mở trang liên kết | TuanThanh05 | 01/12/2026 |
+| `MonoText` | `components/MonoText.jsx` | Hiển thị mã với độ dài rút gọn tùy chọn, sao chép hoặc mở liên kết | TuanThanh05 | 02/12/2026 |
 | `copyText` | `components/MonoText.jsx` | Sao chép toàn bộ mã và thông báo kết quả | TuanThanh05 | 01/12/2026 |
 | `NotificationBell` | `components/NotificationBell.jsx` | Hiển thị chuông, phân trang thông báo và mở đối tượng sau khi đánh dấu đã đọc | TuanThanh05 | 01/12/2026 |
 | `onSuccess` | `components/NotificationBell.jsx` | Cập nhật số chưa đọc và mở trang liên quan tới thông báo | TuanThanh05 | 01/12/2026 |
@@ -428,7 +428,7 @@ Cột **File** tính từ `frontend/src/`, ví dụ `api/client.js`, `pages/reco
 | `getProposal` | `api/labels.js` | Lấy nội dung, so sánh và cảnh báo của đề xuất | TuanThanh05 | 01/12/2026 |
 | `saveProposal` | `api/labels.js` | Lưu nháp mới hoặc cập nhật các trường đã đổi của đề xuất | TuanThanh05 | 01/12/2026 |
 | `transitionProposal` | `api/labels.js` | Gửi, rút, phê duyệt hoặc từ chối đề xuất nhãn | TuanThanh05 | 01/12/2026 |
-| `QueryTable` | `components/QueryTable.jsx` | Hiển thị bảng dữ liệu cùng trạng thái tải, lỗi, rỗng, phân trang và chọn dòng | TuanThanh05 | 01/12/2026 |
+| `QueryTable` | `components/QueryTable.jsx` | Hiển thị bảng dữ liệu cùng trạng thái tải, lỗi, rỗng, phân trang, chọn và mở rộng dòng | TuanThanh05 | 02/12/2026 |
 | `CatalogEditor` | `pages/catalog/Catalog.jsx` | Nhập thông tin nhóm hoặc loại tài liệu và chỉ cập nhật những trường đã đổi | TuanThanh05 | 01/12/2026 |
 | `submit` | `pages/catalog/Catalog.jsx` | Loại các trường chỉ đọc hoặc không thay đổi khỏi yêu cầu lưu | TuanThanh05 | 01/12/2026 |
 | `Catalog` | `pages/catalog/Catalog.jsx` | Quản lý hai danh mục với tab và bộ lọc lưu trên URL | TuanThanh05 | 01/12/2026 |
@@ -530,3 +530,21 @@ Cột **File** tính từ `frontend/src/`, ví dụ `api/client.js`, `pages/reco
 | `DisposalList` | `pages/disposals/DisposalList.jsx` | Tra cứu và lọc các đợt hủy trong phạm vi được xem | TuanThanh05 | 02/12/2026 |
 | `unavailableReason` | `pages/disposals/EligiblePicker.jsx` | Giải thích vì sao hồ sơ không thể được chọn vào đợt hủy | TuanThanh05 | 02/12/2026 |
 | `EligiblePicker` | `pages/disposals/EligiblePicker.jsx` | Chọn hồ sơ đủ điều kiện của một phòng và giữ lựa chọn qua các trang | TuanThanh05 | 02/12/2026 |
+| `listLogs` | `api/audit.js` | Tra cứu một trang nhật ký theo các điều kiện BM18 | TuanThanh05 | 02/12/2026 |
+| `verifyChain` | `api/audit.js` | Kiểm tra chuỗi băm trong phạm vi đã chọn | TuanThanh05 | 02/12/2026 |
+| `listChecks` | `api/audit.js` | Lấy một trang lịch sử kiểm tra toàn vẹn | TuanThanh05 | 02/12/2026 |
+| `listAnchors` | `api/audit.js` | Lấy các điểm neo gần nhất trong tệp | TuanThanh05 | 02/12/2026 |
+| `verifyAnchors` | `api/audit.js` | Đối chiếu các điểm neo với chuỗi hiện tại | TuanThanh05 | 02/12/2026 |
+| `downloadAnchors` | `api/audit.js` | Tải tệp neo với tên do máy chủ cung cấp | TuanThanh05 | 02/12/2026 |
+| `anchorCell` | `pages/audit/Anchors.jsx` | Ẩn các ô phía sau thông báo lỗi của một dòng neo không đọc được | TuanThanh05 | 02/12/2026 |
+| `AnchorResult` | `pages/audit/Anchors.jsx` | Hiển thị số điểm neo khớp và vị trí sai lệch đầu tiên trong tệp | TuanThanh05 | 02/12/2026 |
+| `Anchors` | `pages/audit/Anchors.jsx` | Liệt kê, đối chiếu và tải các điểm neo nhật ký | TuanThanh05 | 02/12/2026 |
+| `reportMissing` | `pages/audit/Anchors.jsx` | Báo riêng trường hợp tệp neo chưa được tạo | TuanThanh05 | 02/12/2026 |
+| `logDetails` | `pages/audit/AuditLogs.jsx` | Hiển thị mã băm đầy đủ và nội dung chi tiết của một bản ghi | TuanThanh05 | 02/12/2026 |
+| `AuditLogs` | `pages/audit/AuditLogs.jsx` | Tra cứu nhật ký theo bộ lọc và số trang trên URL | TuanThanh05 | 02/12/2026 |
+| `AuditTabs` | `pages/audit/AuditTabs.jsx` | Điều hướng giữa các tab được cấp quyền và giữ bộ lọc riêng của từng tab | TuanThanh05 | 02/12/2026 |
+| `IntegrityResult` | `pages/audit/Integrity.jsx` | Trình bày kết quả trên phạm vi thực tế mà máy chủ đã kiểm tra | TuanThanh05 | 02/12/2026 |
+| `Integrity` | `pages/audit/Integrity.jsx` | Kiểm tra toàn vẹn chuỗi băm và xem lịch sử kiểm tra phân trang | TuanThanh05 | 02/12/2026 |
+| `submit` | `pages/audit/Integrity.jsx` | Chặn khoảng ngược và bỏ các đầu mút trống trước khi gửi | TuanThanh05 | 02/12/2026 |
+| `LogTextFilter` | `pages/audit/AuditLogs.jsx` | Giữ nội dung đang gõ cho đến khi xác nhận bộ lọc hoặc xóa ô | TuanThanh05 | 02/12/2026 |
+| `apply` | `pages/audit/AuditLogs.jsx` | Chỉ cập nhật URL khi nội dung khác với bộ lọc đang áp dụng | TuanThanh05 | 02/12/2026 |

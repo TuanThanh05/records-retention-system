@@ -1,3 +1,6 @@
+import { AuditTabs } from '../pages/audit/AuditTabs'
+import { Integrity } from '../pages/audit/Integrity'
+import { Anchors } from '../pages/audit/Anchors'
 import { DisposalCreate } from '../pages/disposals/DisposalCreate'
 import { DisposalDetail } from '../pages/disposals/DisposalDetail'
 import { HoldDetail } from '../pages/holds/HoldDetail'
@@ -24,6 +27,8 @@ function Home() {
   return first ? <Navigate replace to={first.path} /> : <Result status="403" title="403" subTitle="Bạn không có quyền xem trang này" />
 }
 
+const auditMenu = menu.find((item) => item.path === '/audit')
+
 export const router = createBrowserRouter([
   { path: '/login', element: <Login /> },
   { element: <RequirePermission><AppLayout /></RequirePermission>, children: [
@@ -33,10 +38,15 @@ export const router = createBrowserRouter([
     { path: '/records/:code', element: <RequirePermission anyOf={['RECORD.VIEW']}><RecordDetail /></RequirePermission> },
     { path: '/disposals/new', element: <RequirePermission anyOf={['DISPOSAL.MANAGE']}><DisposalCreate /></RequirePermission> },
     { path: '/disposals/:code', element: <RequirePermission anyOf={['DISPOSAL.VIEW']}><DisposalDetail /></RequirePermission> },
-    ...menu.map(({ path, anyOf, element }) => ({
+    ...menu.filter((item) => item.path !== '/audit').map(({ path, anyOf, element }) => ({
       path,
       element: <RequirePermission anyOf={anyOf}>{element}</RequirePermission>,
     })),
+    { path: '/audit', element: <AuditTabs />, children: [
+      { index: true, element: <RequirePermission anyOf={auditMenu.anyOf}>{auditMenu.element}</RequirePermission> },
+      { path: 'integrity', element: <RequirePermission anyOf={['AUDIT.VERIFY']}><Integrity /></RequirePermission> },
+      { path: 'anchors', element: <RequirePermission anyOf={['AUDIT.VERIFY']}><Anchors /></RequirePermission> },
+    ] },
     { path: '/labels/proposals/new', element: <RequirePermission anyOf={['LABEL.PROPOSE']}><ProposalCreate /></RequirePermission> },
     { path: '/labels/proposals/:id', element: <RequirePermission anyOf={['LABEL.VIEW']}><ProposalDetail /></RequirePermission> },
     { path: '/labels/:code', element: <RequirePermission anyOf={['LABEL.VIEW']}><LabelDetail /></RequirePermission> },

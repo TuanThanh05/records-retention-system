@@ -41,8 +41,8 @@ Gặp chỗ đặc tả không rõ hoặc thiếu API: **dừng lại và hỏi*
 | FE-03 | Hàng chờ duyệt và duyệt / từ chối lưu trữ | `feature/fe-03-hang-cho` | FE-02 | Sẵn sàng | [x] 01/12 |
 | FE-04 | Danh mục (nhóm, loại tài liệu) và nhãn lưu trữ (đề xuất, duyệt, so sánh phiên bản) | `feature/fe-04-nhan` | FE-03 | Sẵn sàng | [x] 01/12 |
 | FE-05 | Cảnh báo hạn, đánh dấu hết hiệu lực, rà soát hết hạn, gia hạn, phong tỏa | `feature/fe-05-han` | FE-04 | Sẵn sàng | [x] 02/12 |
-| FE-06 | Đợt hủy: lập, duyệt cấp 1 / cấp 2, thu hồi, biên bản, xuất BM05 | `feature/fe-06-dot-huy` | FE-05 | Sẵn sàng | [ ] |
-| FE-07 | Nhật ký, kiểm tra toàn vẹn, điểm neo | `feature/fe-07-nhat-ky` | FE-01 | Phác thảo | [ ] |
+| FE-06 | Đợt hủy: lập, duyệt cấp 1 / cấp 2, thu hồi, biên bản, xuất BM05 | `feature/fe-06-dot-huy` | FE-05 | Sẵn sàng | [x] 02/12 |
+| FE-07 | Nhật ký, kiểm tra toàn vẹn, điểm neo | `feature/fe-07-nhat-ky` | FE-01 | Sẵn sàng | [ ] |
 | FE-08 | Quản trị (phòng ban, tài khoản, vai trò, tham số, tác vụ, sao lưu) và thống kê | `feature/fe-08-quan-tri` | FE-01 | Phác thảo | [ ] |
 
 "Phác thảo" nghĩa là mới có phạm vi. Đặc tả chi tiết sẽ được viết trước khi giao làm.
@@ -772,11 +772,151 @@ Tab đang mở ghi vào query string `?tab=`, tải lại trang vẫn giữ.
 
 ---
 
-### FE-07 → FE-08 (phác thảo)
+### FE-07 – Nhật ký, kiểm tra toàn vẹn, điểm neo
+
+**Mục tiêu:** Giám đốc và Quản trị hệ thống tra cứu nhật ký (BM18, chỉ đọc), kiểm tra toàn vẹn chuỗi băm (BM19) và xem kết quả trên khung terminal, xem lịch sử các lần kiểm tra, đối chiếu điểm neo và tải tệp neo.
+
+**API dùng** (chi tiết trong `danh-sach-api.md`, nhóm 11, API 95–100):
+- `GET /audit/logs` (`from`, `to`, `userEmail`, `actions`, `objectCode`, `result`, `ip`, `page`). 50 dòng mỗi trang, mới nhất trước. Bỏ trống `from`/`to` thì máy chủ lấy **7 ngày gần nhất** và trả lại `from`, `to` đã dùng. Nhiều thao tác gửi dạng `actions=A,B`.
+- `POST /audit/verify` (`{ fromSeq?, toSeq? }`; bỏ trống là toàn bộ chuỗi; `toSeq` lớn hơn bản ghi mới nhất thì máy chủ tự hạ xuống). Trả `{ id, fromSeq, toSeq, checkedCount, result, firstBad: { seq, occurredAt, issue } | null, lastHash, checkedBy, checkedAt }`.
+- `GET /audit/checks?page=` (20 dòng mỗi trang).
+- `GET /audit/anchors` → `{ total, items }` (tối đa 50 điểm neo mới nhất; mỗi phần tử `{ line, seq, hash, at, source }` hoặc `{ line, invalid: true }`).
+- `POST /audit/anchors/verify` (không body) → `{ total, matched, result, firstMismatch: { line, seq, at, expected, actual, issue } | null, headSeq, checkedAt }`. Chưa có điểm neo: 404.
+- `GET /audit/anchors/file`: tệp `audit-anchors.log` (dùng `downloadFile`). Chưa có điểm neo: 404.
+
+**Lưu ý của máy chủ (giao diện phải tôn trọng):**
+- **Mỗi lần gọi `GET /audit/logs` sinh thêm một dòng nhật ký `AUDIT_VIEW`.** Không tự gọi lại theo chu kỳ, không làm mới khi đổi tab trình duyệt (giữ mặc định của `queryClient`). Sau các thao tác ghi ở FE-07 **không** invalidate `['audit', 'logs']`.
+- Kiểm tra toàn vẹn **toàn vẹn và tới bản ghi mới nhất** thì máy chủ ghi thêm một điểm neo (nguồn `AFTER_VERIFY`).
+- Kết quả `TAMPERED` (kiểm tra hoặc đối chiếu) thì máy chủ gửi thông báo `SECURITY_ALERT` cho Giám đốc và Quản trị hệ thống.
+
+**Chuẩn bị:**
+- Tạo `api/audit.js`: `listLogs(params, signal)`, `verifyChain(body)`, `listChecks(params, signal)`, `listAnchors(signal)`, `verifyAnchors()`, `downloadAnchors()`. Query key `['audit', 'logs', params]`, `['audit', 'checks', params]`, `['audit', 'anchors']`.
+- Sau `verifyChain`: invalidate `['audit', 'checks']`, `['audit', 'anchors']`, `['notifications']`. Sau `verifyAnchors`: invalidate `['notifications']`.
+- `components/QueryTable.jsx`: thêm prop `expandable` truyền thẳng xuống `Table` (không đổi hành vi cũ).
+- Thêm vào `utils/labels.js`:
+  - `INTEGRITY_ISSUE_VN`: `HASH_MISMATCH` Mã băm không khớp · `MISSING_RECORD` Thiếu bản ghi · `INVALID_LINE` Dòng tệp neo không đọc được.
+  - `ANCHOR_SOURCE_VN`: `SCHEDULED` Theo lịch · `AFTER_VERIFY` Sau kiểm tra toàn vẹn · `MANUAL` Chạy tay.
+  - Trong `TONES`: thêm `FAILURE: 'danger'`.
+  - `AUDIT_ACTION_VN` = `{ ...HISTORY_ACTION_VN, ...DISPOSAL_ACTION_VN, ...các mã dưới }` (mã không có tên thì hiện nguyên mã):
+
+| Mã | Tên | Mã | Tên |
+|---|---|---|---|
+| `LOGIN_SUCCESS` | Đăng nhập thành công | `LOGIN_FAILED` | Đăng nhập thất bại |
+| `LOGOUT` | Đăng xuất | `PASSWORD_CHANGE` | Đổi mật khẩu |
+| `ACCESS_DENIED` | Truy cập bị từ chối | `RECORD_VIEW` | Xem hồ sơ |
+| `RECORD_EXPORT` | Xuất danh sách hồ sơ | `FILE_VIEW` | Xem file |
+| `FILE_DOWNLOAD` | Tải file | `RECORD_UNMARK_ELIGIBLE` | Bỏ dấu đủ điều kiện hủy |
+| `EXTENSION_REQUEST` | Lập đề xuất gia hạn | `EXTENSION_APPROVE` | Duyệt đề xuất gia hạn |
+| `EXTENSION_REJECT` | Từ chối đề xuất gia hạn | `LEGAL_HOLD_PLACE` | Lập lệnh phong tỏa |
+| `LEGAL_HOLD_RELEASE` | Gỡ lệnh phong tỏa | `LEGAL_HOLD_EVIDENCE_DOWNLOAD` | Tải văn bản phong tỏa |
+| `LABEL_PROPOSAL_CREATE` | Lập đề xuất nhãn | `LABEL_PROPOSAL_UPDATE` | Sửa đề xuất nhãn |
+| `LABEL_PROPOSAL_SUBMIT` | Gửi đề xuất nhãn | `LABEL_PROPOSAL_WITHDRAW` | Rút đề xuất nhãn |
+| `LABEL_APPROVE` | Duyệt nhãn | `LABEL_REJECT` | Từ chối nhãn |
+| `GROUP_CREATE` | Tạo nhóm hồ sơ | `GROUP_UPDATE` | Sửa nhóm hồ sơ |
+| `GROUP_ACTIVATE` | Mở lại nhóm hồ sơ | `GROUP_DEACTIVATE` | Ngừng nhóm hồ sơ |
+| `DOCTYPE_CREATE` | Tạo loại tài liệu | `DOCTYPE_UPDATE` | Sửa loại tài liệu |
+| `DOCTYPE_ACTIVATE` | Mở lại loại tài liệu | `DOCTYPE_DEACTIVATE` | Ngừng loại tài liệu |
+| `CERTIFICATE_ISSUE` | Lập biên bản hủy | `CERTIFICATE_DOWNLOAD` | Tải biên bản hủy |
+| `DEPARTMENT_CREATE` | Tạo phòng ban | `DEPARTMENT_UPDATE` | Sửa phòng ban |
+| `DEPARTMENT_ACTIVATE` | Mở lại phòng ban | `DEPARTMENT_DEACTIVATE` | Ngừng phòng ban |
+| `USER_CREATE` | Tạo tài khoản | `USER_UPDATE` | Sửa tài khoản |
+| `USER_LOCK` | Khóa tài khoản | `USER_UNLOCK` | Mở khóa tài khoản |
+| `USER_PASSWORD_RESET` | Cấp lại mật khẩu | `USER_ROLES_CHANGE` | Đổi vai trò |
+| `SETTING_UPDATE` | Đổi tham số | `BACKUP_CREATE` | Sao lưu |
+| `JOB_RUN_MANUAL` | Chạy tay tác vụ | `JOB_EXPIRY_SCAN` | Quét hạn |
+| `AUDIT_VIEW` | Xem nhật ký | `AUDIT_VERIFY` | Kiểm tra toàn vẹn |
+| `AUDIT_ANCHOR` | Neo nhật ký | `AUDIT_ANCHOR_VERIFY` | Đối chiếu điểm neo |
+| `AUDIT_ANCHOR_DOWNLOAD` | Tải tệp neo | | |
+
+- Bỏ `menuEntry('/audit', …)` (trang chờ) trong `app/menu.js`, thay bằng mục thật trỏ tới `AuditLogs`.
+
+**Route** (ba màn là ba tab của cùng trang "Nhật ký"; mỗi tab một đường dẫn để bộ lọc và số trang của tab nào giữ riêng trên URL của tab đó):
+
+| Đường dẫn | Tab | Quyền |
+|---|---|---|
+| `/audit` | Nhật ký | `AUDIT.VIEW` |
+| `/audit/integrity` | Kiểm tra toàn vẹn | `AUDIT.VERIFY` |
+| `/audit/anchors` | Điểm neo | `AUDIT.VERIFY` |
+
+- Component `pages/audit/AuditTabs.jsx`: PageHeader "Nhật ký" và antd `Tabs` dùng làm điều hướng (`activeKey` theo `pathname`, bấm tab thì `navigate`). Người không có `AUDIT.VERIFY` chỉ thấy tab Nhật ký.
+
+**1. Tab Nhật ký** (`/audit`, BM18):
+- Dòng chữ `textMuted` ngay trên bảng: "Đang xem từ {formatDateTime(data.from)} đến {formatDateTime(data.to)}" (lấy từ phản hồi, để người dùng biết mặc định 7 ngày).
+- Lọc (query string, dùng `useListParams` với các khóa `from`, `to`, `userEmail`, `actions`, `objectCode`, `result`, `ip`):
+  - Khoảng thời gian: `RangePicker` có giờ (`showTime`, định dạng `HH:mm DD/MM/YYYY`), gửi `dayjs(...).format()` (ISO có múi giờ).
+  - Thao tác: `Select mode="multiple"` tối đa 50, lựa chọn từ `AUDIT_ACTION_VN` sắp theo tên, có tìm kiếm; trên URL lưu dạng `A,B`.
+  - Email người dùng, Mã đối tượng, IP: ô nhập (email tự chữ thường); Kết quả: Select `AUDIT_VN` chỉ hai giá trị `SUCCESS`, `FAILURE`.
+- Bảng phân trang phía máy chủ, `rowKey="seq"`:
+
+| Cột | Hiển thị |
+|---|---|
+| Số | `seq` (`MonoText`) |
+| Thời điểm | `formatDateTime(occurredAt)` |
+| Người dùng | `user.fullName` và dòng nhỏ `user.email`; `user === null` thì "Hệ thống" |
+| Vai trò | `roles` |
+| IP | `ip` hoặc "—" |
+| Thao tác | `AUDIT_ACTION_VN[action]` và dòng nhỏ `MonoText` mã |
+| Đối tượng | `objectType` và `MonoText` `objectCode` (không có thì "—") |
+| Kết quả | `StatusTag` theo `AUDIT_VN[result]` (`FAILURE` tông danger) |
+
+- Mở rộng dòng (`expandable`): `TerminalPanel` gồm `prev_hash: {prevHash}`, `hash: {hash}` và `details` in bằng `JSON.stringify(details, null, 2)` (`details` rỗng thì "{}").
+- Lỗi 422 của bộ lọc: hiện `message` (Alert) phía trên bảng.
+
+**2. Tab Kiểm tra toàn vẹn** (`/audit/integrity`, BM19):
+- Form một hàng: "Từ bản ghi số", "Đến bản ghi số" (`InputNumber`, số nguyên ≥ 1, có thể bỏ trống); chữ gợi ý "Bỏ trống cả hai để kiểm tra toàn bộ chuỗi". Cả hai có giá trị mà từ > đến thì chặn: "Bản ghi \"từ\" không được lớn hơn \"đến\"". Nút "Kiểm tra" (primary, có loading); chỉ gửi trường có giá trị (`{}` khi bỏ trống cả hai). Lỗi 422 gắn vào ô bằng `showFieldErrors`.
+- Kết quả lần vừa kiểm tra (chỉ giữ trong state của trang) hiện trong `TerminalPanel`:
+
+```
+$ kiem-tra-toan-ven --tu 1 --den 481
+Đã kiểm tra 481 bản ghi (1 → 481)
+Kết quả: NGUYÊN VẸN                       ← class success
+Mã băm cuối: 52cdbb7a…
+Người kiểm tra: gd@congty.vn · 08:20 02/12/2026
+```
+
+  `TAMPERED`: dòng kết quả class `danger`: "Kết quả: BỊ SỬA tại bản ghi số {firstBad.seq} – {INTEGRITY_ISSUE_VN[issue]}" và thêm dòng "Thời điểm bản ghi: {formatDateTime(firstBad.occurredAt)}" (không có thì bỏ dòng). Số trong dòng lệnh lấy từ `fromSeq`, `toSeq` **trong phản hồi** (máy chủ có thể hạ `toSeq`).
+- Thẻ "Lịch sử kiểm tra": bảng `GET /audit/checks`, phân trang phía máy chủ (`useListParams` khóa `page`), `rowKey="id"`: Lần (`id`), Thời điểm (`checkedAt`), Người kiểm tra, Phạm vi ("{fromSeq} → {toSeq}"), Số bản ghi (`checkedCount`), Kết quả (`StatusTag` `AUDIT_VN`), Bản ghi lỗi đầu tiên ("#{firstBadSeq} · {INTEGRITY_ISSUE_VN[issue]}" hoặc "—"), Mã băm cuối (`MonoText` 12 ký tự đầu + "…", Tooltip đủ chuỗi).
+
+**3. Tab Điểm neo** (`/audit/anchors`):
+- Mô tả ngắn `textMuted`: "Điểm neo là mã băm của một bản ghi nhật ký được chép ra tệp bên ngoài CSDL. Đối chiếu để phát hiện chuỗi bị viết lại toàn bộ."
+- Nút ở hàng trên: "Đối chiếu điểm neo" (primary, loading) và "Tải tệp neo" (`downloadFile('/audit/anchors/file')`). Lỗi 404 của cả hai: `message.info(error.message)`.
+- Kết quả đối chiếu hiện trong `TerminalPanel`:
+
+```
+$ doi-chieu-diem-neo
+Đã đối chiếu 12 điểm neo, khớp 12
+Bản ghi mới nhất của chuỗi: #523
+Kết quả: NGUYÊN VẸN                       ← class success
+```
+
+  `TAMPERED` (class `danger`): "Kết quả: BỊ SỬA tại dòng {line} của tệp neo – {INTEGRITY_ISSUE_VN[issue]}", rồi các dòng "Bản ghi số: {seq}", "Thời điểm neo: {formatDateTime(at)}", "Mã băm trong tệp neo: {expected}", "Mã băm hiện tại: {actual ?? 'không còn bản ghi'}" (trường nào `null` thì bỏ dòng đó, trừ dòng mã băm hiện tại).
+- Bảng điểm neo (`GET /audit/anchors`, không phân trang, `rowKey="line"`); tiêu đề thẻ "Điểm neo ({total})", nếu `total > 50` thêm "· hiện 50 điểm mới nhất":
+
+| Cột | Hiển thị |
+|---|---|
+| Dòng | `line` |
+| Bản ghi số | `seq`; `seq === 0` thì "0 (khởi tạo)" |
+| Mã băm | `MonoText` 16 ký tự đầu + "…", Tooltip đủ chuỗi |
+| Thời điểm neo | `formatDateTime(at)` |
+| Nguồn | `ANCHOR_SOURCE_VN[source]` (không có thì hiện mã hoặc "—") |
+
+  Dòng `invalid` gộp cột từ "Bản ghi số" trở đi thành chữ màu danger "Dòng không đọc được".
+- Chưa có điểm neo (`total === 0`): `EmptyState` "Chưa có điểm neo nào. Điểm neo được tạo theo lịch, khi chạy tay tác vụ Neo nhật ký, hoặc sau một lần kiểm tra toàn vẹn tới bản ghi mới nhất."
+
+**Nghiệm thu FE-07:**
+1. **Giám đốc** mở Nhật ký: thấy "Đang xem từ … đến …" cách nhau 7 ngày; dòng mới nhất ở đầu, 50 dòng một trang. Lọc thao tác "Đăng nhập thành công" + "Duyệt lưu trữ": URL có `actions=LOGIN_SUCCESS,RECORD_ARCHIVE_APPROVE` và chỉ còn hai loại đó. Lọc theo email, mã đối tượng, Kết quả Thất bại, IP, khoảng thời gian có giờ đều đúng; tải lại trang vẫn giữ bộ lọc. Mở rộng một dòng thấy hai mã băm và `details`. Không có yêu cầu `GET /audit/logs` nào tự phát khi đứng yên trên trang.
+2. Tab **Kiểm tra toàn vẹn**: nhập từ 5 đến 3 bị chặn. Bỏ trống, bấm Kiểm tra: khung terminal xanh "NGUYÊN VẸN", số bản ghi đúng bằng chuỗi; lịch sử có thêm 1 dòng; tab Điểm neo có thêm điểm neo nguồn "Sau kiểm tra toàn vẹn". Kiểm tra 2 → 5: "Đã kiểm tra 4 bản ghi", không thêm điểm neo. Nhập "đến" lớn hơn bản ghi mới nhất: dòng lệnh hiện số đã được máy chủ hạ.
+3. Người review làm sai lệch một bản ghi nhật ký trong CSDL: Kiểm tra cho khung đỏ "BỊ SỬA tại bản ghi số …"; lịch sử có dòng "Bị sửa"; chuông thông báo có "Cảnh báo an ninh". Đối chiếu điểm neo (khi điểm neo trỏ tới bản ghi bị sửa) cho khung đỏ có dòng, mã băm trong tệp neo và mã băm hiện tại.
+4. Tải tệp neo ra đúng tên `audit-anchors.log`. Khi chưa có điểm neo, Đối chiếu và Tải tệp báo "Chưa có điểm neo nào…".
+5. **Quản trị hệ thống** thấy đủ 3 tab. Nhân viên, Trưởng phòng, Cán bộ lưu trữ không có menu Nhật ký; gõ thẳng `/audit` hoặc `/audit/anchors` thấy trang 403.
+6. Bản build (`vite preview`) không trang trắng, không lỗi console trên cả 3 tab.
+
+---
+
+### FE-08 (phác thảo)
 
 | # | Phạm vi | API chính |
 |---|---|---|
-| FE-07 | `/audit`: bảng nhật ký (lọc theo BM18, 50 dòng); kiểm tra toàn vẹn BM19 với kết quả trong `TerminalPanel`; lịch sử kiểm tra; tab **Điểm neo** (danh sách, nút Đối chiếu, nút Tải tệp neo) | `/audit/logs`, `/audit/verify`, `/audit/checks`, `/audit/anchors`, `/audit/anchors/verify`, `/audit/anchors/file` |
 | FE-08 | `/admin` (phòng ban, tài khoản kèm mật khẩu tạm hiện một lần, vai trò, tham số BM22, lịch sử tác vụ và nút chạy tay, sao lưu); `/reports` (BM13, thẻ số liệu và bảng theo phòng, đợt hủy theo trạng thái `batchesByStatus`) | `/admin/*`, `/reports/summary` |
 
 ## 5. Nhật ký quyết định
@@ -792,3 +932,5 @@ Tab đang mở ghi vào query string `?tab=`, tải lại trang vẫn giữ.
 | 01/12/2026 | Thêm bước kiểm bản build bằng `vite preview` vào điều kiện "xong" | Lỗi trang trắng của bản build (cấu hình tách file) không lộ ra khi chạy `npm run dev` |
 | 01/12/2026 | Ô lọc phòng ban ở Rà soát hết hạn và Gia hạn là ô nhập mã | API danh sách phòng ban chỉ dành cho Quản trị hệ thống |
 | 01/12/2026 | Bỏ bản HTML thuần (`feature/fe-giao-dien`), chỉ giữ làm tham khảo; không merge | Báo cáo ghi React |
+| 02/12/2026 | Nhật ký chia 3 tab, mỗi tab một đường dẫn (`/audit`, `/audit/integrity`, `/audit/anchors`) | Bộ lọc và số trang của từng tab giữ riêng trên URL, không lẫn nhau |
+| 02/12/2026 | Tab Nhật ký không tự làm mới và không bị invalidate sau thao tác khác | Mỗi lần đọc nhật ký máy chủ ghi thêm một dòng `AUDIT_VIEW`; tự làm mới sẽ làm phình nhật ký |
