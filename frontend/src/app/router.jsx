@@ -1,3 +1,5 @@
+import { DisposalCreate } from '../pages/disposals/DisposalCreate'
+import { DisposalDetail } from '../pages/disposals/DisposalDetail'
 import { HoldDetail } from '../pages/holds/HoldDetail'
 import { HoldCreate } from '../pages/holds/HoldCreate'
 import { ExtensionDetail } from '../pages/extensions/ExtensionDetail'
@@ -22,8 +24,6 @@ function Home() {
   return first ? <Navigate replace to={first.path} /> : <Result status="403" title="403" subTitle="Bạn không có quyền xem trang này" />
 }
 
-const detailPaths = new Set(['/disposals'])
-
 export const router = createBrowserRouter([
   { path: '/login', element: <Login /> },
   { element: <RequirePermission><AppLayout /></RequirePermission>, children: [
@@ -31,8 +31,10 @@ export const router = createBrowserRouter([
     { path: '/change-password', element: <RequirePermission anyOf={['ACCOUNT.CHANGE_PASSWORD']}><ChangePassword /></RequirePermission> },
     { path: '/records/new', element: <RequirePermission anyOf={['RECORD.CREATE']}><RecordCreate /></RequirePermission> },
     { path: '/records/:code', element: <RequirePermission anyOf={['RECORD.VIEW']}><RecordDetail /></RequirePermission> },
+    { path: '/disposals/new', element: <RequirePermission anyOf={['DISPOSAL.MANAGE']}><DisposalCreate /></RequirePermission> },
+    { path: '/disposals/:code', element: <RequirePermission anyOf={['DISPOSAL.VIEW']}><DisposalDetail /></RequirePermission> },
     ...menu.map(({ path, anyOf, element }) => ({
-      path: detailPaths.has(path) ? path + '/:objectCode?' : path,
+      path,
       element: <RequirePermission anyOf={anyOf}>{element}</RequirePermission>,
     })),
     { path: '/labels/proposals/new', element: <RequirePermission anyOf={['LABEL.PROPOSE']}><ProposalCreate /></RequirePermission> },

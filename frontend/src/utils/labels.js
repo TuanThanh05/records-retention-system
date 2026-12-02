@@ -157,3 +157,22 @@ const TONES = {
 export function toneOf(code) {
   return TONES[code] ?? 'neutral'
 }
+
+export const DISPOSAL_ACTION_VN = {
+  DISPOSAL_BATCH_CREATE: 'Lập đợt',
+  DISPOSAL_BATCH_UPDATE: 'Sửa đợt',
+  DISPOSAL_BATCH_SUBMIT: 'Gửi duyệt',
+  DISPOSAL_BATCH_CANCEL: 'Hủy bỏ đợt',
+  DISPOSAL_EXCLUSION_REQUEST: 'Đề nghị loại hồ sơ',
+  DISPOSAL_EXCLUSION_CANCEL: 'Bỏ đề nghị loại',
+  DISPOSAL_BATCH_APPROVE_L1: 'Đồng ý cấp 1',
+  DISPOSAL_BATCH_RETURN_L1: 'Trả lại ở cấp 1',
+  DISPOSAL_BATCH_APPROVE_L2: 'Phê duyệt cấp 2',
+  DISPOSAL_BATCH_RETURN_L2: 'Trả lại ở cấp 2',
+  DISPOSAL_BATCH_REVOKE: 'Thu hồi quyết định hủy',
+  DISPOSAL_BATCH_WITHDRAW: 'Rút hồ sơ khỏi đợt',
+  DISPOSAL_BATCH_RETURN_SYSTEM: 'Hệ thống trả về Nháp',
+  DISPOSAL_BATCH_START: 'Bắt đầu hủy',
+  DISPOSAL_BATCH_COMPLETE: 'Hoàn tất, lập biên bản',
+  DISPOSAL_BATCH_EXPORT: 'Xuất danh mục',
+}

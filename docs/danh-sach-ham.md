@@ -500,3 +500,33 @@ Cột **File** tính từ `frontend/src/`, ví dụ `api/client.js`, `pages/reco
 | `onSuccess` | `pages/holds/HoldDetail.jsx` | Cập nhật lệnh sau khi gỡ và làm mới trạng thái các hồ sơ | TuanThanh05 | 01/12/2026 |
 | `HoldDetail` | `pages/holds/HoldDetail.jsx` | Tải lệnh phong tỏa theo mã và hiển thị trạng thái không tìm thấy | TuanThanh05 | 01/12/2026 |
 | `HoldList` | `pages/holds/HoldList.jsx` | Tra cứu các lệnh phong tỏa và mở màn hình lập lệnh | TuanThanh05 | 01/12/2026 |
+| `listDisposals` | `api/disposals.js` | Lấy một trang đợt hủy theo bộ lọc | TuanThanh05 | 02/12/2026 |
+| `disposalPath` | `api/disposals.js` | Tạo đường dẫn cho một đợt hủy | TuanThanh05 | 02/12/2026 |
+| `getDisposal` | `api/disposals.js` | Lấy danh mục hồ sơ, lịch sử và biên bản của đợt | TuanThanh05 | 02/12/2026 |
+| `createDisposal` | `api/disposals.js` | Lưu đợt hủy mới ở trạng thái Nháp | TuanThanh05 | 02/12/2026 |
+| `editDisposal` | `api/disposals.js` | Cập nhật các trường đã thay đổi của đợt Nháp | TuanThanh05 | 02/12/2026 |
+| `actOnDisposal` | `api/disposals.js` | Chuyển trạng thái đợt hoặc cập nhật đề nghị loại hồ sơ | TuanThanh05 | 02/12/2026 |
+| `refreshDisposals` | `api/disposals.js` | Đồng bộ chi tiết đợt và các danh sách chịu ảnh hưởng | TuanThanh05 | 02/12/2026 |
+| `DisposalActions` | `pages/disposals/DisposalActions.jsx` | Hiển thị các nút thao tác theo quyền, người lập và trạng thái của đợt | TuanThanh05 | 02/12/2026 |
+| `RemovalPicker` | `pages/disposals/DisposalActions.jsx` | Chọn hồ sơ đang có để bớt khỏi danh mục của đợt | TuanThanh05 | 02/12/2026 |
+| `EditFields` | `pages/disposals/DisposalActions.jsx` | Soạn thay đổi lý do, hồ sơ thêm và hồ sơ bớt trong ngăn sửa đợt | TuanThanh05 | 02/12/2026 |
+| `draftChanges` | `pages/disposals/DisposalActions.jsx` | Lấy đúng các trường đã thay đổi để gửi yêu cầu sửa Nháp | TuanThanh05 | 02/12/2026 |
+| `ActionFields` | `pages/disposals/DisposalActions.jsx` | Hiển thị lời xác nhận, lý do hoặc ý kiến tương ứng từng thao tác | TuanThanh05 | 02/12/2026 |
+| `actionBody` | `pages/disposals/DisposalActions.jsx` | Tạo nội dung gửi cho thao tác duyệt, trả lại, đề nghị loại hoặc thu hồi | TuanThanh05 | 02/12/2026 |
+| `DisposalDialog` | `pages/disposals/DisposalActions.jsx` | Gửi thao tác đã xác nhận và nạp lại đợt nếu quyền hoặc trạng thái đã đổi | TuanThanh05 | 02/12/2026 |
+| `onSuccess` | `pages/disposals/DisposalActions.jsx` | Cập nhật chi tiết ngay khi máy chủ chấp nhận thao tác | TuanThanh05 | 02/12/2026 |
+| `onError` | `pages/disposals/DisposalActions.jsx` | Giữ lỗi nhập liệu trong biểu mẫu và đóng thao tác đã mất hiệu lực | TuanThanh05 | 02/12/2026 |
+| `submit` | `pages/disposals/DisposalActions.jsx` | Bỏ qua yêu cầu sửa nếu nội dung đợt không thay đổi | TuanThanh05 | 02/12/2026 |
+| `ReasonField` | `pages/disposals/DisposalCreate.jsx` | Thu thập lý do theo giới hạn độ dài của từng thao tác | TuanThanh05 | 02/12/2026 |
+| `DisposalCreate` | `pages/disposals/DisposalCreate.jsx` | Lập đợt Nháp từ các hồ sơ đã chọn trong cùng phòng ban | TuanThanh05 | 02/12/2026 |
+| `onSuccess` | `pages/disposals/DisposalCreate.jsx` | Hiển thị đợt vừa lập sau khi đồng bộ dữ liệu | TuanThanh05 | 02/12/2026 |
+| `loadDepartment` | `pages/disposals/DisposalCreate.jsx` | Kiểm tra mã phòng trước khi truy vấn hồ sơ | TuanThanh05 | 02/12/2026 |
+| `SelectionPlaceholder` | `pages/disposals/DisposalCreate.jsx` | Nhắc tải hồ sơ trước khi chọn danh mục | TuanThanh05 | 02/12/2026 |
+| `DisposalCountdown` | `pages/disposals/DisposalDetail.jsx` | Cập nhật thời gian còn lại mỗi phút trong khi chờ hệ thống hủy | TuanThanh05 | 02/12/2026 |
+| `approvalText` | `pages/disposals/DisposalDetail.jsx` | Ghép thông tin người duyệt, thời điểm và ý kiến theo từng cấp | TuanThanh05 | 02/12/2026 |
+| `DisposalContent` | `pages/disposals/DisposalDetail.jsx` | Hiển thị tiến trình, hồ sơ, biên bản và các thao tác phù hợp với đợt hiện tại | TuanThanh05 | 02/12/2026 |
+| `DisposalDetail` | `pages/disposals/DisposalDetail.jsx` | Tải chi tiết theo mã và cho phép quay lại danh sách khi không tìm thấy đợt | TuanThanh05 | 02/12/2026 |
+| `shortReason` | `pages/disposals/DisposalList.jsx` | Hiển thị lý do đầy đủ khi trỏ vào nội dung rút gọn | TuanThanh05 | 02/12/2026 |
+| `DisposalList` | `pages/disposals/DisposalList.jsx` | Tra cứu và lọc các đợt hủy trong phạm vi được xem | TuanThanh05 | 02/12/2026 |
+| `unavailableReason` | `pages/disposals/EligiblePicker.jsx` | Giải thích vì sao hồ sơ không thể được chọn vào đợt hủy | TuanThanh05 | 02/12/2026 |
+| `EligiblePicker` | `pages/disposals/EligiblePicker.jsx` | Chọn hồ sơ đủ điều kiện của một phòng và giữ lựa chọn qua các trang | TuanThanh05 | 02/12/2026 |
