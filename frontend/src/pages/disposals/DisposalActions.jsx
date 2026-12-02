@@ -10,21 +10,20 @@ import { ReasonField } from './DisposalCreate'
 import { EligiblePicker } from './EligiblePicker'
 
 const titles = {
-  edit: 'Sửa', submit: 'Gửi duyệt', cancel: 'Hủy bỏ đợt', exclusions: 'Đề nghị loại', 'exclusions/remove': 'Bỏ đề nghị loại',
-  'approve-level-1': 'Đồng ý đợt', 'approve-level-2': 'Phê duyệt hủy', 'return-level-1': 'Trả lại', 'return-level-2': 'Trả lại',
+  edit: 'Sửa', submit: 'Gửi duyệt', cancel: 'Hủy bỏ đợt', approve: 'Phê duyệt hủy', return: 'Trả lại',
   revoke: 'Thu hồi quyết định hủy',
 }
 
 // Hiển thị các nút thao tác theo quyền, người lập và trạng thái của đợt.
-export function DisposalActions({ batch, head, open }) {
+export function DisposalActions({ batch, open }) {
   const { me, can } = useAuth()
   const owner = can('DISPOSAL.MANAGE') && batch.createdBy === me.email && batch.status === 'DRAFT'
-  const director = can('DISPOSAL.APPROVE_LEVEL_2') && batch.status === 'PENDING_LEVEL_2'
+  const director = can('DISPOSAL.APPROVE') && batch.status === 'PENDING_APPROVAL'
   const revoke = can('DISPOSAL.REVOKE') && batch.status === 'APPROVED' && !batch.startedAt
-  const actions = owner ? ['edit', 'submit', 'cancel'] : head ? ['approve-level-1', 'return-level-1'] :
-    director ? ['approve-level-2', 'return-level-2'] : revoke ? ['revoke'] : []
+  const actions = owner ? ['edit', 'submit', 'cancel'] :
+    director ? ['approve', 'return'] : revoke ? ['revoke'] : []
   return actions.map((action) => <Button key={action} danger={action === 'revoke' || action === 'cancel'}
-    type={action === 'submit' || action.startsWith('approve-') ? 'primary' : 'default'}
+    type={action === 'submit' || action === 'approve' ? 'primary' : 'default'}
     onClick={() => open({ action })}>{titles[action]}</Button>)
 }
 
@@ -42,7 +41,7 @@ function EditFields({ batch, form }) {
       <RemovalPicker records={batch.records} /></Form.Item>
     {removed.length > 0 && <ReasonField name="removeReason" label="Lý do bớt hồ sơ" />}
     <Form.Item name="addRecordCodes" label="Chọn hồ sơ để thêm" rules={[{ type: 'array', max: 500, message: 'Chọn tối đa 500 hồ sơ' }]}>
-      <EligiblePicker departmentCode={batch.department} exclude={batch.records.map((row) => row.code)} /></Form.Item></>
+      <EligiblePicker exclude={batch.records.map((row) => row.code)} /></Form.Item></>
 }
 
 // Lấy đúng các trường đã thay đổi để gửi yêu cầu sửa Nháp.
@@ -59,35 +58,30 @@ function draftChanges(batch, values) {
 }
 
 // Hiển thị lời xác nhận, lý do hoặc ý kiến tương ứng từng thao tác.
-function ActionFields({ batch, action, recordCode }) {
-  const count = batch.records.filter((row) => row.exclusionRequested).length
-  if (action === 'submit') return <p>Gửi đợt cho Trưởng phòng phòng {batch.department} duyệt cấp 1?</p>
-  if (action === 'exclusions/remove') return <p>Bỏ đề nghị loại hồ sơ {recordCode}?</p>
-  const approving = action.startsWith('approve-')
+function ActionFields({ batch, action }) {
+  if (action === 'submit') return <p>Gửi đợt cho Giám đốc phê duyệt?</p>
+  const approving = action === 'approve'
   return <>
-    {action === 'approve-level-1' && count > 0 && <Alert type="warning" title={count + ' hồ sơ đề nghị loại sẽ bị loại khỏi đợt'} />}
-    {action === 'approve-level-2' && <Alert type="warning" title={'Sau số ngày chờ theo tham số hệ thống, ' + batch.recordCount + ' hồ sơ sẽ bị hủy bằng mật mã và không khôi phục được'} />}
+    {action === 'approve' && <Alert type="warning" title={'Sau số ngày chờ theo tham số hệ thống, ' + batch.recordCount + ' hồ sơ sẽ bị hủy bằng mật mã và không khôi phục được'} />}
     {action === 'cancel' && <p>Hồ sơ vẫn giữ dấu Đủ điều kiện hủy và đưa được vào đợt khác</p>}
     {approving ? <Form.Item name="comment" label="Ý kiến" rules={[{ max: 500, message: 'Ý kiến tối đa 500 ký tự' }]}>
       <Input.TextArea rows={3} showCount maxLength={500} /></Form.Item> : <ReasonField label="Lý do" />}
-    {(action === 'approve-level-2' || action === 'revoke') && <Form.Item name="confirm" valuePropName="checked"
+    {(action === 'approve' || action === 'revoke') && <Form.Item name="confirm" valuePropName="checked"
       rules={[{ type: 'enum', enum: [true], required: true, message: 'Vui lòng xác nhận' }]}>
-      <Checkbox>{action === 'revoke' ? 'Tôi xác nhận thu hồi; đợt về Nháp và phải duyệt lại từ cấp 1' : 'Tôi hiểu hồ sơ sẽ bị hủy vĩnh viễn'}</Checkbox></Form.Item>}
+      <Checkbox>{action === 'revoke' ? 'Tôi xác nhận thu hồi; đợt về Nháp và phải gửi duyệt lại' : 'Tôi hiểu hồ sơ sẽ bị hủy vĩnh viễn'}</Checkbox></Form.Item>}
   </>
 }
 
-// Tạo nội dung gửi cho thao tác duyệt, trả lại, đề nghị loại hoặc thu hồi.
-function actionBody(action, recordCode, values) {
+// Tạo nội dung gửi cho thao tác phê duyệt, trả lại hoặc thu hồi.
+function actionBody(action, values) {
   if (action === 'submit') return undefined
-  if (action === 'exclusions/remove') return { recordCode }
-  if (action === 'exclusions') return { recordCode, reason: values.reason.trim() }
-  if (action.startsWith('approve-')) return values.comment?.trim() ? { comment: values.comment.trim() } : {}
+  if (action === 'approve') return values.comment?.trim() ? { comment: values.comment.trim() } : {}
   if (action === 'revoke') return { reason: values.reason.trim(), confirm: true }
   return { reason: values.reason.trim() }
 }
 
 // Gửi thao tác đã xác nhận và nạp lại đợt nếu quyền hoặc trạng thái đã đổi.
-export function DisposalDialog({ batch, dialog: { action, recordCode }, close }) {
+export function DisposalDialog({ batch, dialog: { action }, close }) {
   const [form] = Form.useForm()
   const confirmed = Form.useWatch('confirm', form)
   const cache = useQueryClient()
@@ -110,13 +104,13 @@ export function DisposalDialog({ batch, dialog: { action, recordCode }, close })
   })
   // Bỏ qua yêu cầu sửa nếu nội dung đợt không thay đổi.
   function submit(values) {
-    const body = edit ? draftChanges(batch, values) : actionBody(action, recordCode, values)
+    const body = edit ? draftChanges(batch, values) : actionBody(action, values)
     if (edit && !Object.keys(body).length) { close(); return }
     mutation.mutate(body)
   }
   const content = <Form form={form} layout="vertical" disabled={mutation.isPending}
     initialValues={edit ? { reason: batch.reason } : undefined} onFinish={submit}>
-    {edit ? <EditFields batch={batch} form={form} /> : <ActionFields batch={batch} action={action} recordCode={recordCode} />}
+    {edit ? <EditFields batch={batch} form={form} /> : <ActionFields batch={batch} action={action} />}
     <FieldErrorAlert error={mutation.error} />
   </Form>
   const cancel = mutation.isPending ? undefined : close
@@ -124,6 +118,6 @@ export function DisposalDialog({ batch, dialog: { action, recordCode }, close })
     <Button onClick={cancel}>Đóng</Button><Button type="primary" loading={mutation.isPending} onClick={() => form.submit()}>Lưu thay đổi</Button>
   </Space>}>{content}</Drawer>
   return <Modal open title={titles[action]} cancelText="Đóng" okText={titles[action]} onCancel={cancel}
-    confirmLoading={mutation.isPending} okButtonProps={{ disabled: (action === 'approve-level-2' || action === 'revoke') && !confirmed,
+    confirmLoading={mutation.isPending} okButtonProps={{ disabled: (action === 'approve' || action === 'revoke') && !confirmed,
       danger: action === 'cancel' || action === 'revoke' }} onOk={() => form.submit()}>{content}</Modal>
 }

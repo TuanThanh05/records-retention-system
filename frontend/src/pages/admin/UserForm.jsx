@@ -3,9 +3,9 @@ import { ROLE_VN } from '../../utils/labels'
 import { options } from '../../utils/form'
 import { departmentOptions } from './departments'
 
-const professionalRoles = ['DEPARTMENT_HEAD', 'RECORDS_OFFICER', 'DIRECTOR']
+const professionalRoles = ['DEPARTMENT_HEAD', 'DIRECTOR']
 
-// Khóa các vai trò không được kiêm nhiệm theo lựa chọn hiện tại.
+// Chặn kiêm nhiệm Quản trị hệ thống với Trưởng phòng hoặc Giám đốc.
 function RolePicker({ value = [], onChange }) {
   const admin = value.includes('SYSTEM_ADMIN')
   const professional = professionalRoles.some((role) => value.includes(role))

@@ -411,7 +411,7 @@ Cột **File** tính từ `frontend/src/`, ví dụ `api/client.js`, `pages/reco
 | `getApprovals` | `api/records.js` | Lấy hàng chờ duyệt của tài khoản đang đăng nhập | TuanThanh05 | 01/12/2026 |
 | `formatDuration` | `utils/format.js` | Hiển thị thời gian còn lại trước giờ hủy theo ngày, giờ hoặc phút | TuanThanh05 | 01/12/2026 |
 | `codeColumn` | `components/recordColumns.jsx` | Tạo cột mã nghiệp vụ liên kết tới trang chi tiết tương ứng | TuanThanh05 | 01/12/2026 |
-| `ApprovalQueue` | `pages/approvals/ApprovalQueue.jsx` | Hiển thị các nhóm việc chờ mà máy chủ trả về theo quyền của tài khoản | TuanThanh05 | 01/12/2026 |
+| `ApprovalQueue` | `pages/approvals/ApprovalQueue.jsx` | Hiển thị hàng chờ lưu trữ, gia hạn, nhãn và đợt hủy theo quyền mới | TuanThanh05 | 02/12/2026 |
 | `RecordApproval` | `pages/records/RecordApproval.jsx` | Duyệt hoặc từ chối hồ sơ đang nằm trong hàng chờ của tài khoản | TuanThanh05 | 01/12/2026 |
 | `onSuccess` | `pages/records/RecordApproval.jsx` | Áp dụng chi tiết mới và đồng bộ hàng chờ, danh sách hồ sơ và thông báo | TuanThanh05 | 01/12/2026 |
 | `onError` | `pages/records/RecordApproval.jsx` | Hiện lỗi trường nhập hoặc nạp lại quyền duyệt khi hồ sơ đã thay đổi | TuanThanh05 | 01/12/2026 |
@@ -429,7 +429,7 @@ Cột **File** tính từ `frontend/src/`, ví dụ `api/client.js`, `pages/reco
 | `QueryTable` | `components/QueryTable.jsx` | Hiển thị bảng dữ liệu cùng trạng thái tải, lỗi, rỗng, phân trang, chọn và mở rộng dòng | TuanThanh05 | 02/12/2026 |
 | `CatalogEditor` | `pages/catalog/Catalog.jsx` | Nhập thông tin nhóm hoặc loại tài liệu và chỉ cập nhật những trường đã đổi | TuanThanh05 | 01/12/2026 |
 | `submit` | `pages/catalog/Catalog.jsx` | Loại các trường chỉ đọc hoặc không thay đổi khỏi yêu cầu lưu | TuanThanh05 | 01/12/2026 |
-| `Catalog` | `pages/catalog/Catalog.jsx` | Quản lý hai danh mục với tab và bộ lọc lưu trên URL | TuanThanh05 | 01/12/2026 |
+| `Catalog` | `pages/catalog/Catalog.jsx` | Quản lý danh mục của phòng hoặc xem danh mục mọi phòng theo quyền | TuanThanh05 | 02/12/2026 |
 | `filter` | `pages/catalog/Catalog.jsx` | Ghi lựa chọn lọc loại tài liệu vào URL | TuanThanh05 | 01/12/2026 |
 | `confirmStatus` | `pages/catalog/Catalog.jsx` | Xác nhận thao tác thay đổi trạng thái trước khi gửi | TuanThanh05 | 01/12/2026 |
 | `displayValue` | `pages/labels/ChangeTable.jsx` | Hiển thị giá trị của luật lưu trữ trong bảng so sánh và tóm tắt | TuanThanh05 | 01/12/2026 |
@@ -438,7 +438,7 @@ Cột **File** tính từ `frontend/src/`, ví dụ `api/client.js`, `pages/reco
 | `LabelDetail` | `pages/labels/LabelDetail.jsx` | Hiển thị lịch sử nhãn và các thao tác đề xuất được phép | TuanThanh05 | 01/12/2026 |
 | `typeCount` | `pages/labels/LabelList.jsx` | Hiển thị số loại tài liệu và các mã đi kèm | TuanThanh05 | 01/12/2026 |
 | `proposalStatus` | `pages/labels/LabelList.jsx` | Hiển thị trạng thái đề xuất bằng nhãn tiếng Việt | TuanThanh05 | 01/12/2026 |
-| `LabelList` | `pages/labels/LabelList.jsx` | Liệt kê các nhãn và đề xuất với tab và trạng thái lọc trên URL | TuanThanh05 | 01/12/2026 |
+| `LabelList` | `pages/labels/LabelList.jsx` | Liệt kê nhãn và đề xuất theo phạm vi phòng ban | TuanThanh05 | 02/12/2026 |
 | `ProposalWarnings` | `pages/labels/ProposalActions.jsx` | Hiển thị cảnh báo rút ngắn và số hồ sơ đang dùng phiên bản hiện hành | TuanThanh05 | 01/12/2026 |
 | `ProposalActions` | `pages/labels/ProposalActions.jsx` | Cho phép người lập và người duyệt xử lý đề xuất theo trạng thái hiện tại | TuanThanh05 | 01/12/2026 |
 | `onSuccess` | `pages/labels/ProposalActions.jsx` | Làm mới cả nội dung so sánh và cảnh báo sau thao tác thành công | TuanThanh05 | 01/12/2026 |
@@ -450,7 +450,7 @@ Cột **File** tính từ `frontend/src/`, ví dụ `api/client.js`, `pages/reco
 | `onSuccess` | `pages/labels/ProposalCreate.jsx` | Mở đề xuất vừa lưu và làm mới các danh sách liên quan | TuanThanh05 | 01/12/2026 |
 | `onError` | `pages/labels/ProposalCreate.jsx` | Đưa người nhập về bước có trường lỗi đầu tiên | TuanThanh05 | 01/12/2026 |
 | `next` | `pages/labels/ProposalCreate.jsx` | Kiểm tra các ô trong bước hiện tại trước khi chuyển bước hoặc lưu nháp | TuanThanh05 | 01/12/2026 |
-| `ProposalDetail` | `pages/labels/ProposalDetail.jsx` | Hiển thị nội dung, cảnh báo, so sánh và thao tác của một đề xuất nhãn | TuanThanh05 | 01/12/2026 |
+| `ProposalDetail` | `pages/labels/ProposalDetail.jsx` | Hiển thị mã phòng, nội dung, cảnh báo và thao tác của đề xuất nhãn | TuanThanh05 | 02/12/2026 |
 | `RuleFields` | `pages/labels/ProposalFields.jsx` | Nhập luật lưu trữ và các loại tài liệu thuộc nhóm của nhãn | TuanThanh05 | 01/12/2026 |
 | `ReasonFields` | `pages/labels/ProposalFields.jsx` | Nhập căn cứ pháp lý và lý do của đề xuất nhãn | TuanThanh05 | 01/12/2026 |
 | `ProposalError` | `pages/labels/ProposalFields.jsx` | Hiển thị lỗi lưu cùng các loại tài liệu xung đột với đề xuất khác | TuanThanh05 | 01/12/2026 |
@@ -474,7 +474,7 @@ Cột **File** tính từ `frontend/src/`, ví dụ `api/client.js`, `pages/reco
 | `Alerts` | `pages/retention/Alerts.jsx` | Theo dõi ba nhóm cảnh báo của phòng và xử lý hồ sơ ngay tại bảng | TuanThanh05 | 01/12/2026 |
 | `EligibilityTable` | `pages/retention/Expired.jsx` | Chọn các hồ sơ đủ điều kiện thao tác và cập nhật dấu hủy theo lô | TuanThanh05 | 01/12/2026 |
 | `onSuccess` | `pages/retention/Expired.jsx` | Báo số hồ sơ đã đổi và làm mới danh sách sau khi cập nhật | TuanThanh05 | 01/12/2026 |
-| `Expired` | `pages/retention/Expired.jsx` | Lọc và rà soát hồ sơ hết hạn ở mọi phòng ban | TuanThanh05 | 01/12/2026 |
+| `Expired` | `pages/retention/Expired.jsx` | Lọc và rà soát hồ sơ hết hạn của phòng đang đăng nhập | TuanThanh05 | 02/12/2026 |
 | `extensionPeriod` | `pages/retention/ExtensionRequestModal.jsx` | Tính khoảng gia hạn theo năm, tháng và ngày lịch | TuanThanh05 | 01/12/2026 |
 | `ExtensionRequestModal` | `pages/retention/ExtensionRequestModal.jsx` | Lập đề xuất gia hạn cho hồ sơ được truyền vào hoặc được chọn qua tìm kiếm | TuanThanh05 | 01/12/2026 |
 | `onSuccess` | `pages/retention/ExtensionRequestModal.jsx` | Mở đề xuất vừa gửi và làm mới hồ sơ hết hạn | TuanThanh05 | 01/12/2026 |
@@ -503,31 +503,29 @@ Cột **File** tính từ `frontend/src/`, ví dụ `api/client.js`, `pages/reco
 | `getDisposal` | `api/disposals.js` | Lấy danh mục hồ sơ, lịch sử và biên bản của đợt | TuanThanh05 | 02/12/2026 |
 | `createDisposal` | `api/disposals.js` | Lưu đợt hủy mới ở trạng thái Nháp | TuanThanh05 | 02/12/2026 |
 | `editDisposal` | `api/disposals.js` | Cập nhật các trường đã thay đổi của đợt Nháp | TuanThanh05 | 02/12/2026 |
-| `actOnDisposal` | `api/disposals.js` | Chuyển trạng thái đợt hoặc cập nhật đề nghị loại hồ sơ | TuanThanh05 | 02/12/2026 |
+| `actOnDisposal` | `api/disposals.js` | Gửi duyệt, phê duyệt, trả lại, hủy bỏ hoặc thu hồi đợt | TuanThanh05 | 02/12/2026 |
 | `refreshDisposals` | `api/disposals.js` | Đồng bộ chi tiết đợt và các danh sách chịu ảnh hưởng | TuanThanh05 | 02/12/2026 |
-| `DisposalActions` | `pages/disposals/DisposalActions.jsx` | Hiển thị các nút thao tác theo quyền, người lập và trạng thái của đợt | TuanThanh05 | 02/12/2026 |
+| `DisposalActions` | `pages/disposals/DisposalActions.jsx` | Hiển thị thao tác của người lập đợt và Giám đốc theo trạng thái | TuanThanh05 | 02/12/2026 |
 | `RemovalPicker` | `pages/disposals/DisposalActions.jsx` | Chọn hồ sơ đang có để bớt khỏi danh mục của đợt | TuanThanh05 | 02/12/2026 |
-| `EditFields` | `pages/disposals/DisposalActions.jsx` | Soạn thay đổi lý do, hồ sơ thêm và hồ sơ bớt trong ngăn sửa đợt | TuanThanh05 | 02/12/2026 |
+| `EditFields` | `pages/disposals/DisposalActions.jsx` | Sửa lý do và thêm bớt hồ sơ đủ điều kiện của phòng trong đợt Nháp | TuanThanh05 | 02/12/2026 |
 | `draftChanges` | `pages/disposals/DisposalActions.jsx` | Lấy đúng các trường đã thay đổi để gửi yêu cầu sửa Nháp | TuanThanh05 | 02/12/2026 |
-| `ActionFields` | `pages/disposals/DisposalActions.jsx` | Hiển thị lời xác nhận, lý do hoặc ý kiến tương ứng từng thao tác | TuanThanh05 | 02/12/2026 |
-| `actionBody` | `pages/disposals/DisposalActions.jsx` | Tạo nội dung gửi cho thao tác duyệt, trả lại, đề nghị loại hoặc thu hồi | TuanThanh05 | 02/12/2026 |
+| `ActionFields` | `pages/disposals/DisposalActions.jsx` | Hiển thị xác nhận, lý do hoặc ý kiến cho quy trình phê duyệt một cấp | TuanThanh05 | 02/12/2026 |
+| `actionBody` | `pages/disposals/DisposalActions.jsx` | Tạo nội dung gửi cho thao tác phê duyệt, trả lại hoặc thu hồi | TuanThanh05 | 02/12/2026 |
 | `DisposalDialog` | `pages/disposals/DisposalActions.jsx` | Gửi thao tác đã xác nhận và nạp lại đợt nếu quyền hoặc trạng thái đã đổi | TuanThanh05 | 02/12/2026 |
 | `onSuccess` | `pages/disposals/DisposalActions.jsx` | Cập nhật chi tiết ngay khi máy chủ chấp nhận thao tác | TuanThanh05 | 02/12/2026 |
 | `onError` | `pages/disposals/DisposalActions.jsx` | Giữ lỗi nhập liệu trong biểu mẫu và đóng thao tác đã mất hiệu lực | TuanThanh05 | 02/12/2026 |
 | `submit` | `pages/disposals/DisposalActions.jsx` | Bỏ qua yêu cầu sửa nếu nội dung đợt không thay đổi | TuanThanh05 | 02/12/2026 |
 | `ReasonField` | `pages/disposals/DisposalCreate.jsx` | Thu thập lý do theo giới hạn độ dài của từng thao tác | TuanThanh05 | 02/12/2026 |
-| `DisposalCreate` | `pages/disposals/DisposalCreate.jsx` | Lập đợt Nháp từ các hồ sơ đã chọn trong cùng phòng ban | TuanThanh05 | 02/12/2026 |
+| `DisposalCreate` | `pages/disposals/DisposalCreate.jsx` | Lập đợt Nháp từ hồ sơ đủ điều kiện của phòng đang đăng nhập | TuanThanh05 | 02/12/2026 |
 | `onSuccess` | `pages/disposals/DisposalCreate.jsx` | Hiển thị đợt vừa lập sau khi đồng bộ dữ liệu | TuanThanh05 | 02/12/2026 |
-| `loadDepartment` | `pages/disposals/DisposalCreate.jsx` | Kiểm tra mã phòng trước khi truy vấn hồ sơ | TuanThanh05 | 02/12/2026 |
-| `SelectionPlaceholder` | `pages/disposals/DisposalCreate.jsx` | Nhắc tải hồ sơ trước khi chọn danh mục | TuanThanh05 | 02/12/2026 |
 | `DisposalCountdown` | `pages/disposals/DisposalDetail.jsx` | Cập nhật thời gian còn lại mỗi phút trong khi chờ hệ thống hủy | TuanThanh05 | 02/12/2026 |
-| `approvalText` | `pages/disposals/DisposalDetail.jsx` | Ghép thông tin người duyệt, thời điểm và ý kiến theo từng cấp | TuanThanh05 | 02/12/2026 |
-| `DisposalContent` | `pages/disposals/DisposalDetail.jsx` | Hiển thị tiến trình, hồ sơ, biên bản và các thao tác phù hợp với đợt hiện tại | TuanThanh05 | 02/12/2026 |
+| `approvalText` | `pages/disposals/DisposalDetail.jsx` | Ghép người phê duyệt, thời điểm và ý kiến của Giám đốc | TuanThanh05 | 02/12/2026 |
+| `DisposalContent` | `pages/disposals/DisposalDetail.jsx` | Hiển thị tiến trình bốn bước, hồ sơ, quyết định phê duyệt và biên bản | TuanThanh05 | 02/12/2026 |
 | `DisposalDetail` | `pages/disposals/DisposalDetail.jsx` | Tải chi tiết theo mã và cho phép quay lại danh sách khi không tìm thấy đợt | TuanThanh05 | 02/12/2026 |
 | `shortReason` | `pages/disposals/DisposalList.jsx` | Hiển thị lý do đầy đủ khi trỏ vào nội dung rút gọn | TuanThanh05 | 02/12/2026 |
 | `DisposalList` | `pages/disposals/DisposalList.jsx` | Tra cứu và lọc các đợt hủy trong phạm vi được xem | TuanThanh05 | 02/12/2026 |
 | `unavailableReason` | `pages/disposals/EligiblePicker.jsx` | Giải thích vì sao hồ sơ không thể được chọn vào đợt hủy | TuanThanh05 | 02/12/2026 |
-| `EligiblePicker` | `pages/disposals/EligiblePicker.jsx` | Chọn hồ sơ đủ điều kiện của một phòng và giữ lựa chọn qua các trang | TuanThanh05 | 02/12/2026 |
+| `EligiblePicker` | `pages/disposals/EligiblePicker.jsx` | Chọn hồ sơ đủ điều kiện của phòng đang đăng nhập qua nhiều trang | TuanThanh05 | 02/12/2026 |
 | `listLogs` | `api/audit.js` | Tra cứu một trang nhật ký theo các điều kiện BM18 | TuanThanh05 | 02/12/2026 |
 | `verifyChain` | `api/audit.js` | Kiểm tra chuỗi băm trong phạm vi đã chọn | TuanThanh05 | 02/12/2026 |
 | `listChecks` | `api/audit.js` | Lấy một trang lịch sử kiểm tra toàn vẹn | TuanThanh05 | 02/12/2026 |
@@ -576,7 +574,7 @@ Cột **File** tính từ `frontend/src/`, ví dụ `api/client.js`, `pages/reco
 | `submit` | `pages/admin/Settings.jsx` | Chỉ gọi API khi giá trị sau chuẩn hóa đã thay đổi | TuanThanh05 | 02/12/2026 |
 | `Settings` | `pages/admin/Settings.jsx` | Liệt kê tham số và mở hộp thoại sửa giá trị | TuanThanh05 | 02/12/2026 |
 | `TempPasswordModal` | `pages/admin/TempPasswordModal.jsx` | Hiển thị mật khẩu tạm một lần đến khi người quản trị xác nhận đã lưu | TuanThanh05 | 02/12/2026 |
-| `RolePicker` | `pages/admin/UserForm.jsx` | Khóa các vai trò không được kiêm nhiệm theo lựa chọn hiện tại | TuanThanh05 | 02/12/2026 |
+| `RolePicker` | `pages/admin/UserForm.jsx` | Chặn kiêm nhiệm Quản trị hệ thống với Trưởng phòng hoặc Giám đốc | TuanThanh05 | 02/12/2026 |
 | `UserForm` | `pages/admin/UserForm.jsx` | Nhập thông tin tài khoản hoặc gán vai trò với cùng quy tắc kiểm tra | TuanThanh05 | 02/12/2026 |
 | `submit` | `pages/admin/UserForm.jsx` | Bỏ các trường chưa sửa và giữ vai trò ngoài yêu cầu cập nhật thông tin | TuanThanh05 | 02/12/2026 |
 | `saveUser` | `pages/admin/Users.jsx` | Gửi thao tác quản trị tương ứng với lựa chọn trên dòng tài khoản | TuanThanh05 | 02/12/2026 |
@@ -592,3 +590,5 @@ Cột **File** tính từ `frontend/src/`, ví dụ `api/client.js`, `pages/reco
 | `DisposedMatrix` | `pages/reports/Reports.jsx` | Dựng bảng chéo từ các cặp năm và mã phòng có hồ sơ đã hủy | TuanThanh05 | 02/12/2026 |
 | `EnterpriseReports` | `pages/reports/Reports.jsx` | Hiển thị các chỉ tiêu chỉ có trong báo cáo toàn doanh nghiệp | TuanThanh05 | 02/12/2026 |
 | `Reports` | `pages/reports/Reports.jsx` | Tra cứu thống kê theo phạm vi và kỳ tính gia hạn | TuanThanh05 | 02/12/2026 |
+| `labelColumns` | `pages/labels/LabelList.jsx` | Dựng các cột nhãn theo phạm vi xem của người dùng | TuanThanh05 | 02/12/2026 |
+| `proposalColumns` | `pages/labels/LabelList.jsx` | Dựng các cột đề xuất và mã phòng khi xem toàn doanh nghiệp | TuanThanh05 | 02/12/2026 |

@@ -15,8 +15,7 @@ export const VALIDITY_VN = {
 
 export const BATCH_VN = {
   DRAFT: 'Nháp',
-  PENDING_LEVEL_1: 'Chờ duyệt cấp 1',
-  PENDING_LEVEL_2: 'Chờ duyệt cấp 2',
+  PENDING_APPROVAL: 'Chờ phê duyệt',
   APPROVED: 'Đã phê duyệt',
   COMPLETED: 'Hoàn tất',
   CANCELLED: 'Đã hủy bỏ',
@@ -24,7 +23,6 @@ export const BATCH_VN = {
 
 export const BATCH_ITEM_VN = {
   INCLUDED: 'Trong đợt',
-  EXCLUDED: 'Bị loại',
   WITHDRAWN: 'Đã rút',
   DISPOSED: 'Đã hủy',
 }
@@ -67,7 +65,6 @@ export const ACCOUNT_VN = {
 export const ROLE_VN = {
   EMPLOYEE: 'Nhân viên',
   DEPARTMENT_HEAD: 'Trưởng phòng',
-  RECORDS_OFFICER: 'Cán bộ lưu trữ',
   DIRECTOR: 'Giám đốc',
   SYSTEM_ADMIN: 'Quản trị hệ thống',
 }
@@ -142,8 +139,7 @@ const TONES = {
   PENDING_ARCHIVE: 'accent',
   PENDING_DISPOSAL: 'accent',
   PENDING: 'accent',
-  PENDING_LEVEL_1: 'accent',
-  PENDING_LEVEL_2: 'accent',
+  PENDING_APPROVAL: 'accent',
   EXPIRED: 'warning',
   REJECTED: 'warning',
   PARTIAL: 'warning',
@@ -164,12 +160,8 @@ export const DISPOSAL_ACTION_VN = {
   DISPOSAL_BATCH_UPDATE: 'Sửa đợt',
   DISPOSAL_BATCH_SUBMIT: 'Gửi duyệt',
   DISPOSAL_BATCH_CANCEL: 'Hủy bỏ đợt',
-  DISPOSAL_EXCLUSION_REQUEST: 'Đề nghị loại hồ sơ',
-  DISPOSAL_EXCLUSION_CANCEL: 'Bỏ đề nghị loại',
-  DISPOSAL_BATCH_APPROVE_L1: 'Đồng ý cấp 1',
-  DISPOSAL_BATCH_RETURN_L1: 'Trả lại ở cấp 1',
-  DISPOSAL_BATCH_APPROVE_L2: 'Phê duyệt cấp 2',
-  DISPOSAL_BATCH_RETURN_L2: 'Trả lại ở cấp 2',
+  DISPOSAL_BATCH_APPROVE: 'Phê duyệt hủy',
+  DISPOSAL_BATCH_RETURN: 'Trả lại',
   DISPOSAL_BATCH_REVOKE: 'Thu hồi quyết định hủy',
   DISPOSAL_BATCH_WITHDRAW: 'Rút hồ sơ khỏi đợt',
   DISPOSAL_BATCH_RETURN_SYSTEM: 'Hệ thống trả về Nháp',
