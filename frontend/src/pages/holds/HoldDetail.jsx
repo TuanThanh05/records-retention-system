@@ -44,7 +44,7 @@ function HoldContent({ row, query }) {
   })
   const liveCodes = row.records.filter((r) => r.holdStatus === 'ACTIVE' && selected.includes(r.code)).map((r) => r.code)
   return <><PageHeader title={'Lệnh phong tỏa ' + row.code}
-    description={<><StatusTag tone={toneOf(row.status)}>{HOLD_VN[row.status]}</StatusTag>{row.overdue && <StatusTag tone="warning">Quá hạn</StatusTag>}</>}
+    description={<><StatusTag tone={row.status === 'ACTIVE' ? 'accent' : 'neutral'}>{HOLD_VN[row.status]}</StatusTag>{row.overdue && <StatusTag tone="warning">Quá hạn</StatusTag>}</>}
     actions={<Space wrap>
       {!!liveCodes.length && <Button danger onClick={() => { save.reset(); setRelease({ codes: liveCodes }) }}>Gỡ hồ sơ đã chọn</Button>}
       {row.activeCount > 0 && <Button danger onClick={() => { save.reset(); setRelease({ all: true }) }}>Gỡ cả lệnh</Button>}
