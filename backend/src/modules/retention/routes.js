@@ -5,7 +5,7 @@ import { validate } from '../../middlewares/validate.js';
 import * as s from './schema.js';
 import * as ctrl from './controller.js';
 
-// Nhóm API /api/retention: cảnh báo hạn (Trưởng phòng), rà soát hồ sơ hết hạn và đánh dấu đủ điều kiện hủy (Cán bộ lưu trữ)
+// Nhóm API /api/retention: Trưởng phòng xem cảnh báo hạn, rà soát hồ sơ hết hạn và đánh dấu đủ điều kiện hủy của phòng mình
 export const retentionRoutes = Router();
 retentionRoutes.use(authenticate());
 

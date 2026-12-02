@@ -23,7 +23,7 @@ npm run dev                                # API ở http://localhost:3000
 
 `init-admin` in ra mật khẩu tạm của Quản trị viên. Lần đầu đăng nhập, hệ thống bắt đổi mật khẩu.
 
-### Tạo tài khoản thử cho 5 vai trò
+### Tạo tài khoản thử cho 4 vai trò
 
 Đăng nhập bằng Quản trị viên, rồi gọi:
 
@@ -31,7 +31,6 @@ npm run dev                                # API ở http://localhost:3000
 2. `POST /api/admin/users`: tạo tài khoản, response có `tempPassword` (chỉ trả về một lần). Gợi ý:
    - `nv@congty.vn`: `EMPLOYEE`, phòng KT
    - `tp@congty.vn`: `DEPARTMENT_HEAD`, phòng KT
-   - `cblt@congty.vn`: `RECORDS_OFFICER`
    - `gd@congty.vn`: `DIRECTOR`
 3. Đăng nhập từng tài khoản bằng mật khẩu tạm rồi đổi mật khẩu.
 
@@ -39,7 +38,7 @@ Quy tắc khi gán vai trò (vi phạm thì backend trả 409):
 
 - Doanh nghiệp chỉ có **1 Giám đốc** đang hoạt động.
 - Mỗi phòng chỉ có **1 Trưởng phòng** đang hoạt động.
-- Quản trị viên không được kiêm Trưởng phòng, Cán bộ lưu trữ hay Giám đốc.
+- Quản trị viên không được kiêm Trưởng phòng hay Giám đốc.
 
 ### Dữ liệu mẫu để thử đủ các màn hình
 
@@ -47,18 +46,18 @@ Làm lần lượt theo các bước sau:
 
 | Bước | Ai làm | API |
 |---|---|---|
-| Tạo nhóm hồ sơ, loại tài liệu | Cán bộ lưu trữ | `POST /api/catalog/groups`, `POST /api/catalog/document-types` |
-| Lập đề xuất nhãn (gắn loại tài liệu), gửi | Cán bộ lưu trữ | `POST /api/labels/proposals`, `POST .../{id}/submit` |
+| Tạo nhóm hồ sơ, loại tài liệu của phòng | Trưởng phòng | `POST /api/catalog/groups`, `POST /api/catalog/document-types` |
+| Lập đề xuất nhãn (gắn loại tài liệu của phòng), gửi | Trưởng phòng | `POST /api/labels/proposals`, `POST .../{id}/submit` |
 | Duyệt nhãn: loại tài liệu bắt đầu dùng được | Giám đốc | `POST /api/labels/proposals/{id}/approve` |
 | Tạo hồ sơ, tải file, gửi lưu trữ | Nhân viên | `POST /api/records`, `POST .../files`, `POST .../submit` |
 | Duyệt lưu trữ | Trưởng phòng | `POST /api/records/{code}/approve` |
 | Cho hồ sơ hết hạn ngay | Quản trị viên | `POST /api/admin/jobs/expiry-scan/run` |
-| Đánh dấu đủ điều kiện hủy, lập đợt hủy, gửi | Cán bộ lưu trữ | `POST /api/retention/eligibility`, `POST /api/disposals`, `POST .../submit` |
-| Duyệt cấp 1, rồi cấp 2 | Trưởng phòng, Giám đốc | `POST .../approve-level-1`, `POST .../approve-level-2` |
+| Đánh dấu đủ điều kiện hủy, lập đợt hủy, gửi | Trưởng phòng | `POST /api/retention/eligibility`, `POST /api/disposals`, `POST .../submit` |
+| Phê duyệt đợt hủy | Giám đốc | `POST /api/disposals/{code}/approve` |
 
 Bước "cho hồ sơ hết hạn ngay" chỉ có tác dụng với hồ sơ cũ: chọn `documentDate` cũ (ví dụ `2019-03-01`) và nhãn ngắn (1 năm, mốc `FISCAL_YEAR_END`). Sau khi duyệt lưu trữ và chạy job quét hạn, hồ sơ chuyển sang **Hết hạn**.
 
-Sau khi Giám đốc duyệt cấp 2, đợt hủy phải chờ `DISPOSAL_WAIT_DAYS` (ít nhất 1 ngày). Sau đó job mới thực hiện hủy và sinh biên bản.
+Sau khi Giám đốc phê duyệt, đợt hủy phải chờ `DISPOSAL_WAIT_DAYS` (ít nhất 1 ngày). Sau đó job mới thực hiện hủy và sinh biên bản.
 
 ## 2. Khởi tạo dự án React (trong `frontend/`)
 
@@ -119,13 +118,13 @@ const scopeOf = (code) => me.permissions.find((p) => p.code === code)?.scope; //
 |---|---|
 | Hồ sơ `status` | `IN_USE` Đang sử dụng · `PENDING_ARCHIVE` Chờ duyệt lưu trữ · `ARCHIVED` Lưu trữ · `EXPIRED` Hết hạn · `PENDING_DISPOSAL` Chờ duyệt hủy · `DISPOSED` Đã hủy · `CANCELLED` Đã hủy bỏ |
 | Hồ sơ `validity` | `VALID` Còn hiệu lực · `ENDED` Hết hiệu lực |
-| Đợt hủy `status` | `DRAFT` Nháp · `PENDING_LEVEL_1` Chờ duyệt cấp 1 · `PENDING_LEVEL_2` Chờ duyệt cấp 2 · `APPROVED` Đã phê duyệt · `COMPLETED` Hoàn tất · `CANCELLED` Đã hủy bỏ |
-| Hồ sơ trong đợt | `INCLUDED` Trong đợt · `EXCLUDED` Bị loại · `WITHDRAWN` Đã rút · `DISPOSED` Đã hủy |
+| Đợt hủy `status` | `DRAFT` Nháp · `PENDING_APPROVAL` Chờ phê duyệt · `APPROVED` Đã phê duyệt · `COMPLETED` Hoàn tất · `CANCELLED` Đã hủy bỏ |
+| Hồ sơ trong đợt | `INCLUDED` Trong đợt · `WITHDRAWN` Đã rút · `DISPOSED` Đã hủy |
 | Đề xuất nhãn | `DRAFT` Nháp · `PENDING` Chờ duyệt · `ACTIVE` Đang hiệu lực · `RETIRED` Đã thay thế/ngừng · `REJECTED` Bị từ chối. Loại đề xuất: `CREATE` Tạo mới · `UPDATE` Sửa · `DEACTIVATE` Ngừng áp dụng |
 | Nhãn | `retentionType`: `FIXED` Có thời hạn · `PERMANENT` Vĩnh viễn. `startTrigger`: `ARCHIVED_DATE` Ngày lưu trữ · `FISCAL_YEAR_END` Hết năm tài chính · `EVENT_END` Kết thúc sự kiện |
 | Gia hạn | `PENDING` Chờ duyệt · `APPROVED` Đã duyệt · `REJECTED` Bị từ chối |
 | Phong tỏa | `ACTIVE` Đang phong tỏa · `RELEASED` Đã gỡ |
-| Tài khoản | `ACTIVE` Hoạt động · `LOCKED` Bị khóa. Vai trò: `EMPLOYEE` Nhân viên · `DEPARTMENT_HEAD` Trưởng phòng · `RECORDS_OFFICER` Cán bộ lưu trữ · `DIRECTOR` Giám đốc · `SYSTEM_ADMIN` Quản trị hệ thống |
+| Tài khoản | `ACTIVE` Hoạt động · `LOCKED` Bị khóa. Vai trò: `EMPLOYEE` Nhân viên · `DEPARTMENT_HEAD` Trưởng phòng · `DIRECTOR` Giám đốc · `SYSTEM_ADMIN` Quản trị hệ thống |
 | Phòng ban, nhóm, loại tài liệu | `ACTIVE` Đang dùng · `INACTIVE` Ngừng sử dụng |
 | Thông báo `type` | `ACTION_REQUIRED` Cần xử lý · `REVIEW_RESULT` Kết quả duyệt · `EXPIRY_WARNING` Cảnh báo hạn · `WITHDRAWN` Đã rút · `SYSTEM_CHANGE` Thay đổi hệ thống · `SECURITY_ALERT` Cảnh báo an ninh |
 | Nhật ký | `SUCCESS` Thành công · `FAILURE` Thất bại. Kiểm tra toàn vẹn: `INTACT` Nguyên vẹn · `TAMPERED` Bị sửa |
@@ -185,7 +184,7 @@ await client.post(`/records/${code}/files`, form);
 - Không lưu thông tin phiên hay dữ liệu hồ sơ vào `localStorage` hoặc `sessionStorage`.
 - Không dùng `dangerouslySetInnerHTML` với dữ liệu từ API (tiêu đề, lý do, ghi chú đều do người dùng nhập).
 - Mật khẩu tạm (`tempPassword` khi Quản trị viên tạo tài khoản hoặc đặt lại mật khẩu) chỉ hiện một lần, có nút sao chép. Đóng hộp thoại là mất.
-- Các thao tác không hoàn tác được phải có hộp thoại xác nhận nhắc rõ hậu quả: hủy bỏ hồ sơ, phê duyệt hủy cấp 2, thu hồi quyết định hủy, khóa tài khoản, gán hoặc thu hồi vai trò.
+- Các thao tác không hoàn tác được phải có hộp thoại xác nhận nhắc rõ hậu quả: hủy bỏ hồ sơ, phê duyệt đợt hủy, thu hồi quyết định hủy, khóa tài khoản, gán hoặc thu hồi vai trò.
 - Các ô lý do đều có giới hạn độ dài: phần lớn 10–500 ký tự; lý do đề xuất hủy, đặt phong tỏa, đề xuất nhãn 10–1.000 ký tự. Giới hạn từng ô xem trong `danh-sach-api.md`. Nên kiểm tra ngay ở form và hiện bộ đếm ký tự.
 
 ## 9. Thứ tự làm

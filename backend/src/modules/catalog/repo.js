@@ -2,14 +2,15 @@ import { pool } from '../../config/database.js';
 
 // ---------- Nhóm hồ sơ ----------
 
-// Danh sách nhóm kèm số loại tài liệu và số nhãn đang hiệu lực
-export async function listGroups() {
+// Danh sách nhóm kèm phòng, số loại tài liệu và số nhãn đang hiệu lực; departmentId khác null thì chỉ phòng đó
+export async function listGroups(departmentId) {
   const [rows] = await pool.query(
-    `SELECT g.code, g.name, g.description, g.status, g.created_at,
+    `SELECT g.code, g.name, g.description, g.status, g.created_at, d.code AS department_code, d.name AS department_name,
             (SELECT COUNT(*) FROM document_types t WHERE t.group_id = g.id) AS type_count,
             (SELECT COUNT(*) FROM retention_labels l JOIN label_versions v ON v.label_id = l.id AND v.status = 'ACTIVE'
              WHERE l.group_id = g.id) AS active_labels
-     FROM record_groups g ORDER BY g.code`);
+     FROM record_groups g JOIN departments d ON d.id = g.department_id
+     ${departmentId ? 'WHERE g.department_id = ?' : ''} ORDER BY g.code`, departmentId ? [departmentId] : []);
   return rows;
 }
 
@@ -19,10 +20,10 @@ export async function findGroup(conn, code, { forUpdate = false } = {}) {
   return row ?? null;
 }
 
-// Thêm nhóm
-export async function insertGroup(conn, { code, name, description, createdBy }) {
-  await conn.query('INSERT INTO record_groups (code, name, description, created_by) VALUES (?, ?, ?, ?)',
-    [code, name, description ?? null, createdBy]);
+// Thêm nhóm thuộc một phòng
+export async function insertGroup(conn, { code, name, departmentId, description, createdBy }) {
+  await conn.query('INSERT INTO record_groups (code, name, department_id, description, created_by) VALUES (?, ?, ?, ?, ?)',
+    [code, name, departmentId, description ?? null, createdBy]);
 }
 
 // Sửa tên / mô tả nhóm
@@ -46,16 +47,18 @@ export async function countActiveLabelsInGroup(conn, groupId) {
 // ---------- Loại tài liệu ----------
 
 const TYPE_COLUMNS = `t.code, t.name, t.description, t.status, t.created_at, g.code AS group_code, g.name AS group_name,
+  g.department_id, d.code AS department_code, d.name AS department_name,
   l.code AS label_code, v.version_no AS label_version_no, v.label_name, v.retention_type, v.retention_years,
   v.start_trigger, v.event_name, v.warning_days, v.contains_personal_data`;
-const TYPE_FROM = `FROM document_types t JOIN record_groups g ON g.id = t.group_id
+const TYPE_FROM = `FROM document_types t JOIN record_groups g ON g.id = t.group_id JOIN departments d ON d.id = g.department_id
   LEFT JOIN label_versions v ON v.id = t.current_label_version_id AND v.status = 'ACTIVE'
   LEFT JOIN retention_labels l ON l.id = v.label_id`;
 
-// Danh sách loại tài liệu kèm nhãn đang áp dụng; usable = đang sử dụng và có nhãn hiệu lực
-export async function listTypes({ groupCode, status, usable }) {
+// Danh sách loại tài liệu kèm nhãn đang áp dụng; usable = đang sử dụng và có nhãn hiệu lực; departmentId khác null thì chỉ phòng đó
+export async function listTypes({ groupCode, status, usable }, departmentId) {
   const where = [];
   const params = [];
+  if (departmentId) { where.push('g.department_id = ?'); params.push(departmentId); }
   if (groupCode) { where.push('g.code = ?'); params.push(groupCode); }
   if (status) { where.push('t.status = ?'); params.push(status); }
   if (usable === 'true') where.push("t.status = 'ACTIVE' AND v.id IS NOT NULL");
@@ -71,9 +74,10 @@ export async function getType(conn, code) {
   return row ?? null;
 }
 
-// Lấy dòng loại tài liệu theo mã (khóa dòng nếu forUpdate)
+// Lấy dòng loại tài liệu theo mã kèm phòng của nhóm (khóa dòng nếu forUpdate)
 export async function findType(conn, code, { forUpdate = false } = {}) {
-  const [[row]] = await conn.query(`SELECT * FROM document_types WHERE code = ?${forUpdate ? ' FOR UPDATE' : ''}`, [code]);
+  const [[row]] = await conn.query(
+    `SELECT t.*, g.department_id FROM document_types t JOIN record_groups g ON g.id = t.group_id WHERE t.code = ?${forUpdate ? ' FOR UPDATE OF t' : ''}`, [code]);
   return row ?? null;
 }
 

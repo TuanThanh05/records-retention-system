@@ -1,6 +1,6 @@
 # Danh sách API backend
 
-Toàn bộ **102 API** backend đang có, chia theo nhóm chức năng. Cách gọi chung (cookie phiên, lỗi, ngày giờ, phân trang, tải file) xem [`huong-dan-frontend.md`](huong-dan-frontend.md); màn hình nào dùng API nào xem [`man-hinh-theo-vai-tro.md`](man-hinh-theo-vai-tro.md).
+Toàn bộ **98 API** backend đang có, chia theo nhóm chức năng. Cách gọi chung (cookie phiên, lỗi, ngày giờ, phân trang, tải file) xem [`huong-dan-frontend.md`](huong-dan-frontend.md); màn hình nào dùng API nào xem [`man-hinh-theo-vai-tro.md`](man-hinh-theo-vai-tro.md).
 
 - Đường dẫn ghi đầy đủ, có tiền tố `/api`. `{code}`, `{id}` là tham số trên đường dẫn.
 - **Quyền**: mã quyền người gọi phải có (xem `permissions` trong `GET /api/auth/me`). "hoặc" = có một trong các quyền là được.
@@ -20,7 +20,7 @@ Toàn bộ **102 API** backend đang có, chia theo nhóm chức năng. Cách g�
 7. [Gia hạn](#nhom-7) – 5 API
 8. [Phong tỏa](#nhom-8) – 5 API
 9. [Thông báo](#nhom-9) – 4 API
-10. [Đợt hủy, biên bản](#nhom-10) – 15 API
+10. [Đợt hủy, biên bản](#nhom-10) – 11 API
 11. [Nhật ký](#nhom-11) – 6 API
 12. [Thống kê](#nhom-12) – 1 API
 13. [Hệ thống](#nhom-13) – 1 API
@@ -279,7 +279,7 @@ Danh sách tài khoản. **Quyền:** ADMIN.USERS
 | `q` | query | string |  | dài ≤ 100 |
 | `departmentCode` | query | string |  | mẫu `^[A-Z0-9]{1,10}$` |
 | `status` | query | string |  | `ACTIVE` / `LOCKED` |
-| `role` | query | string |  | `EMPLOYEE` / `DEPARTMENT_HEAD` / `RECORDS_OFFICER` / `DIRECTOR` / `SYSTEM_ADMIN` |
+| `role` | query | string |  | `EMPLOYEE` / `DEPARTMENT_HEAD` / `DIRECTOR` / `SYSTEM_ADMIN` |
 | `page` | query | integer |  | ≥ 1; mặc định `1` |
 | `pageSize` | query | integer |  | ≥ 1; ≤ 100; mặc định `20` |
 
@@ -343,7 +343,7 @@ Gửi lên (JSON):
 | `email` | string | có |  |
 | `fullName` | string | có | dài ≥ 1; dài ≤ 100 |
 | `departmentCode` | string | có | mẫu `^[A-Z0-9]{1,10}$` |
-| `roles` | mảng string | có | ≥ 1 phần tử; mỗi phần tử: `EMPLOYEE` / `DEPARTMENT_HEAD` / `RECORDS_OFFICER` / `DIRECTOR` / `SYSTEM_ADMIN` |
+| `roles` | mảng string | có | ≥ 1 phần tử; mỗi phần tử: `EMPLOYEE` / `DEPARTMENT_HEAD` / `DIRECTOR` / `SYSTEM_ADMIN` |
 
 Trả về **201**, ví dụ:
 
@@ -536,7 +536,7 @@ Gửi lên (JSON):
 
 | Trường | Kiểu | Bắt buộc | Ràng buộc |
 |---|---|---|---|
-| `roles` | mảng string | có | ≥ 1 phần tử; mỗi phần tử: `EMPLOYEE` / `DEPARTMENT_HEAD` / `RECORDS_OFFICER` / `DIRECTOR` / `SYSTEM_ADMIN` |
+| `roles` | mảng string | có | ≥ 1 phần tử; mỗi phần tử: `EMPLOYEE` / `DEPARTMENT_HEAD` / `DIRECTOR` / `SYSTEM_ADMIN` |
 
 Trả về **200**, ví dụ:
 
@@ -545,7 +545,7 @@ Trả về **200**, ví dụ:
   "userId": "21",
   "roles": [
     "EMPLOYEE",
-    "RECORDS_OFFICER"
+    "DEPARTMENT_HEAD"
   ],
   "changed": true
 }
@@ -737,12 +737,12 @@ Trả về **200**, ví dụ:
 
 | # | Phương thức | Đường dẫn | Việc | Quyền |
 |---|---|---|---|---|
-| [24](#api-24) | `GET` | `/api/catalog/groups` | Danh sách nhóm hồ sơ | CATALOG.MANAGE hoặc LABEL.VIEW hoặc RECORD.CREATE hoặc RECORD.VIEW |
-| [25](#api-25) | `POST` | `/api/catalog/groups` | Thêm nhóm hồ sơ (BM14) | CATALOG.MANAGE |
+| [24](#api-24) | `GET` | `/api/catalog/groups` | Danh sách nhóm hồ sơ theo phạm vi | CATALOG.MANAGE hoặc LABEL.VIEW hoặc RECORD.CREATE hoặc RECORD.VIEW |
+| [25](#api-25) | `POST` | `/api/catalog/groups` | Trưởng phòng thêm nhóm hồ sơ cho phòng mình (BM14) | CATALOG.MANAGE |
 | [26](#api-26) | `PATCH` | `/api/catalog/groups/{code}` | Sửa nhóm hồ sơ | CATALOG.MANAGE |
 | [27](#api-27) | `POST` | `/api/catalog/groups/{code}/deactivate` | Ngừng sử dụng nhóm | CATALOG.MANAGE |
 | [28](#api-28) | `POST` | `/api/catalog/groups/{code}/activate` | Mở lại nhóm | CATALOG.MANAGE |
-| [29](#api-29) | `GET` | `/api/catalog/document-types` | Danh sách loại tài liệu | CATALOG.MANAGE hoặc LABEL.VIEW hoặc RECORD.CREATE hoặc RECORD.VIEW |
+| [29](#api-29) | `GET` | `/api/catalog/document-types` | Danh sách loại tài liệu theo phạm vi | CATALOG.MANAGE hoặc LABEL.VIEW hoặc RECORD.CREATE hoặc RECORD.VIEW |
 | [30](#api-30) | `POST` | `/api/catalog/document-types` | Thêm loại tài liệu (BM15) | CATALOG.MANAGE |
 | [31](#api-31) | `GET` | `/api/catalog/document-types/{code}` | Chi tiết loại tài liệu | CATALOG.MANAGE hoặc LABEL.VIEW hoặc RECORD.CREATE hoặc RECORD.VIEW |
 | [32](#api-32) | `PATCH` | `/api/catalog/document-types/{code}` | Sửa loại tài liệu | CATALOG.MANAGE |
@@ -752,7 +752,7 @@ Trả về **200**, ví dụ:
 <a id="api-24"></a>
 ### 24. `GET /api/catalog/groups`
 
-Danh sách nhóm hồ sơ. **Quyền:** CATALOG.MANAGE hoặc LABEL.VIEW hoặc RECORD.CREATE hoặc RECORD.VIEW
+Danh sách nhóm hồ sơ theo phạm vi. **Quyền:** CATALOG.MANAGE hoặc LABEL.VIEW hoặc RECORD.CREATE hoặc RECORD.VIEW
 
 Trả về **200**, ví dụ:
 
@@ -760,24 +760,32 @@ Trả về **200**, ví dụ:
 {
   "items": [
     {
-      "code": "G0AFD03",
-      "name": "Nhóm G0AFD03",
+      "code": "G15A43F",
+      "name": "Trống",
+      "department": {
+        "code": "T4192B43",
+        "name": "Phòng test T4192B43"
+      },
       "description": null,
       "status": "ACTIVE",
-      "typeCount": 1,
-      "activeLabels": 1,
-      "createdAt": "2026-11-26T09:14:10.478Z"
+      "typeCount": 0,
+      "activeLabels": 0,
+      "createdAt": "2026-12-02T07:15:00.120Z"
     },
     {
-      "code": "G12653C",
-      "name": "Nhóm G12653C",
+      "code": "G219BE7",
+      "name": "Nhóm G219BE7",
+      "department": {
+        "code": "T4192B43",
+        "name": "Phòng test T4192B43"
+      },
       "description": null,
       "status": "ACTIVE",
       "typeCount": 1,
       "activeLabels": 0,
-      "createdAt": "2026-11-26T09:14:19.453Z"
+      "createdAt": "2026-12-02T07:15:00.552Z"
     },
-    "… (còn 30 phần tử)"
+    "… (còn 17 phần tử)"
   ]
 }
 ```
@@ -785,7 +793,7 @@ Trả về **200**, ví dụ:
 <a id="api-25"></a>
 ### 25. `POST /api/catalog/groups`
 
-Thêm nhóm hồ sơ (BM14). **Quyền:** CATALOG.MANAGE
+Trưởng phòng thêm nhóm hồ sơ cho phòng mình (BM14). **Quyền:** CATALOG.MANAGE
 
 Gửi lên (JSON):
 
@@ -799,8 +807,12 @@ Trả về **201**, ví dụ:
 
 ```json
 {
-  "code": "G61DC3E",
-  "name": "Nhóm G61DC3E",
+  "code": "GF4A5E1",
+  "name": "Nhóm GF4A5E1",
+  "department": {
+    "code": "T0D21528",
+    "name": "Phòng test T0D21528"
+  },
   "description": null,
   "status": "ACTIVE"
 }
@@ -826,7 +838,7 @@ Trả về **200**, ví dụ:
 
 ```json
 {
-  "code": "G3A9B77",
+  "code": "GFD731D",
   "name": "Tài chính – Kế toán",
   "description": "Chứng từ kế toán",
   "status": "ACTIVE"
@@ -846,7 +858,7 @@ Trả về **200**, ví dụ:
 
 ```json
 {
-  "code": "G2C9C3E",
+  "code": "G15A43F",
   "status": "INACTIVE"
 }
 ```
@@ -864,7 +876,7 @@ Trả về **200**, ví dụ:
 
 ```json
 {
-  "code": "G2C9C3E",
+  "code": "G15A43F",
   "status": "ACTIVE"
 }
 ```
@@ -872,7 +884,7 @@ Trả về **200**, ví dụ:
 <a id="api-29"></a>
 ### 29. `GET /api/catalog/document-types`
 
-Danh sách loại tài liệu. **Quyền:** CATALOG.MANAGE hoặc LABEL.VIEW hoặc RECORD.CREATE hoặc RECORD.VIEW
+Danh sách loại tài liệu theo phạm vi. **Quyền:** CATALOG.MANAGE hoặc LABEL.VIEW hoặc RECORD.CREATE hoặc RECORD.VIEW
 
 | Tham số | Ở đâu | Kiểu | Bắt buộc | Ràng buộc |
 |---|---|---|---|---|
@@ -884,55 +896,7 @@ Trả về **200**, ví dụ:
 
 ```json
 {
-  "items": [
-    {
-      "code": "T01FA18E",
-      "name": "Loại T01FA18E",
-      "description": null,
-      "status": "ACTIVE",
-      "group": {
-        "code": "G61DC3E",
-        "name": "Nhóm G61DC3E"
-      },
-      "label": {
-        "code": "L4125EF",
-        "versionNo": 1,
-        "name": "Nhãn test",
-        "retentionType": "FIXED",
-        "retentionYears": 1,
-        "startTrigger": "FISCAL_YEAR_END",
-        "eventName": null,
-        "warningDays": 30,
-        "containsPersonalData": false
-      },
-      "usable": true,
-      "createdAt": "2026-12-01T07:59:07.696Z"
-    },
-    {
-      "code": "T5B28785",
-      "name": "Loại T5B28785",
-      "description": null,
-      "status": "ACTIVE",
-      "group": {
-        "code": "G5FA1FF",
-        "name": "Nhóm G5FA1FF"
-      },
-      "label": {
-        "code": "LCE3A7A",
-        "versionNo": 1,
-        "name": "Nhãn LCE3A7A",
-        "retentionType": "FIXED",
-        "retentionYears": 10,
-        "startTrigger": "FISCAL_YEAR_END",
-        "eventName": null,
-        "warningDays": 30,
-        "containsPersonalData": false
-      },
-      "usable": true,
-      "createdAt": "2026-12-01T07:59:15.153Z"
-    },
-    "… (còn 7 phần tử)"
-  ]
+  "items": []
 }
 ```
 
@@ -954,17 +918,21 @@ Trả về **201**, ví dụ:
 
 ```json
 {
-  "code": "T01FA18E",
-  "name": "Loại T01FA18E",
+  "code": "T3956F22",
+  "name": "Loại T3956F22",
   "description": null,
   "status": "ACTIVE",
   "group": {
-    "code": "G61DC3E",
-    "name": "Nhóm G61DC3E"
+    "code": "GF4A5E1",
+    "name": "Nhóm GF4A5E1"
+  },
+  "department": {
+    "code": "T0D21528",
+    "name": "Phòng test T0D21528"
   },
   "label": null,
   "usable": false,
-  "createdAt": "2026-12-01T07:59:07.696Z"
+  "createdAt": "2026-12-02T07:14:53.527Z"
 }
 ```
 
@@ -981,17 +949,31 @@ Trả về **200**, ví dụ:
 
 ```json
 {
-  "code": "T04869D8",
-  "name": "Loại T04869D8",
+  "code": "T3BA4D6F",
+  "name": "Loại T3BA4D6F",
   "description": null,
   "status": "ACTIVE",
   "group": {
-    "code": "G861B02",
-    "name": "Nhóm G861B02"
+    "code": "GC61131",
+    "name": "Nhóm GC61131"
   },
-  "label": null,
-  "usable": false,
-  "createdAt": "2026-12-01T07:59:15.266Z"
+  "department": {
+    "code": "T4192B43",
+    "name": "Phòng test T4192B43"
+  },
+  "label": {
+    "code": "KT-C35E5",
+    "versionNo": 1,
+    "name": "Nhãn KT-C35E5",
+    "retentionType": "FIXED",
+    "retentionYears": 10,
+    "startTrigger": "FISCAL_YEAR_END",
+    "eventName": null,
+    "warningDays": 30,
+    "containsPersonalData": false
+  },
+  "usable": true,
+  "createdAt": "2026-12-02T07:15:00.295Z"
 }
 ```
 
@@ -1015,17 +997,21 @@ Trả về **200**, ví dụ:
 
 ```json
 {
-  "code": "TD554803",
+  "code": "TA571C71",
   "name": "Hóa đơn GTGT",
   "description": null,
   "status": "ACTIVE",
   "group": {
-    "code": "G8358BF",
-    "name": "Nhóm G8358BF"
+    "code": "G5448CD",
+    "name": "Nhóm G5448CD"
+  },
+  "department": {
+    "code": "T4192B43",
+    "name": "Phòng test T4192B43"
   },
   "label": null,
   "usable": false,
-  "createdAt": "2026-12-01T07:59:15.299Z"
+  "createdAt": "2026-12-02T07:15:00.255Z"
 }
 ```
 
@@ -1042,17 +1028,31 @@ Trả về **200**, ví dụ:
 
 ```json
 {
-  "code": "TD554803",
-  "name": "Hóa đơn GTGT",
+  "code": "T18D9723",
+  "name": "Loại T18D9723",
   "description": null,
   "status": "INACTIVE",
   "group": {
-    "code": "G8358BF",
-    "name": "Nhóm G8358BF"
+    "code": "GAFA8B5",
+    "name": "Nhóm GAFA8B5"
   },
-  "label": null,
+  "department": {
+    "code": "T4192B43",
+    "name": "Phòng test T4192B43"
+  },
+  "label": {
+    "code": "L7630C2",
+    "versionNo": 1,
+    "name": "Nhãn L7630C2",
+    "retentionType": "FIXED",
+    "retentionYears": 10,
+    "startTrigger": "FISCAL_YEAR_END",
+    "eventName": null,
+    "warningDays": 30,
+    "containsPersonalData": false
+  },
   "usable": false,
-  "createdAt": "2026-12-01T07:59:15.299Z"
+  "createdAt": "2026-12-02T07:15:00.949Z"
 }
 ```
 
@@ -1069,17 +1069,21 @@ Trả về **200**, ví dụ:
 
 ```json
 {
-  "code": "TD554803",
+  "code": "TA571C71",
   "name": "Hóa đơn GTGT",
   "description": null,
   "status": "ACTIVE",
   "group": {
-    "code": "G8358BF",
-    "name": "Nhóm G8358BF"
+    "code": "G5448CD",
+    "name": "Nhóm G5448CD"
+  },
+  "department": {
+    "code": "T4192B43",
+    "name": "Phòng test T4192B43"
   },
   "label": null,
   "usable": false,
-  "createdAt": "2026-12-01T07:59:15.299Z"
+  "createdAt": "2026-12-02T07:15:00.255Z"
 }
 ```
 
@@ -1118,6 +1122,7 @@ Trả về **200**, ví dụ:
       "id": "30",
       "labelCode": "NS-1N-461882",
       "groupCode": "NS461882",
+      "department": "T25863BB",
       "versionNo": 1,
       "proposalType": "CREATE",
       "status": "ACTIVE",
@@ -1144,6 +1149,7 @@ Trả về **200**, ví dụ:
       "id": "29",
       "labelCode": "LDF632F",
       "groupCode": "GB920D6",
+      "department": "T25863BB",
       "versionNo": 1,
       "proposalType": "CREATE",
       "status": "ACTIVE",
@@ -1185,34 +1191,60 @@ Trả về **201**, ví dụ:
 
 ```json
 {
-  "id": "1",
-  "labelCode": "L4125EF",
-  "groupCode": "G61DC3E",
-  "versionNo": 1,
-  "proposalType": "CREATE",
+  "id": "14",
+  "labelCode": "L81E705",
+  "groupCode": "G8ABA35",
+  "department": "T4192B43",
+  "versionNo": 2,
+  "proposalType": "UPDATE",
   "status": "DRAFT",
-  "labelName": "Nhãn test",
+  "labelName": "Nhãn L81E705",
   "retentionType": "FIXED",
-  "retentionYears": 1,
+  "retentionYears": 5,
   "startTrigger": "FISCAL_YEAR_END",
   "eventName": null,
   "warningDays": 30,
   "containsPersonalData": false,
-  "legalBasis": "Quy định nội bộ",
-  "proposalReason": "Tạo nhãn phục vụ kiểm thử",
+  "legalBasis": "Quy định nội bộ 2026",
+  "proposalReason": "Rút ngắn theo quy định nội bộ mới",
   "documentTypes": [
-    "T01FA18E"
+    "TB9FC558"
   ],
-  "createdBy": "nguoidung28@congty.vn",
-  "createdAt": "2026-12-01T07:59:07.711Z",
+  "createdBy": "nguoidung46@congty.vn",
+  "createdAt": "2026-12-02T07:15:00.786Z",
   "submittedAt": null,
   "reviewedBy": null,
   "reviewedAt": null,
   "reviewComment": null,
   "effectiveAt": null,
   "retiredAt": null,
-  "comparison": null,
-  "warnings": []
+  "comparison": {
+    "againstVersionNo": 1,
+    "changes": [
+      {
+        "field": "retentionYears",
+        "label": "Thời hạn T (năm)",
+        "old": 10,
+        "new": 5
+      },
+      {
+        "field": "legalBasis",
+        "label": "Căn cứ pháp lý",
+        "old": "Điều 13 Nghị định 174/2016/NĐ-CP",
+        "new": "Quy định nội bộ 2026"
+      },
+      "… (còn 1 phần tử)"
+    ]
+  },
+  "warnings": [
+    {
+      "code": "SHORTENED_PERIOD",
+      "message": "Rút ngắn thời hạn: thời hạn mới ngắn hơn phiên bản đang hiệu lực",
+      "old": "10 năm",
+      "new": "5 năm",
+      "affectedRecords": 0
+    }
+  ]
 }
 ```
 
@@ -1229,13 +1261,14 @@ Trả về **200**, ví dụ:
 
 ```json
 {
-  "id": "18",
-  "labelCode": "LE264DC",
-  "groupCode": "GD7A111",
+  "id": "14",
+  "labelCode": "L81E705",
+  "groupCode": "G8ABA35",
+  "department": "T4192B43",
   "versionNo": 2,
   "proposalType": "UPDATE",
   "status": "PENDING",
-  "labelName": "Nhãn LE264DC",
+  "labelName": "Nhãn L81E705",
   "retentionType": "FIXED",
   "retentionYears": 5,
   "startTrigger": "FISCAL_YEAR_END",
@@ -1245,11 +1278,11 @@ Trả về **200**, ví dụ:
   "legalBasis": "Quy định nội bộ 2026",
   "proposalReason": "Rút ngắn theo quy định nội bộ mới",
   "documentTypes": [
-    "T84FECF5"
+    "TB9FC558"
   ],
-  "createdBy": "nguoidung29@congty.vn",
-  "createdAt": "2026-12-01T07:59:15.701Z",
-  "submittedAt": "2026-12-01T07:59:15.708Z",
+  "createdBy": "nguoidung46@congty.vn",
+  "createdAt": "2026-12-02T07:15:00.786Z",
+  "submittedAt": "2026-12-02T07:15:00.798Z",
   "reviewedBy": null,
   "reviewedAt": null,
   "reviewComment": null,
@@ -1313,13 +1346,14 @@ Trả về **200**, ví dụ:
 
 ```json
 {
-  "id": "13",
-  "labelCode": "LD9A2F6",
-  "groupCode": "G608374",
+  "id": "9",
+  "labelCode": "LE39A27",
+  "groupCode": "GB0991F",
+  "department": "T4192B43",
   "versionNo": 1,
   "proposalType": "CREATE",
   "status": "DRAFT",
-  "labelName": "Nhãn LD9A2F6",
+  "labelName": "Nhãn LE39A27",
   "retentionType": "FIXED",
   "retentionYears": 5,
   "startTrigger": "FISCAL_YEAR_END",
@@ -1329,10 +1363,10 @@ Trả về **200**, ví dụ:
   "legalBasis": "Điều 13 Nghị định 174/2016/NĐ-CP",
   "proposalReason": "Thiết lập ban đầu cho chứng từ kế toán",
   "documentTypes": [
-    "T2D08D67"
+    "T0692493"
   ],
-  "createdBy": "nguoidung29@congty.vn",
-  "createdAt": "2026-12-01T07:59:15.506Z",
+  "createdBy": "nguoidung46@congty.vn",
+  "createdAt": "2026-12-02T07:15:00.507Z",
   "submittedAt": null,
   "reviewedBy": null,
   "reviewedAt": null,
@@ -1357,34 +1391,60 @@ Trả về **200**, ví dụ:
 
 ```json
 {
-  "id": "1",
-  "labelCode": "L4125EF",
-  "groupCode": "G61DC3E",
-  "versionNo": 1,
-  "proposalType": "CREATE",
+  "id": "14",
+  "labelCode": "L81E705",
+  "groupCode": "G8ABA35",
+  "department": "T4192B43",
+  "versionNo": 2,
+  "proposalType": "UPDATE",
   "status": "PENDING",
-  "labelName": "Nhãn test",
+  "labelName": "Nhãn L81E705",
   "retentionType": "FIXED",
-  "retentionYears": 1,
+  "retentionYears": 5,
   "startTrigger": "FISCAL_YEAR_END",
   "eventName": null,
   "warningDays": 30,
   "containsPersonalData": false,
-  "legalBasis": "Quy định nội bộ",
-  "proposalReason": "Tạo nhãn phục vụ kiểm thử",
+  "legalBasis": "Quy định nội bộ 2026",
+  "proposalReason": "Rút ngắn theo quy định nội bộ mới",
   "documentTypes": [
-    "T01FA18E"
+    "TB9FC558"
   ],
-  "createdBy": "nguoidung28@congty.vn",
-  "createdAt": "2026-12-01T07:59:07.711Z",
-  "submittedAt": "2026-12-01T07:59:07.724Z",
+  "createdBy": "nguoidung46@congty.vn",
+  "createdAt": "2026-12-02T07:15:00.786Z",
+  "submittedAt": "2026-12-02T07:15:00.798Z",
   "reviewedBy": null,
   "reviewedAt": null,
   "reviewComment": null,
   "effectiveAt": null,
   "retiredAt": null,
-  "comparison": null,
-  "warnings": []
+  "comparison": {
+    "againstVersionNo": 1,
+    "changes": [
+      {
+        "field": "retentionYears",
+        "label": "Thời hạn T (năm)",
+        "old": 10,
+        "new": 5
+      },
+      {
+        "field": "legalBasis",
+        "label": "Căn cứ pháp lý",
+        "old": "Điều 13 Nghị định 174/2016/NĐ-CP",
+        "new": "Quy định nội bộ 2026"
+      },
+      "… (còn 1 phần tử)"
+    ]
+  },
+  "warnings": [
+    {
+      "code": "SHORTENED_PERIOD",
+      "message": "Rút ngắn thời hạn: thời hạn mới ngắn hơn phiên bản đang hiệu lực",
+      "old": "10 năm",
+      "new": "5 năm",
+      "affectedRecords": 0
+    }
+  ]
 }
 ```
 
@@ -1401,13 +1461,14 @@ Trả về **200**, ví dụ:
 
 ```json
 {
-  "id": "14",
-  "labelCode": "LBE10D4",
-  "groupCode": "GFC95D8",
+  "id": "10",
+  "labelCode": "LCD2A51",
+  "groupCode": "G219BE7",
+  "department": "T4192B43",
   "versionNo": 1,
   "proposalType": "CREATE",
   "status": "DRAFT",
-  "labelName": "Nhãn LBE10D4",
+  "labelName": "Nhãn LCD2A51",
   "retentionType": "FIXED",
   "retentionYears": 10,
   "startTrigger": "FISCAL_YEAR_END",
@@ -1417,11 +1478,11 @@ Trả về **200**, ví dụ:
   "legalBasis": "Điều 13 Nghị định 174/2016/NĐ-CP",
   "proposalReason": "Thiết lập ban đầu cho chứng từ kế toán",
   "documentTypes": [
-    "T1844051"
+    "T309DB6D"
   ],
-  "createdBy": "nguoidung29@congty.vn",
-  "createdAt": "2026-12-01T07:59:15.556Z",
-  "submittedAt": "2026-12-01T07:59:15.563Z",
+  "createdBy": "nguoidung46@congty.vn",
+  "createdAt": "2026-12-02T07:15:00.565Z",
+  "submittedAt": "2026-12-02T07:15:00.574Z",
   "reviewedBy": null,
   "reviewedAt": null,
   "reviewComment": null,
@@ -1446,8 +1507,9 @@ Trả về **200**, ví dụ:
 ```json
 {
   "id": "1",
-  "labelCode": "L4125EF",
-  "groupCode": "G61DC3E",
+  "labelCode": "L855252",
+  "groupCode": "GF4A5E1",
+  "department": "T0D21528",
   "versionNo": 1,
   "proposalType": "CREATE",
   "status": "ACTIVE",
@@ -1461,15 +1523,15 @@ Trả về **200**, ví dụ:
   "legalBasis": "Quy định nội bộ",
   "proposalReason": "Tạo nhãn phục vụ kiểm thử",
   "documentTypes": [
-    "T01FA18E"
+    "T3956F22"
   ],
-  "createdBy": "nguoidung28@congty.vn",
-  "createdAt": "2026-12-01T07:59:07.711Z",
-  "submittedAt": "2026-12-01T07:59:07.724Z",
-  "reviewedBy": "nguoidung30@congty.vn",
-  "reviewedAt": "2026-12-01T07:59:07.738Z",
+  "createdBy": "nguoidung45@congty.vn",
+  "createdAt": "2026-12-02T07:14:53.543Z",
+  "submittedAt": "2026-12-02T07:14:53.556Z",
+  "reviewedBy": "nguoidung44@congty.vn",
+  "reviewedAt": "2026-12-02T07:14:53.570Z",
   "reviewComment": null,
-  "effectiveAt": "2026-12-01T07:59:07.738Z",
+  "effectiveAt": "2026-12-02T07:14:53.570Z",
   "retiredAt": null,
   "typesWithoutLabel": []
 }
@@ -1494,13 +1556,14 @@ Trả về **200**, ví dụ:
 
 ```json
 {
-  "id": "15",
-  "labelCode": "LCE8359",
-  "groupCode": "G659C78",
+  "id": "11",
+  "labelCode": "L42379B",
+  "groupCode": "GE1BAE4",
+  "department": "T4192B43",
   "versionNo": 1,
   "proposalType": "CREATE",
   "status": "REJECTED",
-  "labelName": "Nhãn LCE8359",
+  "labelName": "Nhãn L42379B",
   "retentionType": "FIXED",
   "retentionYears": 10,
   "startTrigger": "FISCAL_YEAR_END",
@@ -1510,13 +1573,13 @@ Trả về **200**, ví dụ:
   "legalBasis": "Điều 13 Nghị định 174/2016/NĐ-CP",
   "proposalReason": "Thiết lập ban đầu cho chứng từ kế toán",
   "documentTypes": [
-    "T7622185"
+    "T512F53B"
   ],
-  "createdBy": "nguoidung29@congty.vn",
-  "createdAt": "2026-12-01T07:59:15.598Z",
-  "submittedAt": "2026-12-01T07:59:15.607Z",
-  "reviewedBy": "nguoidung30@congty.vn",
-  "reviewedAt": "2026-12-01T07:59:15.615Z",
+  "createdBy": "nguoidung46@congty.vn",
+  "createdAt": "2026-12-02T07:15:00.617Z",
+  "submittedAt": "2026-12-02T07:15:00.626Z",
+  "reviewedBy": "nguoidung44@congty.vn",
+  "reviewedAt": "2026-12-02T07:15:00.637Z",
   "reviewComment": "Căn cứ pháp lý chưa đúng điều khoản",
   "effectiveAt": null,
   "retiredAt": null,
@@ -1536,11 +1599,15 @@ Trả về **200**, ví dụ:
 {
   "items": [
     {
-      "code": "KT-6412C",
-      "name": "Nhãn KT-6412C",
+      "code": "KT-C35E5",
+      "name": "Nhãn KT-C35E5",
       "group": {
-        "code": "GAA3EB7",
-        "name": "Nhóm GAA3EB7"
+        "code": "GC61131",
+        "name": "Nhóm GC61131"
+      },
+      "department": {
+        "code": "T4192B43",
+        "name": "Phòng test T4192B43"
       },
       "active": {
         "versionNo": 1,
@@ -1550,37 +1617,35 @@ Trả về **200**, ví dụ:
         "eventName": null,
         "warningDays": 30,
         "containsPersonalData": false,
-        "effectiveAt": "2026-12-01T07:59:15.382Z"
+        "effectiveAt": "2026-12-02T07:15:00.350Z"
       },
       "documentTypes": [
-        "T705CC0B",
-        "T674AC01"
+        "T3BA4D6F",
+        "T60B934A"
       ],
       "openProposal": null
     },
     {
-      "code": "L09A121",
-      "name": "Nhãn test",
+      "code": "L42379B",
+      "name": "Nhãn L42379B",
       "group": {
-        "code": "G9C7436",
-        "name": "Nhóm G9C7436"
+        "code": "GE1BAE4",
+        "name": "Nhóm GE1BAE4"
       },
-      "active": {
+      "department": {
+        "code": "T4192B43",
+        "name": "Phòng test T4192B43"
+      },
+      "active": null,
+      "documentTypes": [],
+      "openProposal": {
+        "id": "11",
         "versionNo": 1,
-        "retentionType": "FIXED",
-        "retentionYears": 10,
-        "startTrigger": "FISCAL_YEAR_END",
-        "eventName": null,
-        "warningDays": 1,
-        "containsPersonalData": false,
-        "effectiveAt": "2026-12-01T07:59:10.152Z"
-      },
-      "documentTypes": [
-        "TA95C410"
-      ],
-      "openProposal": null
+        "status": "PENDING",
+        "proposalType": "CREATE"
+      }
     },
-    "… (còn 18 phần tử)"
+    "… (còn 10 phần tử)"
   ]
 }
 ```
@@ -1598,17 +1663,18 @@ Trả về **200**, ví dụ:
 
 ```json
 {
-  "code": "LE264DC",
-  "name": "Nhãn LE264DC",
+  "code": "L81E705",
+  "name": "Nhãn L81E705",
   "versions": [
     {
-      "id": "17",
-      "labelCode": "LE264DC",
-      "groupCode": "GD7A111",
+      "id": "13",
+      "labelCode": "L81E705",
+      "groupCode": "G8ABA35",
+      "department": "T4192B43",
       "versionNo": 1,
       "proposalType": "CREATE",
       "status": "RETIRED",
-      "labelName": "Nhãn LE264DC",
+      "labelName": "Nhãn L81E705",
       "retentionType": "FIXED",
       "retentionYears": 10,
       "startTrigger": "FISCAL_YEAR_END",
@@ -1618,27 +1684,28 @@ Trả về **200**, ví dụ:
       "legalBasis": "Điều 13 Nghị định 174/2016/NĐ-CP",
       "proposalReason": "Thiết lập ban đầu cho chứng từ kế toán",
       "documentTypes": [
-        "T84FECF5",
-        "T2650B9A"
+        "TB9FC558",
+        "T6D9C6A4"
       ],
-      "createdBy": "nguoidung29@congty.vn",
-      "createdAt": "2026-12-01T07:59:15.678Z",
-      "submittedAt": "2026-12-01T07:59:15.683Z",
-      "reviewedBy": "nguoidung30@congty.vn",
-      "reviewedAt": "2026-12-01T07:59:15.693Z",
+      "createdBy": "nguoidung46@congty.vn",
+      "createdAt": "2026-12-02T07:15:00.739Z",
+      "submittedAt": "2026-12-02T07:15:00.751Z",
+      "reviewedBy": "nguoidung44@congty.vn",
+      "reviewedAt": "2026-12-02T07:15:00.772Z",
       "reviewComment": null,
-      "effectiveAt": "2026-12-01T07:59:15.693Z",
-      "retiredAt": "2026-12-01T07:59:15.720Z",
+      "effectiveAt": "2026-12-02T07:15:00.772Z",
+      "retiredAt": "2026-12-02T07:15:00.823Z",
       "recordCount": 0
     },
     {
-      "id": "18",
-      "labelCode": "LE264DC",
-      "groupCode": "GD7A111",
+      "id": "14",
+      "labelCode": "L81E705",
+      "groupCode": "G8ABA35",
+      "department": "T4192B43",
       "versionNo": 2,
       "proposalType": "UPDATE",
       "status": "ACTIVE",
-      "labelName": "Nhãn LE264DC",
+      "labelName": "Nhãn L81E705",
       "retentionType": "FIXED",
       "retentionYears": 5,
       "startTrigger": "FISCAL_YEAR_END",
@@ -1648,15 +1715,15 @@ Trả về **200**, ví dụ:
       "legalBasis": "Quy định nội bộ 2026",
       "proposalReason": "Rút ngắn theo quy định nội bộ mới",
       "documentTypes": [
-        "T84FECF5"
+        "TB9FC558"
       ],
-      "createdBy": "nguoidung29@congty.vn",
-      "createdAt": "2026-12-01T07:59:15.701Z",
-      "submittedAt": "2026-12-01T07:59:15.708Z",
-      "reviewedBy": "nguoidung30@congty.vn",
-      "reviewedAt": "2026-12-01T07:59:15.721Z",
+      "createdBy": "nguoidung46@congty.vn",
+      "createdAt": "2026-12-02T07:15:00.786Z",
+      "submittedAt": "2026-12-02T07:15:00.798Z",
+      "reviewedBy": "nguoidung44@congty.vn",
+      "reviewedAt": "2026-12-02T07:15:00.826Z",
       "reviewComment": null,
-      "effectiveAt": "2026-12-01T07:59:15.721Z",
+      "effectiveAt": "2026-12-02T07:15:00.826Z",
       "retiredAt": null,
       "recordCount": 0
     }
@@ -1679,7 +1746,7 @@ Trả về **200**, ví dụ:
 
 ```json
 {
-  "labelCode": "LE264DC",
+  "labelCode": "L81E705",
   "from": 1,
   "to": 2,
   "changes": [
@@ -1708,7 +1775,7 @@ Trả về **200**, ví dụ:
 | [46](#api-46) | `GET` | `/api/records` | Tra cứu hồ sơ (BM07), 20 dòng/trang | RECORD.VIEW |
 | [47](#api-47) | `POST` | `/api/records` | Tạo hồ sơ (BM01) | RECORD.CREATE |
 | [48](#api-48) | `GET` | `/api/records/export` | Xuất danh sách hồ sơ ra XLSX / PDF (tối đa 5.000 dòng) | RECORD.EXPORT |
-| [49](#api-49) | `GET` | `/api/records/approvals` | Hàng chờ duyệt của tôi (Trưởng phòng, Cán bộ lưu trữ, Giám đốc) | RECORD.APPROVE_ARCHIVE hoặc DISPOSAL.APPROVE_LEVEL_2 |
+| [49](#api-49) | `GET` | `/api/records/approvals` | Hàng chờ duyệt của tôi (Trưởng phòng, Giám đốc) | RECORD.APPROVE_ARCHIVE hoặc DISPOSAL.APPROVE |
 | [50](#api-50) | `GET` | `/api/records/expiry-preview` | Xem trước ngày hết hạn dự kiến khi tạo hồ sơ | RECORD.CREATE |
 | [51](#api-51) | `GET` | `/api/records/{code}` | Chi tiết hồ sơ, file, lịch sử xử lý | RECORD.VIEW |
 | [52](#api-52) | `PATCH` | `/api/records/{code}` | Sửa hồ sơ khi Đang sử dụng | RECORD.UPDATE |
@@ -1909,7 +1976,7 @@ Trả về **200**: file nhị phân `application/vnd.openxmlformats-officedocum
 <a id="api-49"></a>
 ### 49. `GET /api/records/approvals`
 
-Hàng chờ duyệt của tôi (Trưởng phòng, Cán bộ lưu trữ, Giám đốc). **Quyền:** RECORD.APPROVE_ARCHIVE hoặc DISPOSAL.APPROVE_LEVEL_2
+Hàng chờ duyệt của tôi (Trưởng phòng, Giám đốc). **Quyền:** RECORD.APPROVE_ARCHIVE hoặc DISPOSAL.APPROVE
 
 Trả về **200**, ví dụ:
 
@@ -1917,24 +1984,74 @@ Trả về **200**, ví dụ:
 {
   "items": [
     {
-      "code": "HS-T74D0AAC-2026-000004",
+      "code": "HS-T023AF15-2026-000007",
       "title": "Hợp đồng mua bán số 07",
       "documentDate": "2026-06-15",
-      "submittedAt": "2026-12-01T07:59:16.902Z",
+      "submittedAt": "2026-12-02T07:15:04.772Z",
       "waitingDays": 0,
       "documentType": {
-        "code": "T9DADBD4",
-        "name": "Loại T9DADBD4"
+        "code": "TF97060E",
+        "name": "Loại TF97060E"
       },
-      "department": "T74D0AAC",
+      "department": "T023AF15",
       "createdBy": {
-        "email": "nguoidung31@congty.vn",
+        "email": "nguoidung47@congty.vn",
         "fullName": "Người dùng test"
       }
     }
   ],
   "extensions": [],
-  "disposals": []
+  "labelProposals": [
+    {
+      "id": "11",
+      "labelCode": "L42379B",
+      "versionNo": 1,
+      "proposalType": "CREATE",
+      "submittedAt": "2026-12-02T07:15:00.651Z",
+      "waitingDays": 0
+    },
+    {
+      "id": "12",
+      "labelCode": "LF0B02E",
+      "versionNo": 1,
+      "proposalType": "CREATE",
+      "submittedAt": "2026-12-02T07:15:00.689Z",
+      "waitingDays": 0
+    }
+  ],
+  "disposalsPending": [
+    {
+      "code": "DH-T0D21528-2026-005",
+      "department": "T0D21528",
+      "recordCount": 3,
+      "submittedAt": "2026-12-02T07:14:54.416Z",
+      "waitingDays": 0
+    },
+    {
+      "code": "DH-T0D21528-2026-007",
+      "department": "T0D21528",
+      "recordCount": 1,
+      "submittedAt": "2026-12-02T07:14:54.656Z",
+      "waitingDays": 0
+    },
+    "… (còn 2 phần tử)"
+  ],
+  "disposalsScheduled": [
+    {
+      "code": "DH-T0D21528-2026-006",
+      "department": "T0D21528",
+      "recordCount": 1,
+      "scheduledAt": "2026-12-05T07:14:54.544Z",
+      "minutesLeft": 4319
+    },
+    {
+      "code": "DH-T7F5DBAE-2026-001",
+      "department": "T7F5DBAE",
+      "recordCount": 1,
+      "scheduledAt": "2026-12-05T07:14:58.383Z",
+      "minutesLeft": 4319
+    }
+  ]
 }
 ```
 
@@ -3156,7 +3273,7 @@ Trả về **200**, ví dụ:
 | # | Phương thức | Đường dẫn | Việc | Quyền |
 |---|---|---|---|---|
 | [63](#api-63) | `GET` | `/api/retention/alerts` | Cảnh báo hạn của phòng: sắp hết hạn, đã hết hạn, chưa xác định | RECORD.VIEW_EXPIRY_ALERTS |
-| [64](#api-64) | `GET` | `/api/retention/expired` | Rà soát hồ sơ hết hạn mọi phòng ban | RECORD.REVIEW_EXPIRED |
+| [64](#api-64) | `GET` | `/api/retention/expired` | Rà soát hồ sơ hết hạn của phòng | RECORD.REVIEW_EXPIRED |
 | [65](#api-65) | `POST` | `/api/retention/eligibility` | Đánh / bỏ dấu đủ điều kiện hủy | RECORD.MARK_ELIGIBLE |
 
 <a id="api-63"></a>
@@ -3221,7 +3338,7 @@ Trả về **200**, ví dụ:
 <a id="api-64"></a>
 ### 64. `GET /api/retention/expired`
 
-Rà soát hồ sơ hết hạn mọi phòng ban. **Quyền:** RECORD.REVIEW_EXPIRED
+Rà soát hồ sơ hết hạn của phòng. **Quyền:** RECORD.REVIEW_EXPIRED
 
 | Tham số | Ở đâu | Kiểu | Bắt buộc | Ràng buộc |
 |---|---|---|---|---|
@@ -3240,53 +3357,30 @@ Trả về **200**, ví dụ:
 {
   "page": 1,
   "pageSize": 20,
-  "total": 6,
+  "total": 1,
   "items": [
     {
-      "code": "HS-T32E8740-2026-000001",
+      "code": "HS-T0D21528-2026-000001",
       "title": "Chứng từ cũ",
-      "department": "T32E8740",
-      "group": "G61DC3E",
+      "department": "T0D21528",
+      "group": "GF4A5E1",
       "documentType": {
-        "code": "T01FA18E",
-        "name": "Loại T01FA18E"
+        "code": "T3956F22",
+        "name": "Loại T3956F22"
       },
       "label": {
-        "code": "L4125EF",
+        "code": "L855252",
         "versionNo": 1
       },
       "expiryDate": "2020-12-31",
-      "overdueDays": 2161,
+      "overdueDays": 2162,
       "isOnHold": false,
       "pendingExtension": null,
-      "lastExclusionReason": null,
+      "lastWithdrawReason": null,
       "isDisposalEligible": true,
-      "inBatch": true,
+      "inBatch": false,
       "canMark": true
-    },
-    {
-      "code": "HS-T32E8740-2026-000002",
-      "title": "Chứng từ cũ",
-      "department": "T32E8740",
-      "group": "G61DC3E",
-      "documentType": {
-        "code": "T01FA18E",
-        "name": "Loại T01FA18E"
-      },
-      "label": {
-        "code": "L4125EF",
-        "versionNo": 1
-      },
-      "expiryDate": "2020-12-31",
-      "overdueDays": 2161,
-      "isOnHold": false,
-      "pendingExtension": null,
-      "lastExclusionReason": null,
-      "isDisposalEligible": true,
-      "inBatch": true,
-      "canMark": true
-    },
-    "… (còn 4 phần tử)"
+    }
   ]
 }
 ```
@@ -3877,20 +3971,16 @@ Trả về **200**, ví dụ:
 | # | Phương thức | Đường dẫn | Việc | Quyền |
 |---|---|---|---|---|
 | [80](#api-80) | `GET` | `/api/disposals` | Theo dõi đợt hủy | DISPOSAL.VIEW |
-| [81](#api-81) | `POST` | `/api/disposals` | Lập đợt hủy (BM05) | DISPOSAL.MANAGE |
-| [82](#api-82) | `GET` | `/api/disposals/{code}` | Chi tiết đợt: danh mục, hồ sơ bị loại / rút, lịch sử, biên bản | DISPOSAL.VIEW |
+| [81](#api-81) | `POST` | `/api/disposals` | Trưởng phòng lập đợt hủy cho phòng mình (BM05) | DISPOSAL.MANAGE |
+| [82](#api-82) | `GET` | `/api/disposals/{code}` | Chi tiết đợt: danh mục, hồ sơ bị rút, lịch sử, biên bản | DISPOSAL.VIEW |
 | [83](#api-83) | `PATCH` | `/api/disposals/{code}` | Sửa đợt Nháp: lý do, thêm / bớt hồ sơ | DISPOSAL.MANAGE |
 | [84](#api-84) | `POST` | `/api/disposals/{code}/cancel` | Hủy bỏ đợt Nháp | DISPOSAL.MANAGE |
-| [85](#api-85) | `POST` | `/api/disposals/{code}/submit` | Gửi đợt duyệt cấp 1 | DISPOSAL.MANAGE |
-| [86](#api-86) | `POST` | `/api/disposals/{code}/exclusions` | Trưởng phòng đề nghị loại một hồ sơ (BM12 phần B) | DISPOSAL.APPROVE_LEVEL_1 |
-| [87](#api-87) | `POST` | `/api/disposals/{code}/exclusions/remove` | Bỏ đề nghị loại | DISPOSAL.APPROVE_LEVEL_1 |
-| [88](#api-88) | `POST` | `/api/disposals/{code}/approve-level-1` | Đồng ý đợt (cấp 1) | DISPOSAL.APPROVE_LEVEL_1 |
-| [89](#api-89) | `POST` | `/api/disposals/{code}/return-level-1` | Trả lại đợt (cấp 1) | DISPOSAL.APPROVE_LEVEL_1 |
-| [90](#api-90) | `POST` | `/api/disposals/{code}/approve-level-2` | Phê duyệt đợt (cấp 2) – đặt giờ hủy | DISPOSAL.APPROVE_LEVEL_2 |
-| [91](#api-91) | `POST` | `/api/disposals/{code}/return-level-2` | Trả lại đợt (cấp 2) | DISPOSAL.APPROVE_LEVEL_2 |
-| [92](#api-92) | `POST` | `/api/disposals/{code}/revoke` | Thu hồi quyết định hủy (BM17) | DISPOSAL.REVOKE |
-| [93](#api-93) | `GET` | `/api/disposals/{code}/certificate` | Tải biên bản hủy PDF (BM16), kiểm tra mã băm | CERTIFICATE.DOWNLOAD |
-| [94](#api-94) | `GET` | `/api/disposals/{code}/export` | Xuất danh mục đề nghị hủy BM05 ra XLSX / PDF | DISPOSAL.EXPORT |
+| [85](#api-85) | `POST` | `/api/disposals/{code}/submit` | Gửi đợt cho Giám đốc phê duyệt | DISPOSAL.MANAGE |
+| [86](#api-86) | `POST` | `/api/disposals/{code}/approve` | Giám đốc phê duyệt đợt – đặt giờ hủy | DISPOSAL.APPROVE |
+| [87](#api-87) | `POST` | `/api/disposals/{code}/return` | Giám đốc trả lại đợt về Nháp | DISPOSAL.APPROVE |
+| [88](#api-88) | `POST` | `/api/disposals/{code}/revoke` | Thu hồi quyết định hủy (BM17) | DISPOSAL.REVOKE |
+| [89](#api-89) | `GET` | `/api/disposals/{code}/certificate` | Tải biên bản hủy PDF (BM16), kiểm tra mã băm | CERTIFICATE.DOWNLOAD |
+| [90](#api-90) | `GET` | `/api/disposals/{code}/export` | Xuất danh mục đề nghị hủy BM05 ra XLSX / PDF | DISPOSAL.EXPORT |
 
 <a id="api-80"></a>
 ### 80. `GET /api/disposals`
@@ -3899,7 +3989,7 @@ Theo dõi đợt hủy. **Quyền:** DISPOSAL.VIEW
 
 | Tham số | Ở đâu | Kiểu | Bắt buộc | Ràng buộc |
 |---|---|---|---|---|
-| `status` | query | string |  | `DRAFT` / `PENDING_LEVEL_1` / `PENDING_LEVEL_2` / `APPROVED` / `COMPLETED` / `CANCELLED` |
+| `status` | query | string |  | `DRAFT` / `PENDING_APPROVAL` / `APPROVED` / `COMPLETED` / `CANCELLED` |
 | `departmentCode` | query | string |  | dài ≤ 10 |
 | `from` | query | string |  | ngày `YYYY-MM-DD` |
 | `to` | query | string |  | ngày `YYYY-MM-DD` |
@@ -3914,26 +4004,26 @@ Trả về **200**, ví dụ:
   "total": 11,
   "items": [
     {
-      "code": "DH-T32E8740-2026-011",
+      "code": "DH-T0D21528-2026-011",
       "status": "DRAFT",
-      "department": "T32E8740",
+      "department": "T0D21528",
       "reason": "Hồ sơ kế toán quá hạn lưu trữ",
       "recordCount": 0,
-      "createdBy": "nguoidung41@congty.vn",
-      "createdAt": "2026-12-01T07:59:09.281Z",
-      "submittedAt": "2026-12-01T07:59:09.289Z",
+      "createdBy": "nguoidung45@congty.vn",
+      "createdAt": "2026-12-02T07:14:55.184Z",
+      "submittedAt": "2026-12-02T07:14:55.194Z",
       "scheduledAt": null,
       "lastReturnReason": "Mọi hồ sơ trong đợt bị rút do phong tỏa"
     },
     {
-      "code": "DH-T32E8740-2026-010",
-      "status": "PENDING_LEVEL_1",
-      "department": "T32E8740",
+      "code": "DH-T0D21528-2026-010",
+      "status": "PENDING_APPROVAL",
+      "department": "T0D21528",
       "reason": "Hồ sơ kế toán quá hạn lưu trữ",
       "recordCount": 1,
-      "createdBy": "nguoidung41@congty.vn",
-      "createdAt": "2026-12-01T07:59:09.185Z",
-      "submittedAt": "2026-12-01T07:59:09.196Z",
+      "createdBy": "nguoidung45@congty.vn",
+      "createdAt": "2026-12-02T07:14:55.062Z",
+      "submittedAt": "2026-12-02T07:14:55.074Z",
       "scheduledAt": null,
       "lastReturnReason": null
     },
@@ -3945,13 +4035,12 @@ Trả về **200**, ví dụ:
 <a id="api-81"></a>
 ### 81. `POST /api/disposals`
 
-Lập đợt hủy (BM05). **Quyền:** DISPOSAL.MANAGE
+Trưởng phòng lập đợt hủy cho phòng mình (BM05). **Quyền:** DISPOSAL.MANAGE
 
 Gửi lên (JSON):
 
 | Trường | Kiểu | Bắt buộc | Ràng buộc |
 |---|---|---|---|
-| `departmentCode` | string | có | mẫu `^[A-Z0-9]{1,10}$` |
 | `reason` | string | có | dài ≥ 10; dài ≤ 1000 |
 | `recordCodes` | mảng string | có | ≤ 500 phần tử; mỗi phần tử: mẫu `^HS-[A-Z0-9]{1,10}-\d{4}-\d{6}$` |
 
@@ -3959,83 +4048,82 @@ Trả về **201**, ví dụ:
 
 ```json
 {
-  "code": "DH-T32E8740-2026-001",
+  "code": "DH-T0D21528-2026-005",
   "status": "DRAFT",
-  "department": "T32E8740",
+  "department": "T0D21528",
   "reason": "Hồ sơ kế toán quá hạn lưu trữ",
-  "recordCount": 2,
-  "createdBy": "nguoidung41@congty.vn",
-  "createdAt": "2026-12-01T07:59:08.004Z",
+  "recordCount": 3,
+  "createdBy": "nguoidung45@congty.vn",
+  "createdAt": "2026-12-02T07:14:54.405Z",
   "submittedAt": null,
   "scheduledAt": null,
   "lastReturnReason": null,
-  "departmentName": "Phòng test T32E8740",
+  "departmentName": "Phòng test T0D21528",
   "cancelReason": null,
-  "level1": null,
-  "level2": null,
+  "approval": null,
   "startedAt": null,
   "completedAt": null,
   "certificate": null,
   "records": [
     {
-      "code": "HS-T32E8740-2026-000001",
+      "code": "HS-T0D21528-2026-000008",
       "title": "Chứng từ cũ",
       "recordStatus": "EXPIRED",
       "documentType": {
-        "code": "T01FA18E",
-        "name": "Loại T01FA18E"
+        "code": "T3956F22",
+        "name": "Loại T3956F22"
       },
       "label": {
-        "code": "L4125EF",
+        "code": "L855252",
         "versionNo": 1
       },
       "documentDate": "2019-03-01",
       "expiryDate": "2020-12-31",
       "isOnHold": false,
       "itemStatus": "INCLUDED",
-      "exclusionRequested": false,
       "reason": null,
       "attemptCount": 0,
       "lastError": null,
       "disposedAt": null
     },
     {
-      "code": "HS-T32E8740-2026-000002",
+      "code": "HS-T0D21528-2026-000009",
       "title": "Chứng từ cũ",
       "recordStatus": "EXPIRED",
       "documentType": {
-        "code": "T01FA18E",
-        "name": "Loại T01FA18E"
+        "code": "T3956F22",
+        "name": "Loại T3956F22"
       },
       "label": {
-        "code": "L4125EF",
+        "code": "L855252",
         "versionNo": 1
       },
       "documentDate": "2019-03-01",
       "expiryDate": "2020-12-31",
       "isOnHold": false,
       "itemStatus": "INCLUDED",
-      "exclusionRequested": false,
       "reason": null,
       "attemptCount": 0,
       "lastError": null,
       "disposedAt": null
-    }
+    },
+    "… (còn 1 phần tử)"
   ],
   "removed": [],
   "history": [
     {
-      "seq": 103,
-      "at": "2026-12-01T07:59:08.006Z",
+      "seq": 160,
+      "at": "2026-12-02T07:14:54.407Z",
       "action": "DISPOSAL_BATCH_CREATE",
       "result": "SUCCESS",
-      "by": "nguoidung41@congty.vn",
+      "by": "nguoidung45@congty.vn",
       "details": {
         "records": [
-          "HS-T32E8740-2026-000001",
-          "HS-T32E8740-2026-000002"
+          "HS-T0D21528-2026-000008",
+          "HS-T0D21528-2026-000009",
+          "… (còn 1 phần tử)"
         ],
-        "department": "T32E8740"
+        "department": "T0D21528"
       }
     }
   ]
@@ -4045,7 +4133,7 @@ Trả về **201**, ví dụ:
 <a id="api-82"></a>
 ### 82. `GET /api/disposals/{code}`
 
-Chi tiết đợt: danh mục, hồ sơ bị loại / rút, lịch sử, biên bản. **Quyền:** DISPOSAL.VIEW
+Chi tiết đợt: danh mục, hồ sơ bị rút, lịch sử, biên bản. **Quyền:** DISPOSAL.VIEW
 
 | Tham số | Ở đâu | Kiểu | Bắt buộc | Ràng buộc |
 |---|---|---|---|---|
@@ -4055,97 +4143,98 @@ Trả về **200**, ví dụ:
 
 ```json
 {
-  "code": "DH-T32E8740-2026-010",
-  "status": "PENDING_LEVEL_1",
-  "department": "T32E8740",
+  "code": "DH-T0D21528-2026-005",
+  "status": "PENDING_APPROVAL",
+  "department": "T0D21528",
   "reason": "Hồ sơ kế toán quá hạn lưu trữ",
-  "recordCount": 1,
-  "createdBy": "nguoidung41@congty.vn",
-  "createdAt": "2026-12-01T07:59:09.185Z",
-  "submittedAt": "2026-12-01T07:59:09.196Z",
+  "recordCount": 3,
+  "createdBy": "nguoidung45@congty.vn",
+  "createdAt": "2026-12-02T07:14:54.405Z",
+  "submittedAt": "2026-12-02T07:14:54.416Z",
   "scheduledAt": null,
   "lastReturnReason": null,
-  "departmentName": "Phòng test T32E8740",
+  "departmentName": "Phòng test T0D21528",
   "cancelReason": null,
-  "level1": null,
-  "level2": null,
+  "approval": null,
   "startedAt": null,
   "completedAt": null,
   "certificate": null,
   "records": [
     {
-      "code": "HS-T32E8740-2026-000016",
+      "code": "HS-T0D21528-2026-000008",
       "title": "Chứng từ cũ",
       "recordStatus": "PENDING_DISPOSAL",
       "documentType": {
-        "code": "T01FA18E",
-        "name": "Loại T01FA18E"
+        "code": "T3956F22",
+        "name": "Loại T3956F22"
       },
       "label": {
-        "code": "L4125EF",
+        "code": "L855252",
         "versionNo": 1
       },
       "documentDate": "2019-03-01",
       "expiryDate": "2020-12-31",
       "isOnHold": false,
       "itemStatus": "INCLUDED",
-      "exclusionRequested": false,
       "reason": null,
       "attemptCount": 0,
       "lastError": null,
       "disposedAt": null
-    }
-  ],
-  "removed": [
+    },
     {
-      "code": "HS-T32E8740-2026-000015",
+      "code": "HS-T0D21528-2026-000009",
       "title": "Chứng từ cũ",
-      "recordStatus": "EXPIRED",
+      "recordStatus": "PENDING_DISPOSAL",
       "documentType": {
-        "code": "T01FA18E",
-        "name": "Loại T01FA18E"
+        "code": "T3956F22",
+        "name": "Loại T3956F22"
       },
       "label": {
-        "code": "L4125EF",
+        "code": "L855252",
         "versionNo": 1
       },
       "documentDate": "2019-03-01",
       "expiryDate": "2020-12-31",
-      "isOnHold": true,
-      "itemStatus": "WITHDRAWN",
-      "exclusionRequested": false,
-      "reason": "Rút do phong tỏa theo lệnh PT-2026-0001"
-    }
-  ],
-  "history": [
-    {
-      "seq": 249,
-      "at": "2026-12-01T07:59:09.187Z",
-      "action": "DISPOSAL_BATCH_CREATE",
-      "result": "SUCCESS",
-      "by": "nguoidung41@congty.vn",
-      "details": {
-        "records": [
-          "HS-T32E8740-2026-000015",
-          "HS-T32E8740-2026-000016"
-        ],
-        "department": "T32E8740"
-      }
-    },
-    {
-      "seq": 250,
-      "at": "2026-12-01T07:59:09.197Z",
-      "action": "DISPOSAL_BATCH_SUBMIT",
-      "result": "SUCCESS",
-      "by": "nguoidung41@congty.vn",
-      "details": {
-        "records": [
-          "HS-T32E8740-2026-000015",
-          "HS-T32E8740-2026-000016"
-        ]
-      }
+      "isOnHold": false,
+      "itemStatus": "INCLUDED",
+      "reason": null,
+      "attemptCount": 0,
+      "lastError": null,
+      "disposedAt": null
     },
     "… (còn 1 phần tử)"
+  ],
+  "removed": [],
+  "history": [
+    {
+      "seq": 160,
+      "at": "2026-12-02T07:14:54.407Z",
+      "action": "DISPOSAL_BATCH_CREATE",
+      "result": "SUCCESS",
+      "by": "nguoidung45@congty.vn",
+      "details": {
+        "records": [
+          "HS-T0D21528-2026-000008",
+          "HS-T0D21528-2026-000009",
+          "… (còn 1 phần tử)"
+        ],
+        "department": "T0D21528"
+      }
+    },
+    {
+      "seq": 161,
+      "at": "2026-12-02T07:14:54.416Z",
+      "action": "DISPOSAL_BATCH_SUBMIT",
+      "result": "SUCCESS",
+      "by": "nguoidung45@congty.vn",
+      "details": {
+        "records": [
+          "HS-T0D21528-2026-000008",
+          "HS-T0D21528-2026-000009",
+          "… (còn 1 phần tử)"
+        ]
+      }
+    }
   ]
 }
 ```
@@ -4172,98 +4261,98 @@ Trả về **200**, ví dụ:
 
 ```json
 {
-  "code": "DH-T32E8740-2026-002",
+  "code": "DH-T0D21528-2026-002",
   "status": "DRAFT",
-  "department": "T32E8740",
-  "reason": "Hồ sơ kế toán quá hạn lưu trữ",
-  "recordCount": 1,
-  "createdBy": "nguoidung41@congty.vn",
-  "createdAt": "2026-12-01T07:59:08.153Z",
+  "department": "T0D21528",
+  "reason": "Lý do mới cho đợt hủy",
+  "recordCount": 2,
+  "createdBy": "nguoidung45@congty.vn",
+  "createdAt": "2026-12-02T07:14:54.108Z",
   "submittedAt": null,
   "scheduledAt": null,
   "lastReturnReason": null,
-  "departmentName": "Phòng test T32E8740",
+  "departmentName": "Phòng test T0D21528",
   "cancelReason": null,
-  "level1": null,
-  "level2": null,
+  "approval": null,
   "startedAt": null,
   "completedAt": null,
   "certificate": null,
   "records": [
     {
-      "code": "HS-T32E8740-2026-000004",
+      "code": "HS-T0D21528-2026-000005",
       "title": "Chứng từ cũ",
       "recordStatus": "EXPIRED",
       "documentType": {
-        "code": "T01FA18E",
-        "name": "Loại T01FA18E"
+        "code": "T3956F22",
+        "name": "Loại T3956F22"
       },
       "label": {
-        "code": "L4125EF",
+        "code": "L855252",
         "versionNo": 1
       },
       "documentDate": "2019-03-01",
       "expiryDate": "2020-12-31",
       "isOnHold": false,
       "itemStatus": "INCLUDED",
-      "exclusionRequested": false,
+      "reason": null,
+      "attemptCount": 0,
+      "lastError": null,
+      "disposedAt": null
+    },
+    {
+      "code": "HS-T0D21528-2026-000006",
+      "title": "Chứng từ cũ",
+      "recordStatus": "EXPIRED",
+      "documentType": {
+        "code": "T3956F22",
+        "name": "Loại T3956F22"
+      },
+      "label": {
+        "code": "L855252",
+        "versionNo": 1
+      },
+      "documentDate": "2019-03-01",
+      "expiryDate": "2020-12-31",
+      "isOnHold": false,
+      "itemStatus": "INCLUDED",
       "reason": null,
       "attemptCount": 0,
       "lastError": null,
       "disposedAt": null
     }
   ],
-  "removed": [
-    {
-      "code": "HS-T32E8740-2026-000005",
-      "title": "Chứng từ cũ",
-      "recordStatus": "EXPIRED",
-      "documentType": {
-        "code": "T01FA18E",
-        "name": "Loại T01FA18E"
-      },
-      "label": {
-        "code": "L4125EF",
-        "versionNo": 1
-      },
-      "documentDate": "2019-03-01",
-      "expiryDate": "2020-12-31",
-      "isOnHold": false,
-      "itemStatus": "WITHDRAWN",
-      "exclusionRequested": false,
-      "reason": "Bỏ khỏi đợt khi lập nháp"
-    }
-  ],
+  "removed": [],
   "history": [
     {
-      "seq": 118,
-      "at": "2026-12-01T07:59:08.155Z",
+      "seq": 126,
+      "at": "2026-12-02T07:14:54.109Z",
       "action": "DISPOSAL_BATCH_CREATE",
       "result": "SUCCESS",
-      "by": "nguoidung41@congty.vn",
+      "by": "nguoidung45@congty.vn",
       "details": {
         "records": [
-          "HS-T32E8740-2026-000004",
-          "HS-T32E8740-2026-000005"
+          "HS-T0D21528-2026-000005",
+          "HS-T0D21528-2026-000006"
         ],
-        "department": "T32E8740"
+        "department": "T0D21528"
       }
     },
     {
-      "seq": 119,
-      "at": "2026-12-01T07:59:08.172Z",
+      "seq": 127,
+      "at": "2026-12-02T07:14:54.119Z",
       "action": "DISPOSAL_BATCH_UPDATE",
       "result": "SUCCESS",
-      "by": "nguoidung41@congty.vn",
+      "by": "nguoidung45@congty.vn",
       "details": {
         "added": [],
         "removed": [
-          "HS-T32E8740-2026-000005"
+          "HS-T0D21528-2026-000006"
         ],
         "removeReason": "Bỏ khỏi đợt khi lập nháp",
         "reasonChanged": false
       }
-    }
+    },
+    "… (còn 1 phần tử)"
   ]
 }
 ```
@@ -4287,67 +4376,65 @@ Trả về **200**, ví dụ:
 
 ```json
 {
-  "code": "DH-T32E8740-2026-003",
+  "code": "DH-T0D21528-2026-003",
   "status": "CANCELLED",
-  "department": "T32E8740",
+  "department": "T0D21528",
   "reason": "Hồ sơ kế toán quá hạn lưu trữ",
   "recordCount": 0,
-  "createdBy": "nguoidung41@congty.vn",
-  "createdAt": "2026-12-01T07:59:08.256Z",
+  "createdBy": "nguoidung45@congty.vn",
+  "createdAt": "2026-12-02T07:14:54.205Z",
   "submittedAt": null,
   "scheduledAt": null,
   "lastReturnReason": null,
-  "departmentName": "Phòng test T32E8740",
-  "cancelReason": "Lập nhầm phòng ban, làm lại",
-  "level1": null,
-  "level2": null,
+  "departmentName": "Phòng test T0D21528",
+  "cancelReason": "Lập nhầm danh mục, làm lại",
+  "approval": null,
   "startedAt": null,
   "completedAt": null,
   "certificate": null,
   "records": [],
   "removed": [
     {
-      "code": "HS-T32E8740-2026-000006",
+      "code": "HS-T0D21528-2026-000007",
       "title": "Chứng từ cũ",
       "recordStatus": "EXPIRED",
       "documentType": {
-        "code": "T01FA18E",
-        "name": "Loại T01FA18E"
+        "code": "T3956F22",
+        "name": "Loại T3956F22"
       },
       "label": {
-        "code": "L4125EF",
+        "code": "L855252",
         "versionNo": 1
       },
       "documentDate": "2019-03-01",
       "expiryDate": "2020-12-31",
       "isOnHold": false,
       "itemStatus": "WITHDRAWN",
-      "exclusionRequested": false,
-      "reason": "Đợt bị hủy bỏ: Lập nhầm phòng ban, làm lại"
+      "reason": "Đợt bị hủy bỏ: Lập nhầm danh mục, làm lại"
     }
   ],
   "history": [
     {
-      "seq": 129,
-      "at": "2026-12-01T07:59:08.257Z",
+      "seq": 137,
+      "at": "2026-12-02T07:14:54.206Z",
       "action": "DISPOSAL_BATCH_CREATE",
       "result": "SUCCESS",
-      "by": "nguoidung41@congty.vn",
+      "by": "nguoidung45@congty.vn",
       "details": {
         "records": [
-          "HS-T32E8740-2026-000006"
+          "HS-T0D21528-2026-000007"
         ],
-        "department": "T32E8740"
+        "department": "T0D21528"
       }
     },
     {
-      "seq": 130,
-      "at": "2026-12-01T07:59:08.272Z",
+      "seq": 138,
+      "at": "2026-12-02T07:14:54.219Z",
       "action": "DISPOSAL_BATCH_CANCEL",
       "result": "SUCCESS",
-      "by": "nguoidung41@congty.vn",
+      "by": "nguoidung45@congty.vn",
       "details": {
-        "reason": "Lập nhầm phòng ban, làm lại"
+        "reason": "Lập nhầm danh mục, làm lại"
       }
     }
   ]
@@ -4357,7 +4444,7 @@ Trả về **200**, ví dụ:
 <a id="api-85"></a>
 ### 85. `POST /api/disposals/{code}/submit`
 
-Gửi đợt duyệt cấp 1. **Quyền:** DISPOSAL.MANAGE
+Gửi đợt cho Giám đốc phê duyệt. **Quyền:** DISPOSAL.MANAGE
 
 | Tham số | Ở đâu | Kiểu | Bắt buộc | Ràng buộc |
 |---|---|---|---|---|
@@ -4367,63 +4454,60 @@ Trả về **200**, ví dụ:
 
 ```json
 {
-  "code": "DH-T32E8740-2026-005",
-  "status": "PENDING_LEVEL_1",
-  "department": "T32E8740",
+  "code": "DH-T0D21528-2026-005",
+  "status": "PENDING_APPROVAL",
+  "department": "T0D21528",
   "reason": "Hồ sơ kế toán quá hạn lưu trữ",
   "recordCount": 3,
-  "createdBy": "nguoidung41@congty.vn",
-  "createdAt": "2026-12-01T07:59:08.463Z",
-  "submittedAt": "2026-12-01T07:59:08.479Z",
+  "createdBy": "nguoidung45@congty.vn",
+  "createdAt": "2026-12-02T07:14:54.405Z",
+  "submittedAt": "2026-12-02T07:14:54.416Z",
   "scheduledAt": null,
   "lastReturnReason": null,
-  "departmentName": "Phòng test T32E8740",
+  "departmentName": "Phòng test T0D21528",
   "cancelReason": null,
-  "level1": null,
-  "level2": null,
+  "approval": null,
   "startedAt": null,
   "completedAt": null,
   "certificate": null,
   "records": [
     {
-      "code": "HS-T32E8740-2026-000007",
+      "code": "HS-T0D21528-2026-000008",
       "title": "Chứng từ cũ",
       "recordStatus": "PENDING_DISPOSAL",
       "documentType": {
-        "code": "T01FA18E",
-        "name": "Loại T01FA18E"
+        "code": "T3956F22",
+        "name": "Loại T3956F22"
       },
       "label": {
-        "code": "L4125EF",
+        "code": "L855252",
         "versionNo": 1
       },
       "documentDate": "2019-03-01",
       "expiryDate": "2020-12-31",
       "isOnHold": false,
       "itemStatus": "INCLUDED",
-      "exclusionRequested": false,
       "reason": null,
       "attemptCount": 0,
       "lastError": null,
       "disposedAt": null
     },
     {
-      "code": "HS-T32E8740-2026-000008",
+      "code": "HS-T0D21528-2026-000009",
       "title": "Chứng từ cũ",
       "recordStatus": "PENDING_DISPOSAL",
       "documentType": {
-        "code": "T01FA18E",
-        "name": "Loại T01FA18E"
+        "code": "T3956F22",
+        "name": "Loại T3956F22"
       },
       "label": {
-        "code": "L4125EF",
+        "code": "L855252",
         "versionNo": 1
       },
       "documentDate": "2019-03-01",
       "expiryDate": "2020-12-31",
       "isOnHold": false,
       "itemStatus": "INCLUDED",
-      "exclusionRequested": false,
       "reason": null,
       "attemptCount": 0,
       "lastError": null,
@@ -4434,30 +4518,30 @@ Trả về **200**, ví dụ:
   "removed": [],
   "history": [
     {
-      "seq": 152,
-      "at": "2026-12-01T07:59:08.466Z",
+      "seq": 160,
+      "at": "2026-12-02T07:14:54.407Z",
       "action": "DISPOSAL_BATCH_CREATE",
       "result": "SUCCESS",
-      "by": "nguoidung41@congty.vn",
+      "by": "nguoidung45@congty.vn",
       "details": {
         "records": [
-          "HS-T32E8740-2026-000007",
-          "HS-T32E8740-2026-000008",
+          "HS-T0D21528-2026-000008",
+          "HS-T0D21528-2026-000009",
           "… (còn 1 phần tử)"
         ],
-        "department": "T32E8740"
+        "department": "T0D21528"
       }
     },
     {
-      "seq": 153,
-      "at": "2026-12-01T07:59:08.480Z",
+      "seq": 161,
+      "at": "2026-12-02T07:14:54.416Z",
       "action": "DISPOSAL_BATCH_SUBMIT",
       "result": "SUCCESS",
-      "by": "nguoidung41@congty.vn",
+      "by": "nguoidung45@congty.vn",
       "details": {
         "records": [
-          "HS-T32E8740-2026-000007",
-          "HS-T32E8740-2026-000008",
+          "HS-T0D21528-2026-000008",
+          "HS-T0D21528-2026-000009",
           "… (còn 1 phần tử)"
         ]
       }
@@ -4467,9 +4551,9 @@ Trả về **200**, ví dụ:
 ```
 
 <a id="api-86"></a>
-### 86. `POST /api/disposals/{code}/exclusions`
+### 86. `POST /api/disposals/{code}/approve`
 
-Trưởng phòng đề nghị loại một hồ sơ (BM12 phần B). **Quyền:** DISPOSAL.APPROVE_LEVEL_1
+Giám đốc phê duyệt đợt – đặt giờ hủy. **Quyền:** DISPOSAL.APPROVE
 
 | Tham số | Ở đâu | Kiểu | Bắt buộc | Ràng buộc |
 |---|---|---|---|---|
@@ -4479,105 +4563,102 @@ Gửi lên (JSON):
 
 | Trường | Kiểu | Bắt buộc | Ràng buộc |
 |---|---|---|---|
-| `recordCode` | string | có | mẫu `^HS-[A-Z0-9]{1,10}-\d{4}-\d{6}$` |
-| `reason` | string | có | dài ≥ 10; dài ≤ 500 |
+| `comment` | string \| null |  | dài ≤ 500 |
 
 Trả về **200**, ví dụ:
 
 ```json
 {
-  "code": "DH-T32E8740-2026-005",
-  "status": "PENDING_LEVEL_1",
-  "department": "T32E8740",
-  "reason": "Hồ sơ kế toán quá hạn lưu trữ",
-  "recordCount": 3,
-  "createdBy": "nguoidung41@congty.vn",
-  "createdAt": "2026-12-01T07:59:08.463Z",
-  "submittedAt": "2026-12-01T07:59:08.479Z",
-  "scheduledAt": null,
+  "code": "DH-T7F5DBAE-2026-002",
+  "status": "APPROVED",
+  "department": "T7F5DBAE",
+  "reason": "Hồ sơ nhân sự quá hạn lưu trữ",
+  "recordCount": 2,
+  "createdBy": "nguoidung43@congty.vn",
+  "createdAt": "2026-12-02T07:14:58.564Z",
+  "submittedAt": "2026-12-02T07:14:58.578Z",
+  "scheduledAt": "2026-12-05T07:14:58.594Z",
   "lastReturnReason": null,
-  "departmentName": "Phòng test T32E8740",
+  "departmentName": "Phòng test T7F5DBAE",
   "cancelReason": null,
-  "level1": null,
-  "level2": null,
+  "approval": {
+    "approver": "nguoidung44@congty.vn",
+    "approvedAt": "2026-12-02T07:14:58.594Z",
+    "comment": "Đồng ý hủy"
+  },
   "startedAt": null,
   "completedAt": null,
   "certificate": null,
   "records": [
     {
-      "code": "HS-T32E8740-2026-000007",
-      "title": "Chứng từ cũ",
+      "code": "HS-T7F5DBAE-2026-000002",
+      "title": "Hợp đồng lao động Nguyễn Văn A",
       "recordStatus": "PENDING_DISPOSAL",
       "documentType": {
-        "code": "T01FA18E",
-        "name": "Loại T01FA18E"
+        "code": "TBBC7762",
+        "name": "Loại TBBC7762"
       },
       "label": {
-        "code": "L4125EF",
+        "code": "L2C5ED8",
         "versionNo": 1
       },
       "documentDate": "2019-03-01",
       "expiryDate": "2020-12-31",
       "isOnHold": false,
       "itemStatus": "INCLUDED",
-      "exclusionRequested": true,
-      "reason": "Còn cần cho kiểm toán",
-      "attemptCount": 0,
-      "lastError": null,
-      "disposedAt": null
-    },
-    {
-      "code": "HS-T32E8740-2026-000008",
-      "title": "Chứng từ cũ",
-      "recordStatus": "PENDING_DISPOSAL",
-      "documentType": {
-        "code": "T01FA18E",
-        "name": "Loại T01FA18E"
-      },
-      "label": {
-        "code": "L4125EF",
-        "versionNo": 1
-      },
-      "documentDate": "2019-03-01",
-      "expiryDate": "2020-12-31",
-      "isOnHold": false,
-      "itemStatus": "INCLUDED",
-      "exclusionRequested": false,
       "reason": null,
       "attemptCount": 0,
       "lastError": null,
       "disposedAt": null
     },
-    "… (còn 1 phần tử)"
+    {
+      "code": "HS-T7F5DBAE-2026-000003",
+      "title": "Bảng chấm công tháng 3",
+      "recordStatus": "PENDING_DISPOSAL",
+      "documentType": {
+        "code": "TEE30C8E",
+        "name": "Loại TEE30C8E"
+      },
+      "label": {
+        "code": "LEECEB0",
+        "versionNo": 1
+      },
+      "documentDate": "2019-03-01",
+      "expiryDate": "2020-12-31",
+      "isOnHold": false,
+      "itemStatus": "INCLUDED",
+      "reason": null,
+      "attemptCount": 0,
+      "lastError": null,
+      "disposedAt": null
+    }
   ],
   "removed": [],
   "history": [
     {
-      "seq": 152,
-      "at": "2026-12-01T07:59:08.466Z",
+      "seq": 340,
+      "at": "2026-12-02T07:14:58.567Z",
       "action": "DISPOSAL_BATCH_CREATE",
       "result": "SUCCESS",
-      "by": "nguoidung41@congty.vn",
+      "by": "nguoidung43@congty.vn",
       "details": {
         "records": [
-          "HS-T32E8740-2026-000007",
-          "HS-T32E8740-2026-000008",
-          "… (còn 1 phần tử)"
+          "HS-T7F5DBAE-2026-000002",
+          "HS-T7F5DBAE-2026-000003"
         ],
-        "department": "T32E8740"
+        "department": "T7F5DBAE"
       }
     },
     {
-      "seq": 153,
-      "at": "2026-12-01T07:59:08.480Z",
+      "seq": 341,
+      "at": "2026-12-02T07:14:58.579Z",
       "action": "DISPOSAL_BATCH_SUBMIT",
       "result": "SUCCESS",
-      "by": "nguoidung41@congty.vn",
+      "by": "nguoidung43@congty.vn",
       "details": {
         "records": [
-          "HS-T32E8740-2026-000007",
-          "HS-T32E8740-2026-000008",
-          "… (còn 1 phần tử)"
+          "HS-T7F5DBAE-2026-000002",
+          "HS-T7F5DBAE-2026-000003"
         ]
       }
     },
@@ -4587,9 +4668,9 @@ Trả về **200**, ví dụ:
 ```
 
 <a id="api-87"></a>
-### 87. `POST /api/disposals/{code}/exclusions/remove`
+### 87. `POST /api/disposals/{code}/return`
 
-Bỏ đề nghị loại. **Quyền:** DISPOSAL.APPROVE_LEVEL_1
+Giám đốc trả lại đợt về Nháp. **Quyền:** DISPOSAL.APPROVE
 
 | Tham số | Ở đâu | Kiểu | Bắt buộc | Ràng buộc |
 |---|---|---|---|---|
@@ -4599,564 +4680,85 @@ Gửi lên (JSON):
 
 | Trường | Kiểu | Bắt buộc | Ràng buộc |
 |---|---|---|---|
-| `recordCode` | string | có | mẫu `^HS-[A-Z0-9]{1,10}-\d{4}-\d{6}$` |
+| `reason` | string | có | dài ≥ 10; dài ≤ 500 |
 
 Trả về **200**, ví dụ:
 
 ```json
 {
-  "code": "DH-T32E8740-2026-005",
-  "status": "PENDING_LEVEL_1",
-  "department": "T32E8740",
+  "code": "DH-T0D21528-2026-009",
+  "status": "DRAFT",
+  "department": "T0D21528",
   "reason": "Hồ sơ kế toán quá hạn lưu trữ",
-  "recordCount": 3,
-  "createdBy": "nguoidung41@congty.vn",
-  "createdAt": "2026-12-01T07:59:08.463Z",
-  "submittedAt": "2026-12-01T07:59:08.479Z",
+  "recordCount": 1,
+  "createdBy": "nguoidung45@congty.vn",
+  "createdAt": "2026-12-02T07:14:54.877Z",
+  "submittedAt": "2026-12-02T07:14:54.888Z",
   "scheduledAt": null,
-  "lastReturnReason": null,
-  "departmentName": "Phòng test T32E8740",
+  "lastReturnReason": "Danh mục chưa đủ căn cứ pháp lý",
+  "departmentName": "Phòng test T0D21528",
   "cancelReason": null,
-  "level1": null,
-  "level2": null,
+  "approval": null,
   "startedAt": null,
   "completedAt": null,
   "certificate": null,
   "records": [
     {
-      "code": "HS-T32E8740-2026-000007",
+      "code": "HS-T0D21528-2026-000014",
       "title": "Chứng từ cũ",
-      "recordStatus": "PENDING_DISPOSAL",
+      "recordStatus": "EXPIRED",
       "documentType": {
-        "code": "T01FA18E",
-        "name": "Loại T01FA18E"
+        "code": "T3956F22",
+        "name": "Loại T3956F22"
       },
       "label": {
-        "code": "L4125EF",
+        "code": "L855252",
         "versionNo": 1
       },
       "documentDate": "2019-03-01",
       "expiryDate": "2020-12-31",
       "isOnHold": false,
       "itemStatus": "INCLUDED",
-      "exclusionRequested": true,
-      "reason": "Còn cần cho kiểm toán",
-      "attemptCount": 0,
-      "lastError": null,
-      "disposedAt": null
-    },
-    {
-      "code": "HS-T32E8740-2026-000008",
-      "title": "Chứng từ cũ",
-      "recordStatus": "PENDING_DISPOSAL",
-      "documentType": {
-        "code": "T01FA18E",
-        "name": "Loại T01FA18E"
-      },
-      "label": {
-        "code": "L4125EF",
-        "versionNo": 1
-      },
-      "documentDate": "2019-03-01",
-      "expiryDate": "2020-12-31",
-      "isOnHold": false,
-      "itemStatus": "INCLUDED",
-      "exclusionRequested": false,
       "reason": null,
       "attemptCount": 0,
       "lastError": null,
       "disposedAt": null
-    },
-    "… (còn 1 phần tử)"
+    }
   ],
   "removed": [],
   "history": [
     {
-      "seq": 152,
-      "at": "2026-12-01T07:59:08.466Z",
+      "seq": 213,
+      "at": "2026-12-02T07:14:54.878Z",
       "action": "DISPOSAL_BATCH_CREATE",
       "result": "SUCCESS",
-      "by": "nguoidung41@congty.vn",
+      "by": "nguoidung45@congty.vn",
       "details": {
         "records": [
-          "HS-T32E8740-2026-000007",
-          "HS-T32E8740-2026-000008",
-          "… (còn 1 phần tử)"
+          "HS-T0D21528-2026-000014"
         ],
-        "department": "T32E8740"
+        "department": "T0D21528"
       }
     },
     {
-      "seq": 153,
-      "at": "2026-12-01T07:59:08.480Z",
+      "seq": 214,
+      "at": "2026-12-02T07:14:54.889Z",
       "action": "DISPOSAL_BATCH_SUBMIT",
       "result": "SUCCESS",
-      "by": "nguoidung41@congty.vn",
+      "by": "nguoidung45@congty.vn",
       "details": {
         "records": [
-          "HS-T32E8740-2026-000007",
-          "HS-T32E8740-2026-000008",
-          "… (còn 1 phần tử)"
+          "HS-T0D21528-2026-000014"
         ]
       }
     },
-    "… (còn 4 phần tử)"
+    "… (còn 1 phần tử)"
   ]
 }
 ```
 
 <a id="api-88"></a>
-### 88. `POST /api/disposals/{code}/approve-level-1`
-
-Đồng ý đợt (cấp 1). **Quyền:** DISPOSAL.APPROVE_LEVEL_1
-
-| Tham số | Ở đâu | Kiểu | Bắt buộc | Ràng buộc |
-|---|---|---|---|---|
-| `code` | đường dẫn | string | có | mẫu `^DH-[A-Z0-9]{1,10}-\d{4}-\d{3}$` |
-
-Gửi lên (JSON):
-
-| Trường | Kiểu | Bắt buộc | Ràng buộc |
-|---|---|---|---|
-| `comment` | string \| null |  | dài ≤ 500 |
-
-Trả về **200**, ví dụ:
-
-```json
-{
-  "code": "DH-T32E8740-2026-005",
-  "status": "PENDING_LEVEL_2",
-  "department": "T32E8740",
-  "reason": "Hồ sơ kế toán quá hạn lưu trữ",
-  "recordCount": 2,
-  "createdBy": "nguoidung41@congty.vn",
-  "createdAt": "2026-12-01T07:59:08.463Z",
-  "submittedAt": "2026-12-01T07:59:08.479Z",
-  "scheduledAt": null,
-  "lastReturnReason": null,
-  "departmentName": "Phòng test T32E8740",
-  "cancelReason": null,
-  "level1": {
-    "approver": "nguoidung37@congty.vn",
-    "approvedAt": "2026-12-01T07:59:08.559Z",
-    "comment": "Đồng ý, loại 1 hồ sơ"
-  },
-  "level2": null,
-  "startedAt": null,
-  "completedAt": null,
-  "certificate": null,
-  "records": [
-    {
-      "code": "HS-T32E8740-2026-000008",
-      "title": "Chứng từ cũ",
-      "recordStatus": "PENDING_DISPOSAL",
-      "documentType": {
-        "code": "T01FA18E",
-        "name": "Loại T01FA18E"
-      },
-      "label": {
-        "code": "L4125EF",
-        "versionNo": 1
-      },
-      "documentDate": "2019-03-01",
-      "expiryDate": "2020-12-31",
-      "isOnHold": false,
-      "itemStatus": "INCLUDED",
-      "exclusionRequested": false,
-      "reason": null,
-      "attemptCount": 0,
-      "lastError": null,
-      "disposedAt": null
-    },
-    {
-      "code": "HS-T32E8740-2026-000009",
-      "title": "Chứng từ cũ",
-      "recordStatus": "PENDING_DISPOSAL",
-      "documentType": {
-        "code": "T01FA18E",
-        "name": "Loại T01FA18E"
-      },
-      "label": {
-        "code": "L4125EF",
-        "versionNo": 1
-      },
-      "documentDate": "2019-03-01",
-      "expiryDate": "2020-12-31",
-      "isOnHold": false,
-      "itemStatus": "INCLUDED",
-      "exclusionRequested": false,
-      "reason": null,
-      "attemptCount": 0,
-      "lastError": null,
-      "disposedAt": null
-    }
-  ],
-  "removed": [
-    {
-      "code": "HS-T32E8740-2026-000007",
-      "title": "Chứng từ cũ",
-      "recordStatus": "EXPIRED",
-      "documentType": {
-        "code": "T01FA18E",
-        "name": "Loại T01FA18E"
-      },
-      "label": {
-        "code": "L4125EF",
-        "versionNo": 1
-      },
-      "documentDate": "2019-03-01",
-      "expiryDate": "2020-12-31",
-      "isOnHold": false,
-      "itemStatus": "EXCLUDED",
-      "exclusionRequested": false,
-      "reason": "Còn cần cho kiểm toán"
-    }
-  ],
-  "history": [
-    {
-      "seq": 152,
-      "at": "2026-12-01T07:59:08.466Z",
-      "action": "DISPOSAL_BATCH_CREATE",
-      "result": "SUCCESS",
-      "by": "nguoidung41@congty.vn",
-      "details": {
-        "records": [
-          "HS-T32E8740-2026-000007",
-          "HS-T32E8740-2026-000008",
-          "… (còn 1 phần tử)"
-        ],
-        "department": "T32E8740"
-      }
-    },
-    {
-      "seq": 153,
-      "at": "2026-12-01T07:59:08.480Z",
-      "action": "DISPOSAL_BATCH_SUBMIT",
-      "result": "SUCCESS",
-      "by": "nguoidung41@congty.vn",
-      "details": {
-        "records": [
-          "HS-T32E8740-2026-000007",
-          "HS-T32E8740-2026-000008",
-          "… (còn 1 phần tử)"
-        ]
-      }
-    },
-    "… (còn 6 phần tử)"
-  ]
-}
-```
-
-<a id="api-89"></a>
-### 89. `POST /api/disposals/{code}/return-level-1`
-
-Trả lại đợt (cấp 1). **Quyền:** DISPOSAL.APPROVE_LEVEL_1
-
-| Tham số | Ở đâu | Kiểu | Bắt buộc | Ràng buộc |
-|---|---|---|---|---|
-| `code` | đường dẫn | string | có | mẫu `^DH-[A-Z0-9]{1,10}-\d{4}-\d{3}$` |
-
-Gửi lên (JSON):
-
-| Trường | Kiểu | Bắt buộc | Ràng buộc |
-|---|---|---|---|
-| `reason` | string | có | dài ≥ 10; dài ≤ 500 |
-
-Trả về **200**, ví dụ:
-
-```json
-{
-  "code": "DH-T32E8740-2026-006",
-  "status": "DRAFT",
-  "department": "T32E8740",
-  "reason": "Hồ sơ kế toán quá hạn lưu trữ",
-  "recordCount": 2,
-  "createdBy": "nguoidung41@congty.vn",
-  "createdAt": "2026-12-01T07:59:08.683Z",
-  "submittedAt": "2026-12-01T07:59:08.695Z",
-  "scheduledAt": null,
-  "lastReturnReason": "Thiếu căn cứ đề nghị hủy",
-  "departmentName": "Phòng test T32E8740",
-  "cancelReason": null,
-  "level1": null,
-  "level2": null,
-  "startedAt": null,
-  "completedAt": null,
-  "certificate": null,
-  "records": [
-    {
-      "code": "HS-T32E8740-2026-000010",
-      "title": "Chứng từ cũ",
-      "recordStatus": "EXPIRED",
-      "documentType": {
-        "code": "T01FA18E",
-        "name": "Loại T01FA18E"
-      },
-      "label": {
-        "code": "L4125EF",
-        "versionNo": 1
-      },
-      "documentDate": "2019-03-01",
-      "expiryDate": "2020-12-31",
-      "isOnHold": false,
-      "itemStatus": "INCLUDED",
-      "exclusionRequested": false,
-      "reason": null,
-      "attemptCount": 0,
-      "lastError": null,
-      "disposedAt": null
-    },
-    {
-      "code": "HS-T32E8740-2026-000011",
-      "title": "Chứng từ cũ",
-      "recordStatus": "EXPIRED",
-      "documentType": {
-        "code": "T01FA18E",
-        "name": "Loại T01FA18E"
-      },
-      "label": {
-        "code": "L4125EF",
-        "versionNo": 1
-      },
-      "documentDate": "2019-03-01",
-      "expiryDate": "2020-12-31",
-      "isOnHold": false,
-      "itemStatus": "INCLUDED",
-      "exclusionRequested": false,
-      "reason": null,
-      "attemptCount": 0,
-      "lastError": null,
-      "disposedAt": null
-    }
-  ],
-  "removed": [],
-  "history": [
-    {
-      "seq": 179,
-      "at": "2026-12-01T07:59:08.684Z",
-      "action": "DISPOSAL_BATCH_CREATE",
-      "result": "SUCCESS",
-      "by": "nguoidung41@congty.vn",
-      "details": {
-        "records": [
-          "HS-T32E8740-2026-000010",
-          "HS-T32E8740-2026-000011"
-        ],
-        "department": "T32E8740"
-      }
-    },
-    {
-      "seq": 180,
-      "at": "2026-12-01T07:59:08.696Z",
-      "action": "DISPOSAL_BATCH_SUBMIT",
-      "result": "SUCCESS",
-      "by": "nguoidung41@congty.vn",
-      "details": {
-        "records": [
-          "HS-T32E8740-2026-000010",
-          "HS-T32E8740-2026-000011"
-        ]
-      }
-    },
-    "… (còn 2 phần tử)"
-  ]
-}
-```
-
-<a id="api-90"></a>
-### 90. `POST /api/disposals/{code}/approve-level-2`
-
-Phê duyệt đợt (cấp 2) – đặt giờ hủy. **Quyền:** DISPOSAL.APPROVE_LEVEL_2
-
-| Tham số | Ở đâu | Kiểu | Bắt buộc | Ràng buộc |
-|---|---|---|---|---|
-| `code` | đường dẫn | string | có | mẫu `^DH-[A-Z0-9]{1,10}-\d{4}-\d{3}$` |
-
-Gửi lên (JSON):
-
-| Trường | Kiểu | Bắt buộc | Ràng buộc |
-|---|---|---|---|
-| `comment` | string \| null |  | dài ≤ 500 |
-
-Trả về **200**, ví dụ:
-
-```json
-{
-  "code": "DH-T32E8740-2026-007",
-  "status": "APPROVED",
-  "department": "T32E8740",
-  "reason": "Hồ sơ kế toán quá hạn lưu trữ",
-  "recordCount": 1,
-  "createdBy": "nguoidung41@congty.vn",
-  "createdAt": "2026-12-01T07:59:08.782Z",
-  "submittedAt": "2026-12-01T07:59:08.790Z",
-  "scheduledAt": "2026-12-04T07:59:08.814Z",
-  "lastReturnReason": null,
-  "departmentName": "Phòng test T32E8740",
-  "cancelReason": null,
-  "level1": {
-    "approver": "nguoidung37@congty.vn",
-    "approvedAt": "2026-12-01T07:59:08.798Z",
-    "comment": null
-  },
-  "level2": {
-    "approver": "nguoidung30@congty.vn",
-    "approvedAt": "2026-12-01T07:59:08.814Z",
-    "comment": "Đồng ý hủy"
-  },
-  "startedAt": null,
-  "completedAt": null,
-  "certificate": null,
-  "records": [
-    {
-      "code": "HS-T32E8740-2026-000012",
-      "title": "Chứng từ cũ",
-      "recordStatus": "PENDING_DISPOSAL",
-      "documentType": {
-        "code": "T01FA18E",
-        "name": "Loại T01FA18E"
-      },
-      "label": {
-        "code": "L4125EF",
-        "versionNo": 1
-      },
-      "documentDate": "2019-03-01",
-      "expiryDate": "2020-12-31",
-      "isOnHold": false,
-      "itemStatus": "INCLUDED",
-      "exclusionRequested": false,
-      "reason": null,
-      "attemptCount": 0,
-      "lastError": null,
-      "disposedAt": null
-    }
-  ],
-  "removed": [],
-  "history": [
-    {
-      "seq": 198,
-      "at": "2026-12-01T07:59:08.783Z",
-      "action": "DISPOSAL_BATCH_CREATE",
-      "result": "SUCCESS",
-      "by": "nguoidung41@congty.vn",
-      "details": {
-        "records": [
-          "HS-T32E8740-2026-000012"
-        ],
-        "department": "T32E8740"
-      }
-    },
-    {
-      "seq": 199,
-      "at": "2026-12-01T07:59:08.790Z",
-      "action": "DISPOSAL_BATCH_SUBMIT",
-      "result": "SUCCESS",
-      "by": "nguoidung41@congty.vn",
-      "details": {
-        "records": [
-          "HS-T32E8740-2026-000012"
-        ]
-      }
-    },
-    "… (còn 2 phần tử)"
-  ]
-}
-```
-
-<a id="api-91"></a>
-### 91. `POST /api/disposals/{code}/return-level-2`
-
-Trả lại đợt (cấp 2). **Quyền:** DISPOSAL.APPROVE_LEVEL_2
-
-| Tham số | Ở đâu | Kiểu | Bắt buộc | Ràng buộc |
-|---|---|---|---|---|
-| `code` | đường dẫn | string | có | mẫu `^DH-[A-Z0-9]{1,10}-\d{4}-\d{3}$` |
-
-Gửi lên (JSON):
-
-| Trường | Kiểu | Bắt buộc | Ràng buộc |
-|---|---|---|---|
-| `reason` | string | có | dài ≥ 10; dài ≤ 500 |
-
-Trả về **200**, ví dụ:
-
-```json
-{
-  "code": "DH-T32E8740-2026-009",
-  "status": "DRAFT",
-  "department": "T32E8740",
-  "reason": "Hồ sơ kế toán quá hạn lưu trữ",
-  "recordCount": 1,
-  "createdBy": "nguoidung41@congty.vn",
-  "createdAt": "2026-12-01T07:59:09.002Z",
-  "submittedAt": "2026-12-01T07:59:09.016Z",
-  "scheduledAt": null,
-  "lastReturnReason": "Danh mục chưa đủ căn cứ pháp lý",
-  "departmentName": "Phòng test T32E8740",
-  "cancelReason": null,
-  "level1": null,
-  "level2": null,
-  "startedAt": null,
-  "completedAt": null,
-  "certificate": null,
-  "records": [
-    {
-      "code": "HS-T32E8740-2026-000014",
-      "title": "Chứng từ cũ",
-      "recordStatus": "EXPIRED",
-      "documentType": {
-        "code": "T01FA18E",
-        "name": "Loại T01FA18E"
-      },
-      "label": {
-        "code": "L4125EF",
-        "versionNo": 1
-      },
-      "documentDate": "2019-03-01",
-      "expiryDate": "2020-12-31",
-      "isOnHold": false,
-      "itemStatus": "INCLUDED",
-      "exclusionRequested": false,
-      "reason": null,
-      "attemptCount": 0,
-      "lastError": null,
-      "disposedAt": null
-    }
-  ],
-  "removed": [],
-  "history": [
-    {
-      "seq": 229,
-      "at": "2026-12-01T07:59:09.003Z",
-      "action": "DISPOSAL_BATCH_CREATE",
-      "result": "SUCCESS",
-      "by": "nguoidung41@congty.vn",
-      "details": {
-        "records": [
-          "HS-T32E8740-2026-000014"
-        ],
-        "department": "T32E8740"
-      }
-    },
-    {
-      "seq": 230,
-      "at": "2026-12-01T07:59:09.017Z",
-      "action": "DISPOSAL_BATCH_SUBMIT",
-      "result": "SUCCESS",
-      "by": "nguoidung41@congty.vn",
-      "details": {
-        "records": [
-          "HS-T32E8740-2026-000014"
-        ]
-      }
-    },
-    "… (còn 2 phần tử)"
-  ]
-}
-```
-
-<a id="api-92"></a>
-### 92. `POST /api/disposals/{code}/revoke`
+### 88. `POST /api/disposals/{code}/revoke`
 
 Thu hồi quyết định hủy (BM17). **Quyền:** DISPOSAL.REVOKE
 
@@ -5175,41 +4777,39 @@ Trả về **200**, ví dụ:
 
 ```json
 {
-  "code": "DH-T32E8740-2026-008",
+  "code": "DH-T0D21528-2026-008",
   "status": "DRAFT",
-  "department": "T32E8740",
+  "department": "T0D21528",
   "reason": "Hồ sơ kế toán quá hạn lưu trữ",
   "recordCount": 1,
-  "createdBy": "nguoidung41@congty.vn",
-  "createdAt": "2026-12-01T07:59:08.878Z",
-  "submittedAt": "2026-12-01T07:59:08.885Z",
+  "createdBy": "nguoidung45@congty.vn",
+  "createdAt": "2026-12-02T07:14:54.730Z",
+  "submittedAt": "2026-12-02T07:14:54.741Z",
   "scheduledAt": null,
   "lastReturnReason": "Có yêu cầu thanh tra mới",
-  "departmentName": "Phòng test T32E8740",
+  "departmentName": "Phòng test T0D21528",
   "cancelReason": null,
-  "level1": null,
-  "level2": null,
+  "approval": null,
   "startedAt": null,
   "completedAt": null,
   "certificate": null,
   "records": [
     {
-      "code": "HS-T32E8740-2026-000013",
+      "code": "HS-T0D21528-2026-000013",
       "title": "Chứng từ cũ",
       "recordStatus": "EXPIRED",
       "documentType": {
-        "code": "T01FA18E",
-        "name": "Loại T01FA18E"
+        "code": "T3956F22",
+        "name": "Loại T3956F22"
       },
       "label": {
-        "code": "L4125EF",
+        "code": "L855252",
         "versionNo": 1
       },
       "documentDate": "2019-03-01",
       "expiryDate": "2020-12-31",
       "isOnHold": false,
       "itemStatus": "INCLUDED",
-      "exclusionRequested": false,
       "reason": null,
       "attemptCount": 0,
       "lastError": null,
@@ -5219,37 +4819,37 @@ Trả về **200**, ví dụ:
   "removed": [],
   "history": [
     {
-      "seq": 212,
-      "at": "2026-12-01T07:59:08.879Z",
+      "seq": 197,
+      "at": "2026-12-02T07:14:54.731Z",
       "action": "DISPOSAL_BATCH_CREATE",
       "result": "SUCCESS",
-      "by": "nguoidung41@congty.vn",
+      "by": "nguoidung45@congty.vn",
       "details": {
         "records": [
-          "HS-T32E8740-2026-000013"
+          "HS-T0D21528-2026-000013"
         ],
-        "department": "T32E8740"
+        "department": "T0D21528"
       }
     },
     {
-      "seq": 213,
-      "at": "2026-12-01T07:59:08.886Z",
+      "seq": 198,
+      "at": "2026-12-02T07:14:54.742Z",
       "action": "DISPOSAL_BATCH_SUBMIT",
       "result": "SUCCESS",
-      "by": "nguoidung41@congty.vn",
+      "by": "nguoidung45@congty.vn",
       "details": {
         "records": [
-          "HS-T32E8740-2026-000013"
+          "HS-T0D21528-2026-000013"
         ]
       }
     },
-    "… (còn 3 phần tử)"
+    "… (còn 2 phần tử)"
   ]
 }
 ```
 
-<a id="api-93"></a>
-### 93. `GET /api/disposals/{code}/certificate`
+<a id="api-89"></a>
+### 89. `GET /api/disposals/{code}/certificate`
 
 Tải biên bản hủy PDF (BM16), kiểm tra mã băm. **Quyền:** CERTIFICATE.DOWNLOAD
 
@@ -5259,8 +4859,8 @@ Tải biên bản hủy PDF (BM16), kiểm tra mã băm. **Quyền:** CERTIFICAT
 
 Trả về **200**: file nhị phân `application/pdf`, tên file trong `Content-Disposition` (ví dụ `attachment; filename="BB-2026-0001.pdf"`).
 
-<a id="api-94"></a>
-### 94. `GET /api/disposals/{code}/export`
+<a id="api-90"></a>
+### 90. `GET /api/disposals/{code}/export`
 
 Xuất danh mục đề nghị hủy BM05 ra XLSX / PDF. **Quyền:** DISPOSAL.EXPORT
 
@@ -5276,15 +4876,15 @@ Trả về **200**: file nhị phân `application/vnd.openxmlformats-officedocum
 
 | # | Phương thức | Đường dẫn | Việc | Quyền |
 |---|---|---|---|---|
-| [95](#api-95) | `GET` | `/api/audit/logs` | Tra cứu nhật ký (BM18), 50 dòng/trang | AUDIT.VIEW |
-| [96](#api-96) | `POST` | `/api/audit/verify` | Kiểm tra toàn vẹn chuỗi băm nhật ký (BM19) | AUDIT.VERIFY |
-| [97](#api-97) | `GET` | `/api/audit/checks` | Lịch sử kiểm tra toàn vẹn | AUDIT.VERIFY |
-| [98](#api-98) | `GET` | `/api/audit/anchors` | Danh sách điểm neo nhật ký (mới nhất trước) | AUDIT.VERIFY |
-| [99](#api-99) | `POST` | `/api/audit/anchors/verify` | Đối chiếu điểm neo với chuỗi băm hiện tại | AUDIT.VERIFY |
-| [100](#api-100) | `GET` | `/api/audit/anchors/file` | Tải tệp điểm neo nhật ký | AUDIT.VERIFY |
+| [91](#api-91) | `GET` | `/api/audit/logs` | Tra cứu nhật ký (BM18), 50 dòng/trang | AUDIT.VIEW |
+| [92](#api-92) | `POST` | `/api/audit/verify` | Kiểm tra toàn vẹn chuỗi băm nhật ký (BM19) | AUDIT.VERIFY |
+| [93](#api-93) | `GET` | `/api/audit/checks` | Lịch sử kiểm tra toàn vẹn | AUDIT.VERIFY |
+| [94](#api-94) | `GET` | `/api/audit/anchors` | Danh sách điểm neo nhật ký (mới nhất trước) | AUDIT.VERIFY |
+| [95](#api-95) | `POST` | `/api/audit/anchors/verify` | Đối chiếu điểm neo với chuỗi băm hiện tại | AUDIT.VERIFY |
+| [96](#api-96) | `GET` | `/api/audit/anchors/file` | Tải tệp điểm neo nhật ký | AUDIT.VERIFY |
 
-<a id="api-95"></a>
-### 95. `GET /api/audit/logs`
+<a id="api-91"></a>
+### 91. `GET /api/audit/logs`
 
 Tra cứu nhật ký (BM18), 50 dòng/trang. **Quyền:** AUDIT.VIEW
 
@@ -5350,8 +4950,8 @@ Trả về **200**, ví dụ:
 }
 ```
 
-<a id="api-96"></a>
-### 96. `POST /api/audit/verify`
+<a id="api-92"></a>
+### 92. `POST /api/audit/verify`
 
 Kiểm tra toàn vẹn chuỗi băm nhật ký (BM19). **Quyền:** AUDIT.VERIFY
 
@@ -5378,8 +4978,8 @@ Trả về **200**, ví dụ:
 }
 ```
 
-<a id="api-97"></a>
-### 97. `GET /api/audit/checks`
+<a id="api-93"></a>
+### 93. `GET /api/audit/checks`
 
 Lịch sử kiểm tra toàn vẹn. **Quyền:** AUDIT.VERIFY
 
@@ -5423,8 +5023,8 @@ Trả về **200**, ví dụ:
 }
 ```
 
-<a id="api-98"></a>
-### 98. `GET /api/audit/anchors`
+<a id="api-94"></a>
+### 94. `GET /api/audit/anchors`
 
 Danh sách điểm neo nhật ký (mới nhất trước). **Quyền:** AUDIT.VERIFY
 
@@ -5452,8 +5052,8 @@ Trả về **200**, ví dụ:
 }
 ```
 
-<a id="api-99"></a>
-### 99. `POST /api/audit/anchors/verify`
+<a id="api-95"></a>
+### 95. `POST /api/audit/anchors/verify`
 
 Đối chiếu điểm neo với chuỗi băm hiện tại. **Quyền:** AUDIT.VERIFY
 
@@ -5470,8 +5070,8 @@ Trả về **200**, ví dụ:
 }
 ```
 
-<a id="api-100"></a>
-### 100. `GET /api/audit/anchors/file`
+<a id="api-96"></a>
+### 96. `GET /api/audit/anchors/file`
 
 Tải tệp điểm neo nhật ký. **Quyền:** AUDIT.VERIFY
 
@@ -5482,10 +5082,10 @@ Trả về **200**: file nhị phân `text/plain`, tên file trong `Content-Disp
 
 | # | Phương thức | Đường dẫn | Việc | Quyền |
 |---|---|---|---|---|
-| [101](#api-101) | `GET` | `/api/reports/summary` | Thống kê hồ sơ (BM13) theo phạm vi | REPORT.VIEW |
+| [97](#api-97) | `GET` | `/api/reports/summary` | Thống kê hồ sơ (BM13) theo phạm vi | REPORT.VIEW |
 
-<a id="api-101"></a>
-### 101. `GET /api/reports/summary`
+<a id="api-97"></a>
+### 97. `GET /api/reports/summary`
 
 Thống kê hồ sơ (BM13) theo phạm vi. **Quyền:** REPORT.VIEW
 
@@ -5531,10 +5131,10 @@ Trả về **200**, ví dụ:
 
 | # | Phương thức | Đường dẫn | Việc | Quyền |
 |---|---|---|---|---|
-| [102](#api-102) | `GET` | `/api/health` | Kiểm tra sống (không cần đăng nhập) | – (không cần đăng nhập) |
+| [98](#api-98) | `GET` | `/api/health` | Kiểm tra sống (không cần đăng nhập) | – (không cần đăng nhập) |
 
-<a id="api-102"></a>
-### 102. `GET /api/health`
+<a id="api-98"></a>
+### 98. `GET /api/health`
 
 Kiểm tra sống (không cần đăng nhập). **Quyền:** – (không cần đăng nhập)
 

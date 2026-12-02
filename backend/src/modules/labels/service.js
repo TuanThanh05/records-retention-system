@@ -8,6 +8,9 @@ const DEFAULT_WARNING_DAYS = 30;
 const parseJson = (v) => (typeof v === 'string' ? JSON.parse(v) : v);
 const versionCode = (labelCode, no) => `${labelCode}/v${no}`;
 const sameId = (a, b) => String(a) === String(b);
+// Trong phạm vi xem: ALL hoặc nhãn của phòng mình
+const inScope = (user, scope, departmentId) => scope === 'ALL' || sameId(departmentId, user.departmentId);
+const viewDepartment = (user, scope) => (scope === 'ALL' ? null : user.departmentId);
 
 // Tên hiển thị các trường khi so sánh phiên bản
 const FIELD_LABELS = {
@@ -19,7 +22,7 @@ const FIELD_LABELS = {
 // Dữ liệu phiên bản trả về client
 function toVersion(v, types) {
   return {
-    id: String(v.id), labelCode: v.label_code, groupCode: v.group_code, versionNo: v.version_no, proposalType: v.proposal_type,
+    id: String(v.id), labelCode: v.label_code, groupCode: v.group_code, department: v.department_code, versionNo: v.version_no, proposalType: v.proposal_type,
     status: v.status, labelName: v.label_name, retentionType: v.retention_type, retentionYears: v.retention_years,
     startTrigger: v.start_trigger, eventName: v.event_name, warningDays: v.warning_days,
     containsPersonalData: Boolean(Number(v.contains_personal_data)), legalBasis: v.legal_basis, proposalReason: v.proposal_reason,
@@ -111,8 +114,8 @@ function requireCreator(actor, v) {
 
 // ---------- Lập, sửa, gửi, rút đề xuất (5.3 chức năng 6–8, BM02) ----------
 
-// Lập đề xuất Tạo mới / Sửa / Ngừng áp dụng; lưu thành phiên bản Nháp
-export async function createProposal(actor, body) {
+// Lập đề xuất Tạo mới / Sửa / Ngừng áp dụng cho nhãn thuộc phòng mình; lưu thành phiên bản Nháp
+export async function createProposal(actor, user, body) {
   return withTx(actor, async ({ conn, audit }) => {
     let label = await repo.findLabel(conn, body.labelCode, { forUpdate: true });
     let rules;
@@ -120,8 +123,8 @@ export async function createProposal(actor, body) {
 
     if (body.proposalType === 'CREATE') {
       if (label) throw AppError.conflict(`Mã nhãn ${body.labelCode} đã tồn tại`);
-      const [[g]] = await conn.query('SELECT id, status FROM record_groups WHERE code = ?', [body.groupCode]);
-      if (!g || g.status !== 'ACTIVE') throw AppError.unprocessable('Nhóm hồ sơ không tồn tại hoặc đã ngừng sử dụng', [{ field: 'groupCode', message: `Không có nhóm đang sử dụng mã ${body.groupCode}` }]);
+      const [[g]] = await conn.query('SELECT id, status, department_id FROM record_groups WHERE code = ?', [body.groupCode]);
+      if (!g || g.status !== 'ACTIVE' || !sameId(g.department_id, user.departmentId)) throw AppError.unprocessable('Nhóm hồ sơ không tồn tại hoặc đã ngừng sử dụng', [{ field: 'groupCode', message: `Không có nhóm đang sử dụng mã ${body.groupCode}` }]);
       rules = normalizeRules(body);
       const ruleErrors = checkRules(rules);
       if (ruleErrors.length) throw AppError.unprocessable('Luật lưu trữ không hợp lệ', ruleErrors);
@@ -129,7 +132,7 @@ export async function createProposal(actor, body) {
       const id = await repo.insertLabel(conn, { code: body.labelCode, name: body.labelName, groupId: g.id, createdBy: actor.userId });
       label = { id, code: body.labelCode, group_id: g.id };
     } else {
-      if (!label) throw AppError.notFound('Không tìm thấy nhãn');
+      if (!label || !sameId(label.department_id, user.departmentId)) throw AppError.notFound('Không tìm thấy nhãn');
       const open = await repo.getOpenVersion(conn, label.id);
       if (open) throw AppError.conflict(`Nhãn đang có đề xuất phiên bản ${open.version_no} chưa xử lý`);
       const active = await repo.getActiveVersion(conn, label.id);
@@ -286,8 +289,10 @@ async function getVersionDetail(conn, id) {
   return detail;
 }
 
-// Xem chi tiết phiên bản / đề xuất
-export function getVersion(id) {
+// Xem chi tiết phiên bản / đề xuất trong phạm vi
+export async function getVersion(user, scope, id) {
+  const v = await repo.getVersion(pool, id);
+  if (!v || !inScope(user, scope, v.department_id)) throw AppError.notFound('Không tìm thấy phiên bản nhãn');
   return getVersionDetail(pool, id);
 }
 
@@ -344,12 +349,12 @@ export async function rejectProposal(actor, id, { comment }) {
   });
 }
 
-// ---------- Tra cứu nhãn và lịch sử (5.3 chức năng 9) ----------
+// ---------- Tra cứu nhãn và lịch sử (Trưởng phòng: phòng mình; Giám đốc: tất cả) ----------
 
-// Danh sách nhãn kèm phiên bản đang hiệu lực và loại tài liệu đang gắn
-export async function listLabels() {
-  return (await repo.listLabels()).map((r) => ({
-    code: r.code, name: r.name, group: { code: r.group_code, name: r.group_name },
+// Danh sách nhãn trong phạm vi kèm phiên bản đang hiệu lực và loại tài liệu đang gắn
+export async function listLabels(user, scope) {
+  return (await repo.listLabels(viewDepartment(user, scope))).map((r) => ({
+    code: r.code, name: r.name, group: { code: r.group_code, name: r.group_name }, department: { code: r.department_code, name: r.department_name },
     active: r.active_id ? {
       versionNo: r.active_no, retentionType: r.retention_type, retentionYears: r.retention_years, startTrigger: r.start_trigger,
       eventName: r.event_name, warningDays: r.warning_days, containsPersonalData: Boolean(Number(r.contains_personal_data)),
@@ -361,17 +366,17 @@ export async function listLabels() {
 }
 
 // Nhãn kèm toàn bộ phiên bản (kể cả bản cũ) và số hồ sơ đang gắn với từng phiên bản
-export async function getLabelHistory(code) {
+export async function getLabelHistory(user, scope, code) {
   const label = await repo.findLabel(pool, code);
-  if (!label) throw AppError.notFound('Không tìm thấy nhãn');
+  if (!label || !inScope(user, scope, label.department_id)) throw AppError.notFound('Không tìm thấy nhãn');
   const versions = await repo.listVersionsOfLabel(label.id);
   return { code: label.code, name: label.name, versions: versions.map((v) => toVersion(v)) };
 }
 
 // So sánh hai phiên bản bất kỳ của một nhãn theo từng trường
-export async function compareVersions(code, { from, to }) {
+export async function compareVersions(user, scope, code, { from, to }) {
   const label = await repo.findLabel(pool, code);
-  if (!label) throw AppError.notFound('Không tìm thấy nhãn');
+  if (!label || !inScope(user, scope, label.department_id)) throw AppError.notFound('Không tìm thấy nhãn');
   const a = await repo.getVersionByNo(pool, label.id, from);
   const b = await repo.getVersionByNo(pool, label.id, to);
   if (!a || !b) throw AppError.notFound('Không tìm thấy phiên bản cần so sánh');
@@ -380,7 +385,7 @@ export async function compareVersions(code, { from, to }) {
   return { labelCode: code, from, to, changes: diffVersions(a, aTypes, b, bTypes) };
 }
 
-// Danh sách đề xuất / phiên bản theo trạng thái
-export async function listProposals({ status }) {
-  return (await repo.listVersionsByStatus(status)).map((v) => toVersion(v, undefined));
+// Danh sách đề xuất / phiên bản trong phạm vi theo trạng thái
+export async function listProposals(user, scope, { status }) {
+  return (await repo.listVersionsByStatus(status, viewDepartment(user, scope))).map((v) => toVersion(v, undefined));
 }

@@ -43,7 +43,7 @@ Gặp chỗ đặc tả không rõ hoặc thiếu API: **dừng lại và hỏi*
 | FE-05 | Cảnh báo hạn, đánh dấu hết hiệu lực, rà soát hết hạn, gia hạn, phong tỏa | `feature/fe-05-han` | FE-04 | Sẵn sàng | [x] 02/12 |
 | FE-06 | Đợt hủy: lập, duyệt cấp 1 / cấp 2, thu hồi, biên bản, xuất BM05 | `feature/fe-06-dot-huy` | FE-05 | Sẵn sàng | [x] 02/12 |
 | FE-07 | Nhật ký, kiểm tra toàn vẹn, điểm neo | `feature/fe-07-nhat-ky` | FE-01 | Sẵn sàng | [x] 02/12 |
-| FE-08 | Quản trị (phòng ban, tài khoản, vai trò, tham số, tác vụ, sao lưu) và thống kê | `feature/fe-08-quan-tri` | FE-01 | Sẵn sàng | [ ] |
+| FE-08 | Quản trị (phòng ban, tài khoản, vai trò, tham số, tác vụ, sao lưu) và thống kê | `feature/fe-08-quan-tri` | FE-01 | Sẵn sàng | [x] 02/12 |
 
 "Phác thảo" nghĩa là mới có phạm vi. Đặc tả chi tiết sẽ được viết trước khi giao làm.
 
@@ -1032,3 +1032,4 @@ Kết quả: NGUYÊN VẸN                       ← class success
 | 02/12/2026 | Ô lọc dạng gõ chữ chỉ áp dụng khi nhấn Enter hoặc rời ô (Nhật ký, Tài khoản) | Mỗi lần đọc nhật ký sinh một dòng `AUDIT_VIEW`; lọc theo từng phím làm phình nhật ký (lỗi tìm thấy khi review FE-07) |
 | 02/12/2026 | Mật khẩu tạm chỉ hiện trong một hộp thoại không tự đóng, xóa khỏi bộ nhớ khi đóng | Máy chủ chỉ trả mật khẩu tạm một lần; không để lộ qua cache, URL hay thông báo |
 | 02/12/2026 | Biểu đồ ở Thống kê vẽ bằng thanh `div`, không thêm thư viện | Bảng 1.3 của báo cáo không có thư viện biểu đồ; số liệu ít, bảng kèm thanh tỷ lệ là đủ |
+| 02/12/2026 | Xong FE-01 → FE-08; kiểm toàn bộ nhánh `frontend` trên bản build với backend thật (5 vai trò, mọi mục menu và tab, không lỗi console) rồi merge `frontend` vào `main` | Hết việc giao diện theo kế hoạch |

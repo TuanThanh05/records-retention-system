@@ -43,10 +43,10 @@ export async function certificateOf(conn, batchId) {
   return row ?? null;
 }
 
-// Tải biên bản (5.3 CN18): đợt Hoàn tất; tính lại SHA-256, không khớp thì chặn, ghi nhật ký và cảnh báo
-export async function downloadCertificate(actor, batchCode) {
-  const [[b]] = await pool.query('SELECT id, code, status FROM disposal_batches WHERE code = ?', [batchCode]);
-  if (!b) throw AppError.notFound('Không tìm thấy đợt hủy');
+// Tải biên bản: đợt trong phạm vi, đã Hoàn tất; tính lại SHA-256, không khớp thì chặn, ghi nhật ký và cảnh báo
+export async function downloadCertificate(actor, user, scope, batchCode) {
+  const [[b]] = await pool.query('SELECT id, code, status, department_id FROM disposal_batches WHERE code = ?', [batchCode]);
+  if (!b || !(scope === 'ALL' || String(b.department_id) === String(user.departmentId))) throw AppError.notFound('Không tìm thấy đợt hủy');
   if (b.status !== 'COMPLETED') throw AppError.conflict('Chỉ tải biên bản của đợt đã Hoàn tất');
   const c = await certificateOf(pool, b.id);
   const pdf = await readBlob(AREA, c.pdf_storage_name);

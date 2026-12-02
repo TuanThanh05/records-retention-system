@@ -51,10 +51,13 @@ function requireEditable(user, record) {
   if (record.status !== 'IN_USE') throw AppError.conflict('Chỉ thao tác được khi hồ sơ ở trạng thái Đang sử dụng');
 }
 
-// Loại tài liệu phải đang sử dụng và gắn nhãn có phiên bản hiệu lực
-async function requireUsableType(conn, code) {
+// Loại tài liệu phải thuộc phòng của hồ sơ, đang sử dụng và gắn nhãn có phiên bản hiệu lực
+async function requireUsableType(conn, code, departmentId) {
   const t = await repo.findTypeWithLabel(conn, code);
-  if (!t || t.status !== 'ACTIVE' || !t.label_version_id) {
+  if (!t || !sameId(t.department_id, departmentId)) {
+    throw AppError.unprocessable('Loại tài liệu không dùng được', [{ field: 'documentTypeCode', message: 'Chỉ chọn loại tài liệu của phòng mình' }]);
+  }
+  if (t.status !== 'ACTIVE' || !t.label_version_id) {
     throw AppError.unprocessable('Loại tài liệu không dùng được', [{ field: 'documentTypeCode', message: 'Chỉ chọn loại đang gắn với nhãn có phiên bản hiệu lực' }]);
   }
   return t;
@@ -89,8 +92,8 @@ async function expectedExpiry(conn, rule, { documentDate, eventEndDate }) {
 // ---------- Hồ sơ (5.1 chức năng 4, 6, 7, 10, 12) ----------
 
 // Xem trước hạn lưu trữ dự kiến khi đang điền BM01
-export async function previewExpiry({ documentTypeCode, documentDate, eventEndDate }) {
-  const t = await requireUsableType(pool, documentTypeCode);
+export async function previewExpiry(user, { documentTypeCode, documentDate, eventEndDate }) {
+  const t = await requireUsableType(pool, documentTypeCode, user.departmentId);
   return {
     label: { code: t.label_code, versionNo: t.version_no, name: t.label_name, retentionType: t.retention_type,
       retentionYears: t.retention_years, startTrigger: t.start_trigger, eventName: t.event_name },
@@ -101,7 +104,7 @@ export async function previewExpiry({ documentTypeCode, documentDate, eventEndDa
 // Tạo hồ sơ Đang sử dụng; mã HS-<PB>-<Năm>-<6 số>; nhật ký không ghi tiêu đề (có thể chứa dữ liệu cá nhân)
 export async function createRecord(actor, user, body) {
   return withTx(actor, async ({ conn, audit }) => {
-    const t = await requireUsableType(conn, body.documentTypeCode);
+    const t = await requireUsableType(conn, body.documentTypeCode, user.departmentId);
     checkDates(t, body);
     const code = await nextCode(conn, 'RECORD', { departmentCode: await repo.departmentCode(conn, user.departmentId) });
     await repo.insertRecord(conn, {
@@ -122,7 +125,7 @@ export async function updateRecord(actor, user, scope, code, changes) {
     requireVisible(user, r);
     requireEditable(user, r);
     const [[oldType]] = await conn.query('SELECT code FROM document_types WHERE id = ?', [r.document_type_id]);
-    const t = await requireUsableType(conn, changes.documentTypeCode ?? oldType.code);
+    const t = await requireUsableType(conn, changes.documentTypeCode ?? oldType.code, r.department_id);
     const next = {
       title: changes.title ?? r.title,
       description: changes.description !== undefined ? changes.description : r.description,
@@ -341,7 +344,7 @@ export async function getFileContent(actor, user, scope, code, fileId, { version
 
 // ---------- Tra cứu (5.1 CN11, BM07) ----------
 
-// Tra cứu hồ sơ trong phạm vi được xem: Nhân viên/Trưởng phòng theo phòng, Cán bộ lưu trữ/Giám đốc toàn bộ; 20 dòng mỗi trang
+// Tra cứu hồ sơ trong phạm vi được xem: Nhân viên/Trưởng phòng theo phòng, Giám đốc toàn bộ; 20 dòng mỗi trang
 export async function searchRecords(user, scope, q) {
   const scopeSql = scope === 'ALL' ? '1 = 1' : 'r.department_id = ?';
   const scopeParams = scope === 'ALL' ? [] : [user.departmentId];

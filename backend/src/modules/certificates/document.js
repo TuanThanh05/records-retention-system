@@ -13,14 +13,14 @@ export function snapshotHash(snapshot) {
 export async function buildSnapshot(conn, batchId, { certificateNo, companyName }) {
   const [[b]] = await conn.query(
     `SELECT b.*, d.code AS department_code, d.name AS department_name, c.full_name AS created_by_name, c.email AS created_by_email,
-            a1.full_name AS l1_name, a1.email AS l1_email, a2.full_name AS l2_name, a2.email AS l2_email
+            a.full_name AS approver_name, a.email AS approver_email
      FROM disposal_batches b JOIN departments d ON d.id = b.department_id JOIN users c ON c.id = b.created_by
-     LEFT JOIN users a1 ON a1.id = b.level1_approver_id LEFT JOIN users a2 ON a2.id = b.level2_approver_id WHERE b.id = ?`, [batchId]);
+     LEFT JOIN users a ON a.id = b.approver_id WHERE b.id = ?`, [batchId]);
   const [items] = await conn.query(
-    `SELECT x.item_status, x.exclusion_reason, x.disposed_at, r.id AS record_id, r.code, r.title, r.document_date, r.expiry_date,
+    `SELECT x.item_status, x.withdraw_reason, x.disposed_at, r.id AS record_id, r.code, r.title, r.document_date, r.expiry_date,
             t.name AS type_name
      FROM disposal_batch_records x JOIN records r ON r.id = x.record_id JOIN document_types t ON t.id = r.document_type_id
-     WHERE x.batch_id = ? AND (x.item_status = 'DISPOSED' OR (x.item_status = 'WITHDRAWN' AND x.exclusion_reason LIKE ?))
+     WHERE x.batch_id = ? AND (x.item_status = 'DISPOSED' OR (x.item_status = 'WITHDRAWN' AND x.withdraw_reason LIKE ?))
      ORDER BY r.code`, [batchId, `${FINAL_CHECK_PREFIX}%`]);
   const disposed = items.filter((x) => x.item_status === 'DISPOSED');
   const [files] = disposed.length ? await conn.query(
@@ -31,8 +31,7 @@ export async function buildSnapshot(conn, batchId, { certificateNo, companyName 
     batch: {
       code: b.code, department: { code: b.department_code, name: b.department_name }, reason: b.reason,
       createdBy: { name: b.created_by_name, email: b.created_by_email }, submittedAt: b.submitted_at,
-      level1: { name: b.l1_name, email: b.l1_email, approvedAt: b.level1_approved_at, comment: b.level1_comment },
-      level2: { name: b.l2_name, email: b.l2_email, approvedAt: b.level2_approved_at, comment: b.level2_comment },
+      approver: { name: b.approver_name, email: b.approver_email, approvedAt: b.approved_at, comment: b.approval_comment },
       startedAt: b.started_at, completedAt: new Date().toISOString(),
     },
     records: disposed.map((x) => {
@@ -43,7 +42,7 @@ export async function buildSnapshot(conn, batchId, { certificateNo, companyName 
         result: 'Đã hủy', disposedAt: x.disposed_at,
       };
     }),
-    withdrawn: items.filter((x) => x.item_status === 'WITHDRAWN').map((x) => ({ code: x.code, reason: x.exclusion_reason })),
+    withdrawn: items.filter((x) => x.item_status === 'WITHDRAWN').map((x) => ({ code: x.code, reason: x.withdraw_reason })),
   };
 }
 
@@ -78,10 +77,9 @@ export function certificateDocument(s) {
       },
       { text: 'II. Xét duyệt', bold: true, margin: [0, 14, 0, 6] },
       {
-        table: { widths: [70, '*', 90, '*'], body: [
-          head(['Cấp', 'Người duyệt', 'Thời điểm', 'Ý kiến']),
-          ['Cấp 1', ...person(b.level1, b.level1.approvedAt, b.level1.comment)],
-          ['Cấp 2', ...person(b.level2, b.level2.approvedAt, b.level2.comment)],
+        table: { widths: ['*', 90, '*'], body: [
+          head(['Người phê duyệt (Giám đốc)', 'Thời điểm', 'Ý kiến']),
+          person(b.approver, b.approver.approvedAt, b.approver.comment),
         ] },
       },
       { text: `III. Danh mục hồ sơ đã hủy (${s.records.length} hồ sơ)`, bold: true, margin: [0, 14, 0, 6] },
@@ -107,9 +105,9 @@ export function certificateDocument(s) {
         : { text: 'Không có.', italics: true },
       { text: 'V. Ký xác nhận', bold: true, margin: [0, 20, 0, 6] },
       {
-        columns: ['Người lập đợt', 'Người duyệt cấp 1', 'Người duyệt cấp 2'].map((t, i) => ({
+        columns: ['Người lập đợt (Trưởng phòng)', 'Người phê duyệt (Giám đốc)'].map((t, i) => ({
           stack: [{ text: t, bold: true }, { text: '(Ký, ghi rõ họ tên)', italics: true, fontSize: 8 }, { text: '\n\n\n\n' },
-            { text: [b.createdBy, b.level1, b.level2][i]?.name ?? '' }],
+            { text: [b.createdBy, b.approver][i]?.name ?? '' }],
           alignment: 'center',
         })),
       },

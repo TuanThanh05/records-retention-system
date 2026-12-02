@@ -5,7 +5,7 @@ import { actorFromReq } from '../../core/tx.js';
 
 // GET /api/records/expiry-preview?documentTypeCode=&documentDate=&eventEndDate=
 export async function previewExpiry(req, res) {
-  res.json(await service.previewExpiry(req.input.query));
+  res.json(await service.previewExpiry(req.user, req.input.query));
 }
 
 // POST /api/records

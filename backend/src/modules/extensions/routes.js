@@ -5,7 +5,7 @@ import { validate } from '../../middlewares/validate.js';
 import * as s from './schema.js';
 import * as ctrl from './controller.js';
 
-// Nhóm API /api/extensions: Nhân viên lập đề xuất gia hạn, Trưởng phòng duyệt / từ chối, Cán bộ lưu trữ theo dõi (QT3.2)
+// Nhóm API /api/extensions: Nhân viên lập đề xuất gia hạn, Trưởng phòng duyệt / từ chối và theo dõi (QT3.2)
 export const extensionRoutes = Router();
 extensionRoutes.use(authenticate());
 

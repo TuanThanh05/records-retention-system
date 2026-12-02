@@ -4,10 +4,11 @@ import { createApp } from '../src/app.js';
 import { pool, closeDb } from '../src/config/database.js';
 import { checkRules } from '../src/modules/labels/service.js';
 import { ROLE, rand, directorSession, sessionWithRoles, lastAudit } from './helpers/fixtures.js';
+import { departmentWithHead } from './helpers/catalog.js';
 
 const app = createApp();
-let officer;
-let officerCookie;
+let headUser;
+let headCookie;
 let directorCookie;
 let director;
 
@@ -17,10 +18,10 @@ const as = (cookie) => ({
   post: (url, body) => request(app).post(url).set('Cookie', cookie).send(body),
   patch: (url, body) => request(app).patch(url).set('Cookie', cookie).send(body),
 });
-const cb = () => as(officerCookie);
+const cb = () => as(headCookie);
 const gd = () => as(directorCookie);
 
-// Tạo nhóm và các loại tài liệu bằng API Cán bộ lưu trữ
+// Tạo nhóm và các loại tài liệu bằng API Trưởng phòng
 async function setupGroup(typeCount = 2) {
   const group = 'G' + rand(6);
   expect((await cb().post('/api/catalog/groups', { code: group, name: `Nhóm ${group}` })).status).toBe(201);
@@ -52,7 +53,7 @@ async function createAndApprove(body) {
 }
 
 beforeAll(async () => {
-  ({ user: officer, cookie: officerCookie } = await sessionWithRoles(app, [ROLE.RECORDS_OFFICER]));
+  ({ head: { user: headUser, cookie: headCookie } } = await departmentWithHead(app));
   ({ director, cookie: directorCookie } = await directorSession(app));
 });
 afterAll(() => closeDb());
@@ -130,7 +131,7 @@ describe('Đề xuất nhãn (BM02) và phê duyệt', () => {
     const t = await cb().get(`/api/catalog/document-types/${types[0]}`);
     expect(t.body).toMatchObject({ usable: true, label: { code: labelCode, versionNo: 1, retentionYears: 10, startTrigger: 'FISCAL_YEAR_END' } });
     expect((await lastAudit('LABEL_APPROVE', `${labelCode}/v1`)).result).toBe('SUCCESS');
-    const [[back]] = await pool.query("SELECT type FROM notifications WHERE recipient_id = ? AND object_code = ? AND type = 'REVIEW_RESULT'", [officer.id, `${labelCode}/v1`]);
+    const [[back]] = await pool.query("SELECT type FROM notifications WHERE recipient_id = ? AND object_code = ? AND type = 'REVIEW_RESULT'", [headUser.id, `${labelCode}/v1`]);
     expect(back).toBeTruthy();
   });
 
@@ -165,7 +166,7 @@ describe('Đề xuất nhãn (BM02) và phê duyệt', () => {
     expect(e.body).toMatchObject({ retentionYears: 5, documentTypes: [types[0]] });
     expect((await lastAudit('LABEL_PROPOSAL_UPDATE', `${p.body.labelCode}/v1`)).details.documentTypes.removed).toHaveLength(2);
 
-    const { cookie: other } = await sessionWithRoles(app, [ROLE.RECORDS_OFFICER]);
+    const { head: { cookie: other } } = await departmentWithHead(app);
     expect((await as(other).patch(`/api/labels/proposals/${p.body.id}`, { retentionYears: 7 })).status).toBe(403);
     expect((await as(other).post(`/api/labels/proposals/${p.body.id}/submit`)).status).toBe(403);
   });
@@ -194,7 +195,7 @@ describe('Đề xuất nhãn (BM02) và phê duyệt', () => {
     expect((await cb().post(`/api/labels/proposals/${p.body.id}/submit`)).body.status).toBe('PENDING');
   });
 
-  it('Cán bộ lưu trữ không duyệt được; Giám đốc không lập đề xuất được', async () => {
+  it('Trưởng phòng không duyệt được; Giám đốc không lập đề xuất được', async () => {
     const { group, types } = await setupGroup(1);
     const p = await cb().post('/api/labels/proposals', createBody('L' + rand(6), group, types));
     await cb().post(`/api/labels/proposals/${p.body.id}/submit`);
@@ -282,5 +283,36 @@ describe('checkRules', () => {
     expect(checkRules({ retentionType: 'FIXED', retentionYears: 10, startTrigger: 'ARCHIVED_DATE', warningDays: 30 })).toEqual([]);
     expect(checkRules({ retentionType: 'FIXED', retentionYears: 0, startTrigger: null, warningDays: 400 }).map((e) => e.field))
       .toEqual(['retentionYears', 'startTrigger', 'warningDays']);
+  });
+});
+
+describe('Danh mục và nhãn theo phòng ban', () => {
+  it('Trưởng phòng phòng khác không thấy, không sửa được nhóm, loại, nhãn của phòng này (404); Nhân viên chỉ thấy loại của phòng mình', async () => {
+    const { group, types } = await setupGroup(1);
+    const labelCode = 'L' + rand(6);
+    const approved = await createAndApprove(createBody(labelCode, group, types));
+    const { head: { cookie: otherHead } } = await departmentWithHead(app);
+    const other = as(otherHead);
+    expect((await other.get('/api/catalog/groups')).body.items.some((g) => g.code === group)).toBe(false);
+    expect((await other.patch(`/api/catalog/groups/${group}`, { name: 'Sửa trộm' })).status).toBe(404);
+    expect((await other.get(`/api/catalog/document-types/${types[0]}`)).status).toBe(404);
+    expect((await other.post(`/api/catalog/document-types/${types[0]}/deactivate`)).status).toBe(404);
+    expect((await other.post('/api/catalog/document-types', { code: 'T' + rand(7), name: 'X', groupCode: group })).status).toBe(422);
+    expect((await other.get(`/api/labels/${labelCode}`)).status).toBe(404);
+    expect((await other.get(`/api/labels/proposals/${approved.id}`)).status).toBe(404);
+    expect((await other.get('/api/labels')).body.items.some((l) => l.code === labelCode)).toBe(false);
+    expect((await other.post('/api/labels/proposals', createBody('L' + rand(6), group, types))).status).toBe(422);
+    expect((await other.post('/api/labels/proposals', { proposalType: 'DEACTIVATE', labelCode, proposalReason: 'Ngừng áp dụng thử nghiệm' })).status).toBe(404);
+
+    const mine = await cb().get('/api/catalog/groups');
+    expect(mine.body.items.find((g) => g.code === group).department.code).toBeTruthy();
+    const { cookie: emp } = await sessionWithRoles(app, [ROLE.EMPLOYEE]);
+    expect((await as(emp).get('/api/catalog/document-types?usable=true')).body.items.some((t) => t.code === types[0])).toBe(false);
+  });
+
+  it('Giám đốc xem được danh mục, nhãn mọi phòng nhưng không tạo nhóm được', async () => {
+    const { group } = await setupGroup(1);
+    expect((await gd().get('/api/catalog/groups')).body.items.some((g) => g.code === group)).toBe(true);
+    expect((await gd().post('/api/catalog/groups', { code: 'G' + rand(6), name: 'Không được' })).status).toBe(403);
   });
 });

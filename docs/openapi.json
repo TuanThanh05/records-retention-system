@@ -610,7 +610,6 @@
               "enum": [
                 "EMPLOYEE",
                 "DEPARTMENT_HEAD",
-                "RECORDS_OFFICER",
                 "DIRECTOR",
                 "SYSTEM_ADMIN"
               ]
@@ -701,7 +700,6 @@
                       "enum": [
                         "EMPLOYEE",
                         "DEPARTMENT_HEAD",
-                        "RECORDS_OFFICER",
                         "DIRECTOR",
                         "SYSTEM_ADMIN"
                       ]
@@ -1054,7 +1052,6 @@
                       "enum": [
                         "EMPLOYEE",
                         "DEPARTMENT_HEAD",
-                        "RECORDS_OFFICER",
                         "DIRECTOR",
                         "SYSTEM_ADMIN"
                       ]
@@ -1406,7 +1403,7 @@
         "tags": [
           "Nhóm hồ sơ, loại tài liệu"
         ],
-        "summary": "Danh sách nhóm hồ sơ",
+        "summary": "Danh sách nhóm hồ sơ theo phạm vi",
         "operationId": "GET_api_catalog_groups",
         "description": "Quyền: CATALOG.MANAGE hoặc LABEL.VIEW hoặc RECORD.CREATE hoặc RECORD.VIEW",
         "responses": {
@@ -1441,7 +1438,7 @@
         "tags": [
           "Nhóm hồ sơ, loại tài liệu"
         ],
-        "summary": "Thêm nhóm hồ sơ (BM14)",
+        "summary": "Trưởng phòng thêm nhóm hồ sơ cho phòng mình (BM14)",
         "operationId": "POST_api_catalog_groups",
         "description": "Quyền: CATALOG.MANAGE",
         "requestBody": {
@@ -1697,7 +1694,7 @@
         "tags": [
           "Nhóm hồ sơ, loại tài liệu"
         ],
-        "summary": "Danh sách loại tài liệu",
+        "summary": "Danh sách loại tài liệu theo phạm vi",
         "operationId": "GET_api_catalog_document_types",
         "description": "Quyền: CATALOG.MANAGE hoặc LABEL.VIEW hoặc RECORD.CREATE hoặc RECORD.VIEW",
         "parameters": [
@@ -3488,9 +3485,9 @@
         "tags": [
           "Hồ sơ"
         ],
-        "summary": "Hàng chờ duyệt của tôi (Trưởng phòng, Cán bộ lưu trữ, Giám đốc)",
+        "summary": "Hàng chờ duyệt của tôi (Trưởng phòng, Giám đốc)",
         "operationId": "GET_api_records_approvals",
-        "description": "Quyền: RECORD.APPROVE_ARCHIVE hoặc DISPOSAL.APPROVE_LEVEL_2",
+        "description": "Quyền: RECORD.APPROVE_ARCHIVE hoặc DISPOSAL.APPROVE",
         "responses": {
           "200": {
             "description": "Thành công"
@@ -4454,7 +4451,7 @@
         "tags": [
           "Theo dõi hạn, rà soát"
         ],
-        "summary": "Rà soát hồ sơ hết hạn mọi phòng ban",
+        "summary": "Rà soát hồ sơ hết hạn của phòng",
         "operationId": "GET_api_retention_expired",
         "description": "Quyền: RECORD.REVIEW_EXPIRED",
         "parameters": [
@@ -5545,8 +5542,7 @@
               "type": "string",
               "enum": [
                 "DRAFT",
-                "PENDING_LEVEL_1",
-                "PENDING_LEVEL_2",
+                "PENDING_APPROVAL",
                 "APPROVED",
                 "COMPLETED",
                 "CANCELLED"
@@ -5624,7 +5620,7 @@
         "tags": [
           "Đợt hủy, biên bản"
         ],
-        "summary": "Lập đợt hủy (BM05)",
+        "summary": "Trưởng phòng lập đợt hủy cho phòng mình (BM05)",
         "operationId": "POST_api_disposals",
         "description": "Quyền: DISPOSAL.MANAGE",
         "requestBody": {
@@ -5634,10 +5630,6 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "departmentCode": {
-                    "type": "string",
-                    "pattern": "^[A-Z0-9]{1,10}$"
-                  },
                   "reason": {
                     "type": "string",
                     "minLength": 10,
@@ -5653,7 +5645,6 @@
                   }
                 },
                 "required": [
-                  "departmentCode",
                   "reason",
                   "recordCodes"
                 ],
@@ -5699,7 +5690,7 @@
         "tags": [
           "Đợt hủy, biên bản"
         ],
-        "summary": "Chi tiết đợt: danh mục, hồ sơ bị loại / rút, lịch sử, biên bản",
+        "summary": "Chi tiết đợt: danh mục, hồ sơ bị rút, lịch sử, biên bản",
         "operationId": "GET_api_disposals_code_",
         "description": "Quyền: DISPOSAL.VIEW",
         "parameters": [
@@ -5904,7 +5895,7 @@
         "tags": [
           "Đợt hủy, biên bản"
         ],
-        "summary": "Gửi đợt duyệt cấp 1",
+        "summary": "Gửi đợt cho Giám đốc phê duyệt",
         "operationId": "POST_api_disposals_code_submit",
         "description": "Quyền: DISPOSAL.MANAGE",
         "parameters": [
@@ -5950,162 +5941,14 @@
         }
       }
     },
-    "/api/disposals/{code}/exclusions": {
+    "/api/disposals/{code}/approve": {
       "post": {
         "tags": [
           "Đợt hủy, biên bản"
         ],
-        "summary": "Trưởng phòng đề nghị loại một hồ sơ (BM12 phần B)",
-        "operationId": "POST_api_disposals_code_exclusions",
-        "description": "Quyền: DISPOSAL.APPROVE_LEVEL_1",
-        "parameters": [
-          {
-            "name": "code",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^DH-[A-Z0-9]{1,10}-\\d{4}-\\d{3}$"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "recordCode": {
-                    "type": "string",
-                    "pattern": "^HS-[A-Z0-9]{1,10}-\\d{4}-\\d{6}$"
-                  },
-                  "reason": {
-                    "type": "string",
-                    "minLength": 10,
-                    "maxLength": 500
-                  }
-                },
-                "required": [
-                  "recordCode",
-                  "reason"
-                ],
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Thành công"
-          },
-          "201": {
-            "description": "Đã tạo (với API tạo mới)"
-          },
-          "401": {
-            "description": "Chưa đăng nhập hoặc phiên hết hạn"
-          },
-          "403": {
-            "description": "Không có quyền"
-          },
-          "404": {
-            "description": "Không tìm thấy (hoặc ngoài phạm vi được xem)"
-          },
-          "409": {
-            "description": "Xung đột trạng thái / vi phạm quy tắc nghiệp vụ"
-          },
-          "422": {
-            "description": "Dữ liệu không hợp lệ",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/disposals/{code}/exclusions/remove": {
-      "post": {
-        "tags": [
-          "Đợt hủy, biên bản"
-        ],
-        "summary": "Bỏ đề nghị loại",
-        "operationId": "POST_api_disposals_code_exclusions_remove",
-        "description": "Quyền: DISPOSAL.APPROVE_LEVEL_1",
-        "parameters": [
-          {
-            "name": "code",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^DH-[A-Z0-9]{1,10}-\\d{4}-\\d{3}$"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "recordCode": {
-                    "type": "string",
-                    "pattern": "^HS-[A-Z0-9]{1,10}-\\d{4}-\\d{6}$"
-                  }
-                },
-                "required": [
-                  "recordCode"
-                ],
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Thành công"
-          },
-          "201": {
-            "description": "Đã tạo (với API tạo mới)"
-          },
-          "401": {
-            "description": "Chưa đăng nhập hoặc phiên hết hạn"
-          },
-          "403": {
-            "description": "Không có quyền"
-          },
-          "404": {
-            "description": "Không tìm thấy (hoặc ngoài phạm vi được xem)"
-          },
-          "409": {
-            "description": "Xung đột trạng thái / vi phạm quy tắc nghiệp vụ"
-          },
-          "422": {
-            "description": "Dữ liệu không hợp lệ",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/disposals/{code}/approve-level-1": {
-      "post": {
-        "tags": [
-          "Đợt hủy, biên bản"
-        ],
-        "summary": "Đồng ý đợt (cấp 1)",
-        "operationId": "POST_api_disposals_code_approve_level_1",
-        "description": "Quyền: DISPOSAL.APPROVE_LEVEL_1",
+        "summary": "Giám đốc phê duyệt đợt – đặt giờ hủy",
+        "operationId": "POST_api_disposals_code_approve",
+        "description": "Quyền: DISPOSAL.APPROVE",
         "parameters": [
           {
             "name": "code",
@@ -6173,161 +6016,14 @@
         }
       }
     },
-    "/api/disposals/{code}/return-level-1": {
+    "/api/disposals/{code}/return": {
       "post": {
         "tags": [
           "Đợt hủy, biên bản"
         ],
-        "summary": "Trả lại đợt (cấp 1)",
-        "operationId": "POST_api_disposals_code_return_level_1",
-        "description": "Quyền: DISPOSAL.APPROVE_LEVEL_1",
-        "parameters": [
-          {
-            "name": "code",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^DH-[A-Z0-9]{1,10}-\\d{4}-\\d{3}$"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "reason": {
-                    "type": "string",
-                    "minLength": 10,
-                    "maxLength": 500
-                  }
-                },
-                "required": [
-                  "reason"
-                ],
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Thành công"
-          },
-          "201": {
-            "description": "Đã tạo (với API tạo mới)"
-          },
-          "401": {
-            "description": "Chưa đăng nhập hoặc phiên hết hạn"
-          },
-          "403": {
-            "description": "Không có quyền"
-          },
-          "404": {
-            "description": "Không tìm thấy (hoặc ngoài phạm vi được xem)"
-          },
-          "409": {
-            "description": "Xung đột trạng thái / vi phạm quy tắc nghiệp vụ"
-          },
-          "422": {
-            "description": "Dữ liệu không hợp lệ",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/disposals/{code}/approve-level-2": {
-      "post": {
-        "tags": [
-          "Đợt hủy, biên bản"
-        ],
-        "summary": "Phê duyệt đợt (cấp 2) – đặt giờ hủy",
-        "operationId": "POST_api_disposals_code_approve_level_2",
-        "description": "Quyền: DISPOSAL.APPROVE_LEVEL_2",
-        "parameters": [
-          {
-            "name": "code",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^DH-[A-Z0-9]{1,10}-\\d{4}-\\d{3}$"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "comment": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "maxLength": 500
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  }
-                },
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Thành công"
-          },
-          "201": {
-            "description": "Đã tạo (với API tạo mới)"
-          },
-          "401": {
-            "description": "Chưa đăng nhập hoặc phiên hết hạn"
-          },
-          "403": {
-            "description": "Không có quyền"
-          },
-          "404": {
-            "description": "Không tìm thấy (hoặc ngoài phạm vi được xem)"
-          },
-          "409": {
-            "description": "Xung đột trạng thái / vi phạm quy tắc nghiệp vụ"
-          },
-          "422": {
-            "description": "Dữ liệu không hợp lệ",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/disposals/{code}/return-level-2": {
-      "post": {
-        "tags": [
-          "Đợt hủy, biên bản"
-        ],
-        "summary": "Trả lại đợt (cấp 2)",
-        "operationId": "POST_api_disposals_code_return_level_2",
-        "description": "Quyền: DISPOSAL.APPROVE_LEVEL_2",
+        "summary": "Giám đốc trả lại đợt về Nháp",
+        "operationId": "POST_api_disposals_code_return",
+        "description": "Quyền: DISPOSAL.APPROVE",
         "parameters": [
           {
             "name": "code",

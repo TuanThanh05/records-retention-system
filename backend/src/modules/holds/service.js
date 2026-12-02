@@ -15,9 +15,8 @@ const PAGE_SIZE = 20;
 const EVIDENCE_AREA = 'holds';
 const HOLDABLE = ['ARCHIVED', 'EXPIRED', 'PENDING_DISPOSAL'];
 
-// Báo Cán bộ lưu trữ và Trưởng phòng các phòng có hồ sơ liên quan
+// Báo Trưởng phòng các phòng có hồ sơ liên quan
 async function notifyHoldChange(conn, departmentIds, payload) {
-  await notifyRole(conn, 'RECORDS_OFFICER', payload);
   const heads = await departmentHeads(conn, departmentIds);
   await notifyUsers(conn, [...heads.values()], payload);
 }

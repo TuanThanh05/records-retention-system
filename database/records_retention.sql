@@ -57,7 +57,7 @@ CREATE TABLE users (
 -- A3. Vai trò (5 vai trò cố định)
 CREATE TABLE roles (
   id TINYINT UNSIGNED NOT NULL,
-  code ENUM('EMPLOYEE','DEPARTMENT_HEAD','RECORDS_OFFICER','DIRECTOR','SYSTEM_ADMIN') NOT NULL,
+  code ENUM('EMPLOYEE','DEPARTMENT_HEAD','DIRECTOR','SYSTEM_ADMIN') NOT NULL,
   name VARCHAR(50) NOT NULL COMMENT 'Tên hiển thị tiếng Việt',
   PRIMARY KEY (id),
   UNIQUE KEY uq_roles_code (code)
@@ -126,17 +126,20 @@ CREATE TABLE login_sessions (
 -- CỤM B. DANH MỤC VÀ CHÍNH SÁCH LƯU TRỮ (Nhóm -> Nhãn -> Loại tài liệu)
 
 
--- B1. Nhóm hồ sơ (BM14) – tầng 1, theo lĩnh vực pháp lý (kế toán, nhân sự, khách hàng, hợp đồng, hành chính)
+-- B1. Nhóm hồ sơ (BM14) – tầng 1, thuộc một phòng ban; loại tài liệu và nhãn của nhóm thuộc phòng đó
 CREATE TABLE record_groups (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   code VARCHAR(20) NOT NULL,
   name VARCHAR(150) NOT NULL,
+  department_id BIGINT UNSIGNED NOT NULL COMMENT 'Phòng sở hữu nhóm; Trưởng phòng phòng này quản lý',
   description VARCHAR(500) NULL,
   status ENUM('ACTIVE','INACTIVE') NOT NULL DEFAULT 'ACTIVE',
   created_by BIGINT UNSIGNED NOT NULL,
   created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   PRIMARY KEY (id),
   UNIQUE KEY uq_record_groups_code (code),
+  KEY idx_record_groups_department (department_id),
+  CONSTRAINT fk_record_groups_department FOREIGN KEY (department_id) REFERENCES departments (id),
   CONSTRAINT fk_record_groups_created_by FOREIGN KEY (created_by) REFERENCES users (id)
 ) ENGINE=InnoDB COMMENT='Nhóm hồ sơ';
 
@@ -249,7 +252,7 @@ CREATE TABLE records (
     COMMENT 'Đang sử dụng / Chờ duyệt lưu trữ / Lưu trữ / Hết hạn / Chờ duyệt hủy / Đã hủy / Đã hủy bỏ',
   validity ENUM('VALID','ENDED') NOT NULL DEFAULT 'VALID' COMMENT 'Hiệu lực nghiệp vụ: Còn / Hết hiệu lực',
   is_on_hold BOOLEAN NOT NULL DEFAULT FALSE COMMENT 'Đang phong tỏa; do trigger của legal_hold_records cập nhật',
-  is_disposal_eligible BOOLEAN NOT NULL DEFAULT FALSE COMMENT 'Dấu đủ điều kiện hủy do Cán bộ lưu trữ đặt',
+  is_disposal_eligible BOOLEAN NOT NULL DEFAULT FALSE COMMENT 'Dấu đủ điều kiện hủy do Trưởng phòng đặt',
   eligible_marked_by BIGINT UNSIGNED NULL,
   eligible_marked_at DATETIME(3) NULL,
   -- Khai báo
@@ -422,18 +425,15 @@ CREATE TABLE disposal_batches (
   code VARCHAR(30) NOT NULL COMMENT 'DH-<PB>-<Năm>-<3 số>',
   department_id BIGINT UNSIGNED NOT NULL,
   reason VARCHAR(1000) NOT NULL,
-  status ENUM('DRAFT','PENDING_LEVEL_1','PENDING_LEVEL_2','APPROVED','COMPLETED','CANCELLED') NOT NULL DEFAULT 'DRAFT'
-    COMMENT 'Nháp / Chờ duyệt cấp 1 / Chờ duyệt cấp 2 / Đã phê duyệt / Hoàn tất / Đã hủy bỏ',
+  status ENUM('DRAFT','PENDING_APPROVAL','APPROVED','COMPLETED','CANCELLED') NOT NULL DEFAULT 'DRAFT'
+    COMMENT 'Nháp / Chờ phê duyệt / Đã phê duyệt / Hoàn tất / Đã hủy bỏ',
   created_by BIGINT UNSIGNED NOT NULL,
   created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   submitted_at DATETIME(3) NULL,
-  level1_approver_id BIGINT UNSIGNED NULL,
-  level1_approved_at DATETIME(3) NULL,
-  level1_comment VARCHAR(500) NULL,
-  level2_approver_id BIGINT UNSIGNED NULL,
-  level2_approved_at DATETIME(3) NULL,
-  level2_comment VARCHAR(500) NULL,
-  scheduled_at DATETIME(3) NULL COMMENT '= level2_approved_at + DISPOSAL_WAIT_DAYS',
+  approver_id BIGINT UNSIGNED NULL COMMENT 'Giám đốc phê duyệt',
+  approved_at DATETIME(3) NULL,
+  approval_comment VARCHAR(500) NULL,
+  scheduled_at DATETIME(3) NULL COMMENT '= approved_at + DISPOSAL_WAIT_DAYS',
   started_at DATETIME(3) NULL,
   completed_at DATETIME(3) NULL,
   last_return_reason VARCHAR(500) NULL COMMENT 'Lý do trả lại / thu hồi gần nhất',
@@ -443,29 +443,23 @@ CREATE TABLE disposal_batches (
   KEY idx_disposal_batches_schedule (status, scheduled_at),
   KEY idx_disposal_batches_department (department_id, status),
   CONSTRAINT ck_disposal_batches_reason CHECK (CHAR_LENGTH(reason) >= 10),
-  CONSTRAINT ck_disposal_batches_level1_sod CHECK (level1_approver_id IS NULL OR level1_approver_id <> created_by),
-  CONSTRAINT ck_disposal_batches_level2_sod CHECK (level2_approver_id IS NULL
-    OR (level2_approver_id <> created_by AND level2_approver_id <> level1_approver_id)),
-  CONSTRAINT ck_disposal_batches_level1_done CHECK (status NOT IN ('PENDING_LEVEL_2','APPROVED','COMPLETED')
-    OR (level1_approver_id IS NOT NULL AND level1_approved_at IS NOT NULL)),
-  CONSTRAINT ck_disposal_batches_level2_done CHECK (status NOT IN ('APPROVED','COMPLETED')
-    OR (level2_approver_id IS NOT NULL AND level2_approved_at IS NOT NULL AND scheduled_at > level2_approved_at)),
+  CONSTRAINT ck_disposal_batches_sod CHECK (approver_id IS NULL OR approver_id <> created_by),
+  CONSTRAINT ck_disposal_batches_approved CHECK (status NOT IN ('APPROVED','COMPLETED')
+    OR (approver_id IS NOT NULL AND approved_at IS NOT NULL AND scheduled_at > approved_at)),
   CONSTRAINT ck_disposal_batches_completed CHECK (status <> 'COMPLETED' OR completed_at IS NOT NULL),
   CONSTRAINT ck_disposal_batches_cancelled CHECK (status <> 'CANCELLED' OR CHAR_LENGTH(cancel_reason) >= 10),
   CONSTRAINT fk_disposal_batches_department FOREIGN KEY (department_id) REFERENCES departments (id),
   CONSTRAINT fk_disposal_batches_created_by FOREIGN KEY (created_by) REFERENCES users (id),
-  CONSTRAINT fk_disposal_batches_level1 FOREIGN KEY (level1_approver_id) REFERENCES users (id),
-  CONSTRAINT fk_disposal_batches_level2 FOREIGN KEY (level2_approver_id) REFERENCES users (id)
+  CONSTRAINT fk_disposal_batches_approver FOREIGN KEY (approver_id) REFERENCES users (id)
 ) ENGINE=InnoDB COMMENT='Đợt hủy';
 
 -- D5. Danh mục hồ sơ của đợt hủy và kết quả từng hồ sơ
 CREATE TABLE disposal_batch_records (
   batch_id BIGINT UNSIGNED NOT NULL,
   record_id BIGINT UNSIGNED NOT NULL,
-  item_status ENUM('INCLUDED','EXCLUDED','WITHDRAWN','DISPOSED') NOT NULL DEFAULT 'INCLUDED'
-    COMMENT 'Trong đợt / Bị Trưởng phòng loại / Bị rút (phong tỏa, kiểm tra lần cuối, bỏ khỏi nháp, hủy bỏ đợt) / Đã hủy',
-  exclusion_requested BOOLEAN NOT NULL DEFAULT FALSE COMMENT 'Trưởng phòng chọn loại; có hiệu lực khi đồng ý cấp 1',
-  exclusion_reason VARCHAR(500) NULL COMMENT 'Lý do loại hoặc rút',
+  item_status ENUM('INCLUDED','WITHDRAWN','DISPOSED') NOT NULL DEFAULT 'INCLUDED'
+    COMMENT 'Trong đợt / Bị rút (phong tỏa, kiểm tra lần cuối, bỏ khỏi nháp, hủy bỏ đợt) / Đã hủy',
+  withdraw_reason VARCHAR(500) NULL COMMENT 'Lý do rút',
   attempt_count TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Số lần tác vụ hủy đã thử',
   last_error VARCHAR(500) NULL,
   disposed_at DATETIME(3) NULL,
@@ -474,8 +468,7 @@ CREATE TABLE disposal_batch_records (
   PRIMARY KEY (batch_id, record_id),
   UNIQUE KEY uq_dbr_one_open_batch (record_id, included_flag) COMMENT 'Hồ sơ chỉ nằm trong 1 đợt chưa kết thúc',
   KEY idx_dbr_errors (item_status, attempt_count),
-  CONSTRAINT ck_dbr_reason CHECK (item_status NOT IN ('EXCLUDED','WITHDRAWN') OR CHAR_LENGTH(exclusion_reason) >= 10),
-  CONSTRAINT ck_dbr_exclusion CHECK (NOT exclusion_requested OR (item_status = 'INCLUDED' AND CHAR_LENGTH(exclusion_reason) >= 10)),
+  CONSTRAINT ck_dbr_reason CHECK (item_status <> 'WITHDRAWN' OR CHAR_LENGTH(withdraw_reason) >= 10),
   CONSTRAINT ck_dbr_disposed CHECK (item_status <> 'DISPOSED' OR disposed_at IS NOT NULL),
   CONSTRAINT fk_dbr_batch FOREIGN KEY (batch_id) REFERENCES disposal_batches (id),
   CONSTRAINT fk_dbr_record FOREIGN KEY (record_id) REFERENCES records (id)
@@ -830,7 +823,7 @@ BEGIN
   END IF;
 END$$
 
--- Quy tắc gán vai trò: QT không kiêm TP/CBLT/GĐ; mỗi phòng 1 TP; toàn doanh nghiệp 1 GĐ (đang hiệu lực)
+-- Quy tắc gán vai trò: QT không kiêm TP/GĐ; mỗi phòng 1 TP; toàn doanh nghiệp 1 GĐ (đang hiệu lực)
 CREATE PROCEDURE sp_check_role_rules(IN p_row_id BIGINT UNSIGNED, IN p_user_id BIGINT UNSIGNED, IN p_role_id TINYINT UNSIGNED)
 BEGIN
   DECLARE v_code VARCHAR(20);
@@ -840,13 +833,13 @@ BEGIN
   IF v_code = 'SYSTEM_ADMIN' AND EXISTS (
     SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id
     WHERE ur.user_id = p_user_id AND ur.revoked_at IS NULL AND ur.id <> p_row_id
-      AND r.code IN ('DEPARTMENT_HEAD','RECORDS_OFFICER','DIRECTOR')) THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Quan tri khong duoc kiem TP, CBLT hoac GD';
+      AND r.code IN ('DEPARTMENT_HEAD','DIRECTOR')) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Quan tri khong duoc kiem TP hoac GD';
   END IF;
-  IF v_code IN ('DEPARTMENT_HEAD','RECORDS_OFFICER','DIRECTOR') AND EXISTS (
+  IF v_code IN ('DEPARTMENT_HEAD','DIRECTOR') AND EXISTS (
     SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id
     WHERE ur.user_id = p_user_id AND ur.revoked_at IS NULL AND ur.id <> p_row_id AND r.code = 'SYSTEM_ADMIN') THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Quan tri khong duoc kiem TP, CBLT hoac GD';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Quan tri khong duoc kiem TP hoac GD';
   END IF;
   IF v_code = 'DEPARTMENT_HEAD' AND EXISTS (
     SELECT 1 FROM user_roles ur JOIN users u ON u.id = ur.user_id
@@ -906,8 +899,8 @@ END$$
 -- ---------- B. Chính sách lưu trữ ----------
 CREATE TRIGGER trg_record_groups_update BEFORE UPDATE ON record_groups FOR EACH ROW
 BEGIN
-  IF NEW.code <> OLD.code THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Khong duoc sua ma nhom';
+  IF NEW.code <> OLD.code OR NEW.department_id <> OLD.department_id THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Khong duoc sua ma nhom hoac phong cua nhom';
   END IF;
 END$$
 
@@ -977,6 +970,15 @@ BEGIN
 END$$
 
 -- ---------- C. Hồ sơ và file ----------
+-- Loại tài liệu phải thuộc phòng của hồ sơ (qua nhóm hồ sơ)
+CREATE PROCEDURE sp_check_type_department(IN p_type_id BIGINT UNSIGNED, IN p_department_id BIGINT UNSIGNED)
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM document_types t JOIN record_groups g ON g.id = t.group_id
+                 WHERE t.id = p_type_id AND g.department_id = p_department_id) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Loai tai lieu khong thuoc phong cua ho so';
+  END IF;
+END$$
+
 CREATE TRIGGER trg_records_insert BEFORE INSERT ON records FOR EACH ROW
 BEGIN
   IF NEW.status <> 'IN_USE' OR NEW.label_version_id IS NOT NULL OR NEW.expiry_date IS NOT NULL
@@ -990,6 +992,7 @@ BEGIN
                  AND status = 'ACTIVE' AND current_label_version_id IS NOT NULL) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Loai tai lieu chua gan nhan dang hieu luc';
   END IF;
+  CALL sp_check_type_department(NEW.document_type_id, NEW.department_id);
 END$$
 
 CREATE TRIGGER trg_records_update BEFORE UPDATE ON records FOR EACH ROW
@@ -1015,6 +1018,11 @@ BEGIN
   IF NEW.code <> OLD.code OR NEW.department_id <> OLD.department_id
      OR NEW.created_by <> OLD.created_by OR NEW.created_at <> OLD.created_at THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Khong duoc sua ma, phong ban, nguoi tao, ngay tao';
+  END IF;
+
+  -- 3b. Đổi loại tài liệu (khi còn Đang sử dụng): loại mới cũng phải thuộc phòng của hồ sơ
+  IF NEW.document_type_id <> OLD.document_type_id THEN
+    CALL sp_check_type_department(NEW.document_type_id, NEW.department_id);
   END IF;
 
   -- 4. Từ khi gửi lưu trữ: nội dung khai báo bị khóa.
@@ -1102,11 +1110,11 @@ BEGIN
   IF OLD.status = 'EXPIRED' AND NEW.status = 'PENDING_DISPOSAL'
      AND (NOT NEW.is_disposal_eligible OR NEW.is_on_hold
           OR NOT EXISTS (SELECT 1 FROM disposal_batch_records x JOIN disposal_batches b ON b.id = x.batch_id
-                         WHERE x.record_id = OLD.id AND x.item_status = 'INCLUDED' AND b.status IN ('DRAFT','PENDING_LEVEL_1'))) THEN
+                         WHERE x.record_id = OLD.id AND x.item_status = 'INCLUDED' AND b.status IN ('DRAFT','PENDING_APPROVAL'))) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Ho so khong du dieu kien vao dot huy';
   END IF;
 
-  -- 12. -> Đã hủy: CHỈ khi đợt đã duyệt 2 cấp, hết thời gian chờ, không phong tỏa, mọi khóa đã bị xóa
+  -- 12. -> Đã hủy: CHỈ khi đợt đã được Giám đốc phê duyệt, hết thời gian chờ, không phong tỏa, mọi khóa đã bị xóa
   IF NEW.status = 'DISPOSED' AND (NEW.is_on_hold OR NOT EXISTS (
        SELECT 1 FROM disposal_batch_records x JOIN disposal_batches b ON b.id = x.batch_id
        WHERE x.record_id = OLD.id AND x.item_status = 'INCLUDED' AND b.status = 'APPROVED'
@@ -1269,17 +1277,16 @@ BEGIN
   END IF;
   IF NEW.status <> OLD.status THEN
     IF NOT (
-      (OLD.status = 'DRAFT' AND NEW.status IN ('PENDING_LEVEL_1','CANCELLED'))
-      OR (OLD.status = 'PENDING_LEVEL_1' AND NEW.status IN ('PENDING_LEVEL_2','DRAFT'))
-      OR (OLD.status = 'PENDING_LEVEL_2' AND NEW.status IN ('APPROVED','DRAFT'))
+      (OLD.status = 'DRAFT' AND NEW.status IN ('PENDING_APPROVAL','CANCELLED'))
+      OR (OLD.status = 'PENDING_APPROVAL' AND NEW.status IN ('APPROVED','DRAFT'))
       OR (OLD.status = 'APPROVED' AND NEW.status IN ('COMPLETED','DRAFT'))) THEN
       SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Chuyen trang thai dot huy khong hop le';
     END IF;
     SELECT COUNT(*) INTO v_included FROM disposal_batch_records WHERE batch_id = OLD.id AND item_status = 'INCLUDED';
-    IF NEW.status IN ('PENDING_LEVEL_1','PENDING_LEVEL_2') AND v_included = 0 THEN
+    IF NEW.status = 'PENDING_APPROVAL' AND v_included = 0 THEN
       SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Dot phai con it nhat 1 ho so';
     END IF;
-    IF NEW.status = 'PENDING_LEVEL_1' AND NEW.submitted_at IS NULL THEN
+    IF NEW.status = 'PENDING_APPROVAL' AND NEW.submitted_at IS NULL THEN
       SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Thieu thoi diem gui';
     END IF;
     IF OLD.status = 'APPROVED' AND NEW.status = 'DRAFT' AND OLD.started_at IS NOT NULL THEN
@@ -1307,7 +1314,7 @@ END$$
 
 CREATE TRIGGER trg_dbr_insert BEFORE INSERT ON disposal_batch_records FOR EACH ROW
 BEGIN
-  IF NEW.item_status <> 'INCLUDED' OR NEW.exclusion_requested THEN
+  IF NEW.item_status <> 'INCLUDED' THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Dong moi phai o trang thai Trong dot';
   END IF;
   CALL sp_check_batch_entry(NEW.batch_id, NEW.record_id);
@@ -1320,14 +1327,7 @@ BEGIN
   IF NEW.batch_id <> OLD.batch_id OR NEW.record_id <> OLD.record_id OR OLD.item_status = 'DISPOSED' THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Dong da huy hoac khoa khong duoc sua';
   END IF;
-  IF NEW.exclusion_requested AND NOT OLD.exclusion_requested AND v_batch_status <> 'PENDING_LEVEL_1' THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Chi de nghi loai khi dot cho duyet cap 1';
-  END IF;
   IF NEW.item_status <> OLD.item_status THEN
-    IF NEW.item_status = 'EXCLUDED'
-       AND NOT (OLD.item_status = 'INCLUDED' AND OLD.exclusion_requested AND v_batch_status = 'PENDING_LEVEL_1') THEN
-      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Chi loai ho so da duoc de nghi khi duyet cap 1';
-    END IF;
     IF NEW.item_status = 'WITHDRAWN' AND (OLD.item_status <> 'INCLUDED' OR v_batch_status IN ('COMPLETED','CANCELLED')) THEN
       SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Rut ho so khong hop le';
     END IF;
@@ -1337,7 +1337,7 @@ BEGIN
     END IF;
     IF NEW.item_status = 'INCLUDED' THEN
       CALL sp_check_batch_entry(OLD.batch_id, OLD.record_id);
-      SET NEW.exclusion_requested = FALSE, NEW.exclusion_reason = NULL;
+      SET NEW.withdraw_reason = NULL;
     END IF;
   END IF;
 END$$
@@ -1390,7 +1390,6 @@ DELIMITER ;
 INSERT INTO roles (id, code, name) VALUES
   (1, 'EMPLOYEE', 'Nhân viên'),
   (2, 'DEPARTMENT_HEAD', 'Trưởng phòng'),
-  (3, 'RECORDS_OFFICER', 'Cán bộ lưu trữ'),
   (4, 'DIRECTOR', 'Giám đốc'),
   (5, 'SYSTEM_ADMIN', 'Quản trị hệ thống');
 
@@ -1419,8 +1418,7 @@ INSERT INTO permissions (code, name, module) VALUES
   ('DISPOSAL.MANAGE', 'Lập, sửa, hủy bỏ, gửi đợt hủy', 'DISPOSAL'),
   ('DISPOSAL.VIEW', 'Theo dõi đợt hủy', 'DISPOSAL'),
   ('DISPOSAL.EXPORT', 'Xuất danh mục hồ sơ đề nghị hủy', 'DISPOSAL'),
-  ('DISPOSAL.APPROVE_LEVEL_1', 'Duyệt cấp 1, loại hồ sơ, trả lại đợt hủy', 'DISPOSAL'),
-  ('DISPOSAL.APPROVE_LEVEL_2', 'Phê duyệt cấp 2, trả lại đợt hủy', 'DISPOSAL'),
+  ('DISPOSAL.APPROVE', 'Phê duyệt / trả lại đợt hủy', 'DISPOSAL'),
   ('DISPOSAL.REVOKE', 'Thu hồi quyết định hủy', 'DISPOSAL'),
   ('CERTIFICATE.DOWNLOAD', 'Tải biên bản hủy', 'DISPOSAL'),
   ('HOLD.MANAGE', 'Đặt, gỡ, tra cứu phong tỏa', 'LEGAL_HOLD'),
@@ -1434,40 +1432,39 @@ INSERT INTO permissions (code, name, module) VALUES
   ('ADMIN.BACKUP', 'Sao lưu dữ liệu', 'ADMIN'),
   ('ADMIN.JOBS', 'Theo dõi tác vụ định kỳ', 'ADMIN');
 
--- Ma trận phân quyền: 1 Nhân viên, 2 Trưởng phòng, 3 Cán bộ lưu trữ, 4 Giám đốc, 5 Quản trị hệ thống
+-- Ma trận phân quyền: 1 Nhân viên, 2 Trưởng phòng, 4 Giám đốc, 5 Quản trị hệ thống (không còn vai trò 3)
 INSERT INTO role_permissions (role_id, permission_code, scope) VALUES
-  (1, 'ACCOUNT.CHANGE_PASSWORD', 'OWN'), (2, 'ACCOUNT.CHANGE_PASSWORD', 'OWN'), (3, 'ACCOUNT.CHANGE_PASSWORD', 'OWN'),
+  (1, 'ACCOUNT.CHANGE_PASSWORD', 'OWN'), (2, 'ACCOUNT.CHANGE_PASSWORD', 'OWN'),
   (4, 'ACCOUNT.CHANGE_PASSWORD', 'OWN'), (5, 'ACCOUNT.CHANGE_PASSWORD', 'OWN'),
-  (1, 'NOTIFICATION.VIEW', 'OWN'), (2, 'NOTIFICATION.VIEW', 'OWN'), (3, 'NOTIFICATION.VIEW', 'OWN'),
+  (1, 'NOTIFICATION.VIEW', 'OWN'), (2, 'NOTIFICATION.VIEW', 'OWN'),
   (4, 'NOTIFICATION.VIEW', 'OWN'), (5, 'NOTIFICATION.VIEW', 'OWN'),
   (1, 'RECORD.CREATE', 'DEPARTMENT'), (2, 'RECORD.CREATE', 'DEPARTMENT'),
   (1, 'RECORD.UPDATE', 'OWN'), (2, 'RECORD.UPDATE', 'OWN'),
   (1, 'RECORD.SUBMIT', 'OWN'), (2, 'RECORD.SUBMIT', 'OWN'),
   (1, 'RECORD.CANCEL', 'OWN'), (2, 'RECORD.CANCEL', 'OWN'),
-  (1, 'RECORD.VIEW', 'DEPARTMENT'), (2, 'RECORD.VIEW', 'DEPARTMENT'), (3, 'RECORD.VIEW', 'ALL'), (4, 'RECORD.VIEW', 'ALL'),
-  (1, 'RECORD.DOWNLOAD', 'DEPARTMENT'), (2, 'RECORD.DOWNLOAD', 'DEPARTMENT'), (3, 'RECORD.DOWNLOAD', 'ALL'), (4, 'RECORD.DOWNLOAD', 'ALL'),
-  (2, 'RECORD.EXPORT', 'DEPARTMENT'), (3, 'RECORD.EXPORT', 'ALL'), (4, 'RECORD.EXPORT', 'ALL'),
-  (2, 'RECORD.APPROVE_ARCHIVE', 'DEPARTMENT'), (3, 'RECORD.APPROVE_ARCHIVE', 'ALL'),
+  (1, 'RECORD.VIEW', 'DEPARTMENT'), (2, 'RECORD.VIEW', 'DEPARTMENT'), (4, 'RECORD.VIEW', 'ALL'),
+  (1, 'RECORD.DOWNLOAD', 'DEPARTMENT'), (2, 'RECORD.DOWNLOAD', 'DEPARTMENT'), (4, 'RECORD.DOWNLOAD', 'ALL'),
+  (2, 'RECORD.EXPORT', 'DEPARTMENT'), (4, 'RECORD.EXPORT', 'ALL'),
+  (2, 'RECORD.APPROVE_ARCHIVE', 'DEPARTMENT'), (4, 'RECORD.APPROVE_ARCHIVE', 'ALL'),
   (2, 'RECORD.MARK_ENDED', 'DEPARTMENT'),
   (2, 'RECORD.VIEW_EXPIRY_ALERTS', 'DEPARTMENT'),
-  (3, 'RECORD.REVIEW_EXPIRED', 'ALL'),
-  (3, 'RECORD.MARK_ELIGIBLE', 'ALL'),
+  (2, 'RECORD.REVIEW_EXPIRED', 'DEPARTMENT'),
+  (2, 'RECORD.MARK_ELIGIBLE', 'DEPARTMENT'),
   (1, 'EXTENSION.REQUEST', 'DEPARTMENT'),
   (2, 'EXTENSION.APPROVE', 'DEPARTMENT'),
-  (1, 'EXTENSION.VIEW', 'DEPARTMENT'), (2, 'EXTENSION.VIEW', 'DEPARTMENT'), (3, 'EXTENSION.VIEW', 'ALL'),
-  (3, 'CATALOG.MANAGE', 'ALL'),
-  (3, 'LABEL.PROPOSE', 'ALL'),
-  (3, 'LABEL.VIEW', 'ALL'), (4, 'LABEL.VIEW', 'ALL'),
+  (1, 'EXTENSION.VIEW', 'DEPARTMENT'), (2, 'EXTENSION.VIEW', 'DEPARTMENT'),
+  (2, 'CATALOG.MANAGE', 'DEPARTMENT'),
+  (2, 'LABEL.PROPOSE', 'DEPARTMENT'),
+  (2, 'LABEL.VIEW', 'DEPARTMENT'), (4, 'LABEL.VIEW', 'ALL'),
   (4, 'LABEL.APPROVE', 'ALL'),
-  (3, 'DISPOSAL.MANAGE', 'ALL'),
-  (2, 'DISPOSAL.VIEW', 'DEPARTMENT'), (3, 'DISPOSAL.VIEW', 'ALL'), (4, 'DISPOSAL.VIEW', 'ALL'),
-  (3, 'DISPOSAL.EXPORT', 'ALL'),
-  (2, 'DISPOSAL.APPROVE_LEVEL_1', 'DEPARTMENT'),
-  (4, 'DISPOSAL.APPROVE_LEVEL_2', 'ALL'),
+  (2, 'DISPOSAL.MANAGE', 'DEPARTMENT'),
+  (2, 'DISPOSAL.VIEW', 'DEPARTMENT'), (4, 'DISPOSAL.VIEW', 'ALL'),
+  (2, 'DISPOSAL.EXPORT', 'DEPARTMENT'), (4, 'DISPOSAL.EXPORT', 'ALL'),
+  (4, 'DISPOSAL.APPROVE', 'ALL'),
   (4, 'DISPOSAL.REVOKE', 'ALL'),
-  (3, 'CERTIFICATE.DOWNLOAD', 'ALL'),
+  (2, 'CERTIFICATE.DOWNLOAD', 'DEPARTMENT'), (4, 'CERTIFICATE.DOWNLOAD', 'ALL'),
   (4, 'HOLD.MANAGE', 'ALL'),
-  (2, 'REPORT.VIEW', 'DEPARTMENT'), (3, 'REPORT.VIEW', 'ALL'), (4, 'REPORT.VIEW', 'ALL'),
+  (2, 'REPORT.VIEW', 'DEPARTMENT'), (4, 'REPORT.VIEW', 'ALL'),
   (4, 'AUDIT.VIEW', 'ALL'), (5, 'AUDIT.VIEW', 'ALL'),
   (4, 'AUDIT.VERIFY', 'ALL'), (5, 'AUDIT.VERIFY', 'ALL'),
   (5, 'ADMIN.DEPARTMENTS', 'ALL'), (5, 'ADMIN.USERS', 'ALL'), (5, 'ADMIN.ROLES', 'ALL'),
@@ -1480,7 +1477,7 @@ INSERT INTO audit_chain_head (id, genesis_hash, last_seq, last_hash) VALUES (1, 
 INSERT INTO system_settings (setting_key, value, value_type, min_value, max_value, description) VALUES
   ('COMPANY_NAME', 'Công ty TNHH Mẫu', 'STRING', NULL, NULL, 'Tên doanh nghiệp in trên biên bản hủy'),
   ('FISCAL_YEAR_END', '31/12', 'DAY_MONTH', NULL, NULL, 'Ngày kết thúc năm tài chính (dd/mm)'),
-  ('DISPOSAL_WAIT_DAYS', '3', 'INTEGER', 1, 30, 'Số ngày chờ từ khi duyệt cấp 2 đến khi hủy'),
+  ('DISPOSAL_WAIT_DAYS', '3', 'INTEGER', 1, 30, 'Số ngày chờ từ khi Giám đốc phê duyệt đến khi hủy'),
   ('MAX_EXTENSION_YEARS', '5', 'INTEGER', 1, 10, 'Ngày hết hạn mới tối đa = hôm nay + N năm'),
   ('JOB_RUN_TIME', '00:00', 'TIME', NULL, NULL, 'Giờ chạy tác vụ định kỳ (giờ Việt Nam)'),
   ('MAX_FAILED_LOGINS', '5', 'INTEGER', 3, 10, 'Số lần đăng nhập sai liên tiếp trước khi tạm khóa'),

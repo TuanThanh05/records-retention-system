@@ -1,7 +1,7 @@
 import { pool } from '../config/database.js';
 import { withTx, SYSTEM_ACTOR } from '../core/tx.js';
 import { logger } from '../core/logger.js';
-import { notifyUsers, notifyRole, notifyDepartmentHead } from '../core/notify.js';
+import { notifyUsers, notifyRole, notifyDepartmentHead, departmentHeads } from '../core/notify.js';
 import { destroyKeysOfRecord } from '../modules/records/repo.js';
 import { purgeBlobs } from '../modules/records/service.js';
 import { issueCertificate, discardCertificateFile } from '../modules/certificates/service.js';
@@ -9,8 +9,7 @@ import { FINAL_CHECK_PREFIX } from '../modules/certificates/document.js';
 import { runJob } from './runner.js';
 
 const ALERT_AFTER = 3;
-const RESET_APPROVALS = { level1_approver_id: null, level1_approved_at: null, level1_comment: null,
-  level2_approver_id: null, level2_approved_at: null, level2_comment: null, scheduled_at: null };
+const RESET_APPROVAL = { approver_id: null, approved_at: null, approval_comment: null, scheduled_at: null };
 
 // Thực hiện hủy (QT4.2): đợt Đã phê duyệt đã hết thời gian chờ → kiểm tra lần cuối, xóa khóa, xóa bản mã, lập biên bản
 export function runDisposalExecution({ runType = 'SCHEDULED', triggeredBy = null } = {}) {
@@ -50,7 +49,7 @@ async function sweepPurge() {
 // Rút một hồ sơ khỏi đợt khi kiểm tra lần cuối không đạt; Chờ duyệt hủy → Hết hạn
 async function withdrawItem(conn, audit, batch, item, why) {
   const reason = `${FINAL_CHECK_PREFIX}: ${why}`;
-  await conn.query("UPDATE disposal_batch_records SET item_status = 'WITHDRAWN', exclusion_reason = ?, exclusion_requested = FALSE WHERE batch_id = ? AND record_id = ?",
+  await conn.query("UPDATE disposal_batch_records SET item_status = 'WITHDRAWN', withdraw_reason = ? WHERE batch_id = ? AND record_id = ?",
     [reason, batch.id, item.record_id]);
   if (item.status === 'PENDING_DISPOSAL') await conn.query("UPDATE records SET status = 'EXPIRED' WHERE id = ?", [item.record_id]);
   await audit({ action: 'RECORD_DISPOSAL_WITHDRAW', objectType: 'RECORD', objectCode: item.code, details: { batch: batch.code, reason } });
@@ -68,10 +67,11 @@ async function includedItems(conn, batchId) {
   return rows;
 }
 
-// Báo Cán bộ lập đợt và Trưởng phòng của phòng
-async function notifyOfficerAndHead(conn, b, payload) {
+// Báo người lập đợt và Trưởng phòng hiện tại của phòng (không gửi trùng nếu là một người)
+async function notifyCreatorAndHead(conn, b, payload) {
   await notifyUsers(conn, [b.created_by], payload);
-  await notifyDepartmentHead(conn, b.department_id, payload);
+  const head = (await departmentHeads(conn, [b.department_id])).get(String(b.department_id));
+  if (head !== String(b.created_by)) await notifyDepartmentHead(conn, b.department_id, payload);
 }
 
 async function processBatch(batchId, stats) {
@@ -88,10 +88,10 @@ async function processBatch(batchId, stats) {
     }
     if (withdrawn.length === items.length) {
       const reason = 'Không còn hồ sơ đạt kiểm tra lần cuối';
-      await conn.query(`UPDATE disposal_batches SET status = 'DRAFT', last_return_reason = ?, ${Object.keys(RESET_APPROVALS).map((k) => `${k} = NULL`).join(', ')} WHERE id = ?`,
+      await conn.query(`UPDATE disposal_batches SET status = 'DRAFT', last_return_reason = ?, ${Object.keys(RESET_APPROVAL).map((k) => `${k} = NULL`).join(', ')} WHERE id = ?`,
         [reason, batchId]);
       await audit({ action: 'DISPOSAL_BATCH_RETURN_SYSTEM', objectType: 'DISPOSAL_BATCH', objectCode: b.code, details: { reason, withdrawn } });
-      await notifyOfficerAndHead(conn, b, { type: 'SYSTEM_CHANGE', objectType: 'DISPOSAL_BATCH', objectCode: b.code,
+      await notifyCreatorAndHead(conn, b, { type: 'SYSTEM_CHANGE', objectType: 'DISPOSAL_BATCH', objectCode: b.code,
         message: `Đợt hủy ${b.code} về Nháp: ${reason}` });
       return null;
     }
@@ -136,7 +136,7 @@ async function processBatch(batchId, stats) {
         details: { certificate: issued.certificateNo, disposed: Number(done) } });
       const payload = { type: 'REVIEW_RESULT', objectType: 'DISPOSAL_BATCH', objectCode: b.code,
         message: `Đợt hủy ${b.code} đã hoàn tất (${done} hồ sơ); biên bản ${issued.certificateNo}` };
-      await notifyOfficerAndHead(conn, b, payload);
+      await notifyCreatorAndHead(conn, b, payload);
       await notifyRole(conn, 'DIRECTOR', payload);
     });
   } catch (err) {
@@ -169,7 +169,7 @@ async function disposeRecord(conn, audit, batch, recordId) {
   return versions;
 }
 
-// Ghi lỗi hủy để thử lại; từ lần thứ ALERT_AFTER thì báo Quản trị hệ thống và Cán bộ lưu trữ
+// Ghi lỗi hủy để thử lại; từ lần thứ ALERT_AFTER thì báo Quản trị hệ thống và Trưởng phòng của đợt
 async function recordFailure(batch, item, err) {
   logger.error({ err, record: item.code }, 'Thực hiện hủy: lỗi hồ sơ');
   try {
@@ -183,7 +183,7 @@ async function recordFailure(batch, item, err) {
         const payload = { type: 'SECURITY_ALERT', objectType: 'DISPOSAL_BATCH', objectCode: batch.code,
           message: `Hủy hồ sơ ${item.code} (đợt ${batch.code}) lỗi ${n} lần; cần kiểm tra kho lưu trữ` };
         await notifyRole(conn, 'SYSTEM_ADMIN', payload);
-        await notifyRole(conn, 'RECORDS_OFFICER', payload);
+        await notifyDepartmentHead(conn, batch.department_id, payload);
       }
     });
   } catch (e) {

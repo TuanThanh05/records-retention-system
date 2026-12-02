@@ -3,7 +3,7 @@
 // Loại tài liệu kèm nhãn đang hiệu lực (dùng khi tạo/sửa hồ sơ)
 export async function findTypeWithLabel(conn, code) {
   const [[row]] = await conn.query(
-    `SELECT t.id, t.code, t.name, t.status, g.code AS group_code, g.name AS group_name,
+    `SELECT t.id, t.code, t.name, t.status, g.code AS group_code, g.name AS group_name, g.department_id,
             v.id AS label_version_id, l.code AS label_code, v.version_no, v.label_name, v.retention_type, v.retention_years,
             v.start_trigger, v.event_name, v.warning_days, v.contains_personal_data
      FROM document_types t JOIN record_groups g ON g.id = t.group_id
@@ -186,14 +186,14 @@ export async function markEnded(conn, id, { eventEndDate, eventNote, endedBy, re
      WHERE id = ?`, [eventEndDate ?? null, eventNote, endedBy, retentionStartDate ?? null, expiryDate ?? null, id]);
 }
 
-// Hàng chờ duyệt lưu trữ: Trưởng phòng thấy hồ sơ phòng mình (người tạo không phải Trưởng phòng), Cán bộ lưu trữ thấy hồ sơ do Trưởng phòng tạo
-export async function listPendingApprovals(conn, { headOfDepartmentId, asRecordsOfficer, excludeUserId }) {
+// Hàng chờ duyệt lưu trữ: Trưởng phòng thấy hồ sơ phòng mình (người tạo không phải Trưởng phòng), Giám đốc thấy hồ sơ do Trưởng phòng tạo
+export async function listPendingApprovals(conn, { headOfDepartmentId, asDirector, excludeUserId }) {
   const isHead = `EXISTS (SELECT 1 FROM user_roles ur JOIN roles ro ON ro.id = ur.role_id JOIN users cu ON cu.id = ur.user_id
     WHERE ur.user_id = r.created_by AND ro.code = 'DEPARTMENT_HEAD' AND ur.revoked_at IS NULL AND cu.status = 'ACTIVE')`;
   const parts = [];
   const params = [];
   if (headOfDepartmentId) { parts.push(`(r.department_id = ? AND NOT ${isHead})`); params.push(headOfDepartmentId); }
-  if (asRecordsOfficer) parts.push(`(${isHead})`);
+  if (asDirector) parts.push(`(${isHead})`);
   if (!parts.length) return [];
   const [rows] = await conn.query(
     `SELECT r.code, r.title, r.document_date, r.submitted_at, t.code AS type_code, t.name AS type_name,

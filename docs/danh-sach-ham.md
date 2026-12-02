@@ -112,12 +112,13 @@ Cột **File**: tên file trơn tính từ thư mục ghi ở tiêu đề mục 
 
 | Tên hàm | File | Làm gì | Người viết | Ngày |
 |---|---|---|---|---|
-| `listGroups()` | `service.js` | Danh sách nhóm hồ sơ kèm số loại, số nhãn hiệu lực | TuanThanh05 | 26/11/2026 |
-| `createGroup(actor, body)` | `service.js` | Thêm nhóm (BM14): mã duy nhất, không sửa được | TuanThanh05 | 26/11/2026 |
+| `listGroups(user, scope)` | `service.js` | Danh sách nhóm hồ sơ trong phạm vi kèm phòng, số loại, số nhãn hiệu lực | TuanThanh05 | 02/12/2026 |
+| `createGroup(actor, user, body)` | `service.js` | Trưởng phòng thêm nhóm (BM14) cho phòng mình: mã duy nhất, không sửa được | TuanThanh05 | 02/12/2026 |
+| `lockOwnGroup`, `lockOwnType`, `inScope`, `viewDepartment` | `service.js` | Khóa nhóm / loại của phòng mình (phòng khác coi như không có); tính phạm vi xem | TuanThanh05 | 02/12/2026 |
 | `updateGroup(actor, code, body)` | `service.js` | Sửa tên, mô tả nhóm | TuanThanh05 | 26/11/2026 |
 | `deactivateGroup(actor, code)` | `service.js` | Ngừng sử dụng nhóm khi không còn nhãn hiệu lực | TuanThanh05 | 26/11/2026 |
 | `activateGroup(actor, code)` | `service.js` | Mở lại nhóm đã ngừng sử dụng | TuanThanh05 | 26/11/2026 |
-| `listTypes(query)` | `service.js` | Danh sách loại tài liệu kèm nhãn đang áp dụng; lọc nhóm, trạng thái, dùng được | TuanThanh05 | 26/11/2026 |
+| `listTypes(user, scope, query)` | `service.js` | Danh sách loại tài liệu trong phạm vi kèm nhãn đang áp dụng; lọc nhóm, trạng thái, dùng được | TuanThanh05 | 02/12/2026 |
 | `getType(code)` | `service.js` | Chi tiết loại tài liệu | TuanThanh05 | 26/11/2026 |
 | `createType(actor, body)` | `service.js` | Thêm loại (BM15) trong nhóm đang sử dụng; chưa có nhãn nên chưa dùng được | TuanThanh05 | 26/11/2026 |
 | `updateType(actor, code, body)` | `service.js` | Sửa tên, mô tả loại; không đổi nhóm, không đổi nhãn trực tiếp | TuanThanh05 | 26/11/2026 |
@@ -131,17 +132,17 @@ Cột **File**: tên file trơn tính từ thư mục ghi ở tiêu đề mục 
 
 | Tên hàm | File | Làm gì | Người viết | Ngày |
 |---|---|---|---|---|
-| `createProposal(actor, body)` | `service.js` | Lập đề xuất Tạo mới / Sửa / Ngừng áp dụng (BM02), lưu phiên bản Nháp | TuanThanh05 | 26/11/2026 |
+| `createProposal(actor, user, body)` | `service.js` | Trưởng phòng lập đề xuất Tạo mới / Sửa / Ngừng áp dụng (BM02) cho nhãn của phòng mình, lưu phiên bản Nháp | TuanThanh05 | 02/12/2026 |
 | `updateProposal(actor, id, body)` | `service.js` | Sửa đề xuất Nháp/Bị từ chối, thay được danh sách loại tài liệu | TuanThanh05 | 26/11/2026 |
 | `submitProposal(actor, id)` | `service.js` | Gửi Giám đốc: kiểm tra lại ràng buộc, Nháp → Chờ duyệt, báo Giám đốc | TuanThanh05 | 26/11/2026 |
 | `withdrawProposal(actor, id)` | `service.js` | Rút đề xuất: Chờ duyệt → Nháp, báo Giám đốc | TuanThanh05 | 26/11/2026 |
 | `approveProposal(actor, id)` | `service.js` | Phê duyệt: bản mới hiệu lực, bản cũ ngừng áp dụng, gắn loại theo bản mới, loại bị bỏ ra mất nhãn | TuanThanh05 | 26/11/2026 |
 | `rejectProposal(actor, id, body)` | `service.js` | Từ chối có lý do 10–500 ký tự, báo người lập | TuanThanh05 | 26/11/2026 |
-| `getVersion(id)` | `service.js` | Chi tiết phiên bản kèm so sánh với bản hiệu lực và cảnh báo rút ngắn | TuanThanh05 | 26/11/2026 |
-| `listLabels()` | `service.js` | Danh sách nhãn, phiên bản hiệu lực, loại đang gắn, đề xuất đang mở | TuanThanh05 | 26/11/2026 |
-| `getLabelHistory(code)` | `service.js` | Mọi phiên bản của nhãn kèm số hồ sơ đang gắn | TuanThanh05 | 26/11/2026 |
-| `compareVersions(code, query)` | `service.js` | So sánh hai phiên bản bất kỳ theo từng trường | TuanThanh05 | 26/11/2026 |
-| `listProposals(query)` | `service.js` | Danh sách đề xuất theo trạng thái | TuanThanh05 | 26/11/2026 |
+| `getVersion(user, scope, id)` | `service.js` | Chi tiết phiên bản trong phạm vi kèm so sánh với bản hiệu lực và cảnh báo rút ngắn | TuanThanh05 | 02/12/2026 |
+| `listLabels(user, scope)` | `service.js` | Danh sách nhãn trong phạm vi, phiên bản hiệu lực, loại đang gắn, đề xuất đang mở | TuanThanh05 | 02/12/2026 |
+| `getLabelHistory(user, scope, code)` | `service.js` | Mọi phiên bản của nhãn trong phạm vi kèm số hồ sơ đang gắn | TuanThanh05 | 02/12/2026 |
+| `compareVersions(user, scope, code, query)` | `service.js` | So sánh hai phiên bản bất kỳ theo từng trường | TuanThanh05 | 02/12/2026 |
+| `listProposals(user, scope, query)` | `service.js` | Danh sách đề xuất trong phạm vi theo trạng thái | TuanThanh05 | 02/12/2026 |
 | `checkRules(data)` | `service.js` | Kiểm tra luật BM02 phần B: T 1–100, mốc tính, N 1–365, tên sự kiện | TuanThanh05 | 26/11/2026 |
 | `diffVersions(old, oldTypes, new, newTypes)` | `service.js` | Liệt kê trường khác nhau giữa hai phiên bản | TuanThanh05 | 26/11/2026 |
 | `shorteningWarnings(...)` | `service.js` | Cảnh báo rút ngắn: T ngắn hơn, đổi mốc tính, kéo loại từ nhãn dài hơn; kèm số hồ sơ ảnh hưởng | TuanThanh05 | 26/11/2026 |
@@ -178,7 +179,7 @@ Cột **File**: tên file trơn tính từ thư mục ghi ở tiêu đề mục 
 | `submitRecord`, `withdrawRecord` | `workflow.js` | Gửi / rút yêu cầu lưu trữ; báo người duyệt (5.1 CN8, CN9) | TuanThanh05 | 26/11/2026 |
 | `approveRecord` | `workflow.js` | Duyệt lưu trữ: gắn phiên bản nhãn, tính hạn chính thức (5.2 CN5–6, 5.3 CN3) | TuanThanh05 | 26/11/2026 |
 | `rejectRecord` | `workflow.js` | Từ chối lưu trữ kèm lý do, trả hồ sơ về Đang sử dụng (5.2 CN7) | TuanThanh05 | 26/11/2026 |
-| `listApprovals` | `workflow.js` | Hàng chờ duyệt lưu trữ của người đang đăng nhập (5.2 CN4) | TuanThanh05 | 26/11/2026 |
+| `listApprovals` | `workflow.js` | Hàng chờ duyệt của người đang đăng nhập: Trưởng phòng (hồ sơ, gia hạn); Giám đốc (hồ sơ của Trưởng phòng, đề xuất nhãn, đợt chờ phê duyệt, đợt chờ hủy) | TuanThanh05 | 02/12/2026 |
 | `markRecordEnded` | `workflow.js` | Đánh dấu hết hiệu lực; nhãn theo sự kiện thì tính hạn (5.2 CN8, BM11) | TuanThanh05 | 26/11/2026 |
 | `approverMode`, `notifyApprovers`, `requireApprover` | `workflow.js` | Xác định người duyệt tại thời điểm thao tác; báo người duyệt hoặc Quản trị hệ thống | TuanThanh05 | 26/11/2026 |
 | `creatorIsDepartmentHead`, `departmentHeadOf` | `repo.js` | Người tạo có đang là Trưởng phòng; Trưởng phòng hiện tại của phòng | TuanThanh05 | 26/11/2026 |
@@ -197,7 +198,7 @@ Cột **File**: tên file trơn tính từ thư mục ghi ở tiêu đề mục 
 | Tên hàm | File | Làm gì | Người viết | Ngày |
 |---|---|---|---|---|
 | `runJob` | `runner.js` | Chạy tác vụ có khóa `GET_LOCK`, ghi `job_runs` (SUCCESS / PARTIAL / FAILED / SKIPPED) | TuanThanh05 | 26/11/2026 |
-| `runExpiryScan` | `expiryScan.js` | Quét hạn: đến hạn → Hết hạn, còn ≤ N ngày → cảnh báo một lần, gửi thông báo tổng hợp | TuanThanh05 | 26/11/2026 |
+| `runExpiryScan` | `expiryScan.js` | Quét hạn: đến hạn → Hết hạn, còn ≤ N ngày → cảnh báo một lần, báo tổng hợp cho Trưởng phòng từng phòng | TuanThanh05 | 02/12/2026 |
 | `dueRecords`, `warnRecords`, `eachRecord` | `expiryScan.js` | Lấy hồ sơ đến hạn / cần cảnh báo; xử lý từng hồ sơ trong giao dịch riêng | TuanThanh05 | 26/11/2026 |
 | `tick`, `startScheduler` | `scheduler.js` | Mỗi phút: qua giờ `JOB_RUN_TIME` mà hôm nay chưa chạy thì chạy (chạy bù); từ 23:55 neo nhật ký nếu hôm nay chưa neo | TuanThanh05 | 26/11/2026 |
 | `runAuditAnchor`, `appendLine` | `auditAnchor.js` | Ghi điểm neo (seq, hash) của đầu chuỗi hoặc giá trị vừa kiểm tra vào `ANCHOR_DIR/audit-anchors.log` (chỉ ghi thêm, ép xuống đĩa), ghi nhật ký `AUDIT_ANCHOR` | TuanThanh05 | 01/12/2026 |
@@ -208,7 +209,7 @@ Cột **File**: tên file trơn tính từ thư mục ghi ở tiêu đề mục 
 | Tên hàm | File | Làm gì | Người viết | Ngày |
 |---|---|---|---|---|
 | `expiryAlerts` | `service.js` | Cảnh báo hạn của phòng: sắp hết hạn, đã hết hạn, chưa xác định | TuanThanh05 | 26/11/2026 |
-| `listExpired` | `service.js` | Rà soát hồ sơ Hết hạn mọi phòng: số ngày quá hạn, phong tỏa, gia hạn chờ, lý do bị loại | TuanThanh05 | 26/11/2026 |
+| `listExpired` | `service.js` | Rà soát hồ sơ Hết hạn của phòng: số ngày quá hạn, phong tỏa, gia hạn chờ, lý do bị rút | TuanThanh05 | 02/12/2026 |
 | `setEligibility`, `eligibilityProblem` | `service.js` | Đánh / bỏ dấu đủ điều kiện hủy nhiều hồ sơ; có hồ sơ sai thì không đổi hồ sơ nào | TuanThanh05 | 26/11/2026 |
 | `alertRows`, `expiredRows`, `lockForEligibility`, `setEligible` | `repo.js` | Truy vấn và cập nhật cho các chức năng trên | TuanThanh05 | 26/11/2026 |
 
@@ -218,7 +219,7 @@ Cột **File**: tên file trơn tính từ thư mục ghi ở tiêu đề mục 
 |---|---|---|---|---|
 | `createExtension` | `service.js` | Nhân viên lập đề xuất gia hạn: kiểm tra trạng thái, đợt hủy, đề xuất trùng, giới hạn ngày | TuanThanh05 | 26/11/2026 |
 | `approveExtension` | `service.js` | Trưởng phòng duyệt: hồ sơ Hết hạn → Lưu trữ với hạn mới, xóa dấu đã cảnh báo | TuanThanh05 | 26/11/2026 |
-| `rejectExtension` | `service.js` | Trưởng phòng từ chối kèm lý do; báo người đề xuất và Cán bộ lưu trữ | TuanThanh05 | 26/11/2026 |
+| `rejectExtension` | `service.js` | Trưởng phòng từ chối kèm lý do; báo người đề xuất | TuanThanh05 | 02/12/2026 |
 | `listExtensions`, `getExtension` | `service.js` | Theo dõi đề xuất gia hạn theo phạm vi | TuanThanh05 | 26/11/2026 |
 | `lockForReview`, `toDto` | `service.js` | Kiểm tra người duyệt; dạng trả về BM03 | TuanThanh05 | 26/11/2026 |
 | `findExtension`, `recordBlockers`, `insertExtension`, `reviewExtension`, `applyExtension`, `listExtensions` | `repo.js` | Truy vấn bảng `extension_requests` và cập nhật hồ sơ khi duyệt | TuanThanh05 | 26/11/2026 |
@@ -231,7 +232,7 @@ Cột **File**: tên file trơn tính từ thư mục ghi ở tiêu đề mục 
 | `releaseHold` | `service.js` | Gỡ phong tỏa theo cả lệnh hoặc từng hồ sơ | TuanThanh05 | 26/11/2026 |
 | `getHold`, `listHolds` | `service.js` | Chi tiết, tra cứu lệnh phong tỏa; đánh dấu lệnh quá ngày dự kiến gỡ | TuanThanh05 | 26/11/2026 |
 | `getEvidence` | `service.js` | Giải mã, kiểm tra toàn vẹn và trả tệp căn cứ | TuanThanh05 | 26/11/2026 |
-| `notifyHoldChange` | `service.js` | Báo Cán bộ lưu trữ và Trưởng phòng các phòng liên quan | TuanThanh05 | 26/11/2026 |
+| `notifyHoldChange` | `service.js` | Báo Trưởng phòng các phòng liên quan | TuanThanh05 | 02/12/2026 |
 | `insertHold`, `lockRecords`, `addHoldRecords`, `findHold`, `holdRecords`, `releaseHoldRecord`, `listHolds` | `repo.js` | Truy vấn bảng `legal_holds`, `legal_hold_records` | TuanThanh05 | 26/11/2026 |
 
 ## Module Notifications – `backend/src/modules/notifications` (báo cáo 5.1 CN3)
@@ -245,30 +246,29 @@ Cột **File**: tên file trơn tính từ thư mục ghi ở tiêu đề mục 
 
 | Tên hàm | File | Làm gì | Người viết | Ngày |
 |---|---|---|---|---|
-| `createBatch` | `service.js` | Cán bộ lưu trữ lập đợt Nháp cho một phòng; kiểm tra từng hồ sơ | TuanThanh05 | 26/11/2026 |
+| `createBatch` | `service.js` | Trưởng phòng lập đợt Nháp cho phòng mình; kiểm tra từng hồ sơ | TuanThanh05 | 02/12/2026 |
 | `updateBatch` | `service.js` | Sửa đợt Nháp: lý do, thêm / bớt hồ sơ (bớt = rút kèm lý do) | TuanThanh05 | 26/11/2026 |
 | `cancelBatch` | `service.js` | Hủy bỏ đợt Nháp; hồ sơ giữ Hết hạn và dấu hủy | TuanThanh05 | 26/11/2026 |
-| `submitBatch` | `service.js` | Gửi đợt duyệt cấp 1: kiểm tra lại, hồ sơ sang Chờ duyệt hủy, báo Trưởng phòng | TuanThanh05 | 26/11/2026 |
-| `requestExclusion`, `removeExclusion` | `service.js` | Trưởng phòng đề nghị loại / bỏ đề nghị loại một hồ sơ | TuanThanh05 | 26/11/2026 |
-| `approveLevel1` | `service.js` | Đồng ý cấp 1: áp dụng việc loại, sang Chờ duyệt cấp 2, báo Giám đốc | TuanThanh05 | 26/11/2026 |
-| `returnLevel1`, `returnLevel2` | `service.js` | Trả lại đợt về Nháp kèm lý do | TuanThanh05 | 26/11/2026 |
-| `approveLevel2` | `service.js` | Giám đốc phê duyệt; thời điểm hủy = lúc duyệt + `DISPOSAL_WAIT_DAYS` | TuanThanh05 | 26/11/2026 |
+| `submitBatch` | `service.js` | Gửi đợt cho Giám đốc: kiểm tra lại, hồ sơ sang Chờ duyệt hủy, báo Giám đốc | TuanThanh05 | 02/12/2026 |
+| `returnBatch` | `service.js` | Giám đốc trả lại đợt về Nháp kèm lý do | TuanThanh05 | 02/12/2026 |
+| `approveBatch` | `service.js` | Giám đốc phê duyệt; thời điểm hủy = lúc duyệt + `DISPOSAL_WAIT_DAYS` | TuanThanh05 | 02/12/2026 |
+| `notifyCreatorAndHead` | `service.js`, `jobs/disposalExecution.js` | Báo người lập đợt và Trưởng phòng hiện tại của phòng, không gửi trùng | TuanThanh05 | 02/12/2026 |
 | `revokeBatch` | `service.js` | Thu hồi quyết định hủy khi chưa bắt đầu hủy (BM17) | TuanThanh05 | 26/11/2026 |
-| `backToDraft` | `service.js` | Đưa đợt về Nháp: hồ sơ về Hết hạn, xóa kết quả duyệt cũ | TuanThanh05 | 26/11/2026 |
+| `backToDraft` | `service.js` | Đưa đợt về Nháp: hồ sơ về Hết hạn, xóa kết quả phê duyệt cũ | TuanThanh05 | 02/12/2026 |
 | `withdrawForHold` | `service.js` | Rút hồ sơ vừa bị phong tỏa khỏi đợt; đợt hết hồ sơ thì về Nháp | TuanThanh05 | 26/11/2026 |
 | `listBatches`, `getBatch`, `detail`, `summary` | `service.js` | Theo dõi đợt; chi tiết gồm danh mục, hồ sơ bị loại / rút, lịch sử | TuanThanh05 | 26/11/2026 |
-| `lockOwnDraft`, `lockLevel1`, `lockDirector`, `checkEntries`, `entryProblem` | `service.js` | Khóa đợt và kiểm tra quyền, tách biệt nhiệm vụ, điều kiện vào đợt | TuanThanh05 | 26/11/2026 |
+| `lockOwnDraft`, `lockDirector`, `checkEntries`, `entryProblem` | `service.js` | Khóa đợt và kiểm tra quyền, tách biệt nhiệm vụ, điều kiện vào đợt | TuanThanh05 | 02/12/2026 |
 | `findBatch`, `batchItems`, `lockCandidates`, `insertBatch`, `includeRecords`, `updateBatch` | `repo.js` | Truy vấn bảng `disposal_batches`, `disposal_batch_records` | TuanThanh05 | 26/11/2026 |
-| `setItemStatus`, `setExclusion`, `clearExclusions`, `setRecordsStatus`, `clearEligible` | `repo.js` | Cập nhật dòng đợt-hồ sơ và trạng thái hồ sơ | TuanThanh05 | 26/11/2026 |
-| `listBatches`, `batchHistory`, `pendingLevel1`, `openBatchesOf` | `repo.js` | Danh sách đợt, lịch sử từ nhật ký, hàng chờ cấp 1, đợt đang chứa hồ sơ | TuanThanh05 | 26/11/2026 |
+| `setItemStatus`, `setRecordsStatus` | `repo.js` | Rút hồ sơ khỏi đợt kèm lý do; đổi trạng thái hồ sơ | TuanThanh05 | 02/12/2026 |
+| `listBatches`, `batchHistory`, `openBatchesOf` | `repo.js` | Danh sách đợt, lịch sử từ nhật ký, đợt đang chứa hồ sơ | TuanThanh05 | 02/12/2026 |
 | `renderPdf` | `core/pdf.js` | Dựng PDF bằng pdfmake (phông Roboto tiếng Việt, chặn tải URL ngoài) | TuanThanh05 | 26/11/2026 |
 | `formatDateTimeVN` | `core/time.js` | Đổi thời điểm UTC sang dd/mm/yyyy HH:MM giờ Việt Nam | TuanThanh05 | 26/11/2026 |
-| `directorQueue` | `modules/disposals/repo.js` | Hàng chờ của Giám đốc: đề xuất nhãn, đợt chờ cấp 2, đợt đang chờ hủy | TuanThanh05 | 26/11/2026 |
+| `directorQueue` | `modules/disposals/repo.js` | Hàng chờ của Giám đốc: đề xuất nhãn, đợt chờ phê duyệt, đợt đang chờ hủy | TuanThanh05 | 02/12/2026 |
 | `runDisposalExecution`, `hasDueBatches` | `jobs/disposalExecution.js` | Thực hiện hủy các đợt đến giờ hẹn; có đợt đến giờ không | TuanThanh05 | 26/11/2026 |
 | `processBatch` | `jobs/disposalExecution.js` | Kiểm tra lần cuối → hủy từng hồ sơ → lập biên bản, hoàn tất đợt | TuanThanh05 | 26/11/2026 |
 | `disposeRecord` | `jobs/disposalExecution.js` | Xóa khóa mọi phiên bản, che tiêu đề nếu có dữ liệu cá nhân, chuyển Đã hủy | TuanThanh05 | 26/11/2026 |
 | `withdrawItem`, `finalCheck`, `includedItems` | `jobs/disposalExecution.js` | Rút hồ sơ không đạt kiểm tra lần cuối; điều kiện kiểm tra | TuanThanh05 | 26/11/2026 |
-| `recordFailure`, `sweepPurge` | `jobs/disposalExecution.js` | Ghi lỗi để thử lại, báo khi lỗi từ 3 lần; xóa nốt bản mã còn sót | TuanThanh05 | 26/11/2026 |
+| `recordFailure`, `sweepPurge` | `jobs/disposalExecution.js` | Ghi lỗi để thử lại, từ lần 3 báo Quản trị hệ thống và Trưởng phòng; xóa nốt bản mã còn sót | TuanThanh05 | 02/12/2026 |
 | `failedRecently` | `jobs/scheduler.js` | Lần thực hiện hủy trong 15 phút gần nhất có lỗi không (tránh thử lại liên tục) | TuanThanh05 | 26/11/2026 |
 
 ## Module Certificates – `backend/src/modules/certificates` (báo cáo QT4.2, 5.3 CN18; BM16)
@@ -278,7 +278,7 @@ Cột **File**: tên file trơn tính từ thư mục ghi ở tiêu đề mục 
 | `buildSnapshot` | `document.js` | Chụp nội dung BM16: đợt, người duyệt, danh mục đã hủy, hồ sơ bị rút khi kiểm tra lần cuối | TuanThanh05 | 26/11/2026 |
 | `certificateDocument`, `snapshotHash` | `document.js` | Bố cục PDF biên bản; mã băm nội dung in ở chân trang | TuanThanh05 | 26/11/2026 |
 | `issueCertificate`, `discardCertificateFile` | `service.js` | Cấp số BB-, sinh PDF, lưu file và mã băm; xóa file khi giao dịch hủy | TuanThanh05 | 26/11/2026 |
-| `certificateOf`, `downloadCertificate` | `service.js` | Thông tin biên bản của đợt; tải biên bản có kiểm tra lại SHA-256 | TuanThanh05 | 26/11/2026 |
+| `certificateOf`, `downloadCertificate` | `service.js` | Thông tin biên bản của đợt; tải biên bản trong phạm vi có kiểm tra lại SHA-256 | TuanThanh05 | 02/12/2026 |
 
 ## Module Audit – `backend/src/modules/audit` (báo cáo 5.4 CN14–15; BM18, BM19)
 
@@ -294,7 +294,7 @@ Cột **File**: tên file trơn tính từ thư mục ghi ở tiêu đề mục 
 | `exportTable`, `sendExport` | `core/exporter.js` | Xuất bảng ra XLSX (exceljs) hoặc PDF (pdfmake); gửi file tải về | TuanThanh05 | 26/11/2026 |
 | `RECORD_STATUS_VN`, `VALIDITY_VN`, `BATCH_STATUS_VN` | `core/labels.js` | Tên tiếng Việt của mã trạng thái | TuanThanh05 | 26/11/2026 |
 | `exportRecords` | `modules/records/service.js` | Xuất kết quả tra cứu hồ sơ (tối đa 5.000 dòng), ghi nhật ký | TuanThanh05 | 26/11/2026 |
-| `exportBatch` | `modules/disposals/service.js` | Xuất danh mục đề nghị hủy BM05 của một đợt | TuanThanh05 | 26/11/2026 |
+| `exportBatch` | `modules/disposals/service.js` | Xuất danh mục đề nghị hủy BM05 của một đợt trong phạm vi | TuanThanh05 | 02/12/2026 |
 | `listBackups` | `modules/admin/service.js` | Danh sách bản sao lưu và lần sao lưu gần nhất | TuanThanh05 | 26/11/2026 |
 | `runBackup`, `listBackups` | `jobs/backup.js` | Sao lưu CSDL + kho file, mã hóa, xóa bản quá hạn; liệt kê bản sao lưu | TuanThanh05 | 26/11/2026 |
 | `dumpDatabase`, `storageEntries`, `archiveStream`, `pruneOld` | `jobs/backup.js` | mysqldump bằng tài khoản chỉ đọc; gom file kho; đóng gói; xóa bản cũ | TuanThanh05 | 26/11/2026 |

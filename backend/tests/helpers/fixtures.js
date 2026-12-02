@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import request from 'supertest';
 import { pool } from '../../src/config/database.js';
 
-export const ROLE = { EMPLOYEE: 1, DEPARTMENT_HEAD: 2, RECORDS_OFFICER: 3, DIRECTOR: 4, SYSTEM_ADMIN: 5 };
+export const ROLE = { EMPLOYEE: 1, DEPARTMENT_HEAD: 2, DIRECTOR: 4, SYSTEM_ADMIN: 5 };
 
 // Chuỗi ngẫu nhiên in hoa dùng làm mã phòng ban/email test
 export const rand = (n = 7) => randomBytes(8).toString('hex').toUpperCase().slice(0, n);

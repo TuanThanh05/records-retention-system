@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { createApp } from '../src/app.js';
 import { pool, closeDb } from '../src/config/database.js';
-import { ROLE, createUser, createDepartment, login, sessionWithRoles, adminSession, directorSession } from './helpers/fixtures.js';
+import { ROLE, createUser, createDepartment, login, adminSession, directorSession } from './helpers/fixtures.js';
 
 const app = createApp();
 const pdf = readFileSync(path.join('tests/fixtures', 'sample.pdf'));
@@ -26,7 +26,6 @@ const as = (cookie) => {
   };
 };
 
-let cbl;
 let gd;
 let tp;
 let nv;
@@ -38,8 +37,6 @@ beforeAll(async () => {
   const mk = async (roles) => { const u = await createUser({ roles, departmentId: dept.id }); return { user: u, api: as((await login(app, u.email, u.password)).cookie) }; };
   nv = await mk([ROLE.EMPLOYEE]);
   tp = await mk([ROLE.DEPARTMENT_HEAD]);
-  const o = await sessionWithRoles(app, [ROLE.RECORDS_OFFICER]);
-  cbl = { user: o.user, api: as(o.cookie) };
   const d = await directorSession(app);
   gd = { user: d.director, api: as(d.cookie) };
   qt = as((await adminSession(app)).cookie);
@@ -47,17 +44,17 @@ beforeAll(async () => {
 afterAll(() => closeDb());
 
 describe('Vòng đời hồ sơ từ tạo đến hủy (QT1 → QT4)', () => {
-  it('nhãn → hồ sơ → lưu trữ → hết hạn → đợt hủy 2 cấp → hủy bằng mật mã → biên bản → nhật ký toàn vẹn', async () => {
+  it('nhãn → hồ sơ → lưu trữ → hết hạn → đợt hủy (Trưởng phòng lập, Giám đốc duyệt) → hủy bằng mật mã → biên bản → nhật ký toàn vẹn', async () => {
     const sfx = String(Date.now()).slice(-6);
-    // QT2: Cán bộ lưu trữ lập nhóm, loại tài liệu, đề xuất nhãn; Giám đốc phê duyệt
-    await cbl.api.post('/api/catalog/groups', { code: `NS${sfx}`, name: 'Hồ sơ nhân sự' }, 201);
-    await cbl.api.post('/api/catalog/document-types', { code: `HDLD${sfx}`, name: 'Hợp đồng lao động', groupCode: `NS${sfx}` }, 201);
-    const prop = (await cbl.api.post('/api/labels/proposals', {
+    // QT2: Trưởng phòng lập nhóm, loại tài liệu của phòng, đề xuất nhãn; Giám đốc phê duyệt
+    await tp.api.post('/api/catalog/groups', { code: `NS${sfx}`, name: 'Hồ sơ nhân sự' }, 201);
+    await tp.api.post('/api/catalog/document-types', { code: `HDLD${sfx}`, name: 'Hợp đồng lao động', groupCode: `NS${sfx}` }, 201);
+    const prop = (await tp.api.post('/api/labels/proposals', {
       proposalType: 'CREATE', labelCode: `NS-1N-${sfx}`, groupCode: `NS${sfx}`, labelName: 'Hồ sơ nhân sự 1 năm', legalBasis: 'Quy chế nội bộ',
       retentionType: 'FIXED', retentionYears: 1, startTrigger: 'EVENT_END', eventName: 'Nhân viên nghỉ việc', warningDays: 30,
       containsPersonalData: true, documentTypeCodes: [`HDLD${sfx}`], proposalReason: 'Ban hành nhãn cho hợp đồng lao động',
     }, 201)).body;
-    await cbl.api.post(`/api/labels/proposals/${prop.id}/submit`);
+    await tp.api.post(`/api/labels/proposals/${prop.id}/submit`);
     await gd.api.post(`/api/labels/proposals/${prop.id}/approve`);
 
     // QT1: Nhân viên tạo hồ sơ, tải file, gửi; Trưởng phòng duyệt lưu trữ
@@ -73,23 +70,22 @@ describe('Vòng đời hồ sơ từ tạo đến hủy (QT1 → QT4)', () => {
     await qt.post('/api/admin/jobs/expiry-scan/run');
     expect((await nv.api.get(`/api/records/${code}`)).body.status).toBe('EXPIRED');
 
-    // QT3.2 + QT4.1: Cán bộ lưu trữ đánh dấu, lập đợt; Trưởng phòng cấp 1; Giám đốc cấp 2
-    await cbl.api.post('/api/retention/eligibility', { recordCodes: [code], eligible: true });
-    const batch = (await cbl.api.post('/api/disposals', { departmentCode: dept.code, reason: 'Hợp đồng lao động đã hết thời hạn lưu', recordCodes: [code] }, 201)).body.code;
-    await cbl.api.post(`/api/disposals/${batch}/submit`);
-    await tp.api.post(`/api/disposals/${batch}/approve-level-1`, { comment: 'Đồng ý' });
-    await gd.api.post(`/api/disposals/${batch}/approve-level-2`, { comment: 'Đồng ý hủy' });
+    // QT3.2 + QT4.1: Trưởng phòng đánh dấu, lập đợt, gửi; Giám đốc phê duyệt
+    await tp.api.post('/api/retention/eligibility', { recordCodes: [code], eligible: true });
+    const batch = (await tp.api.post('/api/disposals', { reason: 'Hợp đồng lao động đã hết thời hạn lưu', recordCodes: [code] }, 201)).body.code;
+    await tp.api.post(`/api/disposals/${batch}/submit`);
+    await gd.api.post(`/api/disposals/${batch}/approve`, { comment: 'Đồng ý hủy' });
 
     // QT4.2: hết thời gian chờ → hủy bằng mật mã, che tiêu đề, lập biên bản
-    await pool.query('UPDATE disposal_batches SET level2_approved_at = level2_approved_at - INTERVAL 4 DAY, scheduled_at = UTC_TIMESTAMP(3) - INTERVAL 1 SECOND WHERE code = ?', [batch]);
+    await pool.query('UPDATE disposal_batches SET approved_at = approved_at - INTERVAL 4 DAY, scheduled_at = UTC_TIMESTAMP(3) - INTERVAL 1 SECOND WHERE code = ?', [batch]);
     expect((await qt.post('/api/admin/jobs/disposal-execution/run')).body.result).toBe('SUCCESS');
     const rec = (await tp.api.get(`/api/records/${code}`)).body;
     expect(rec).toMatchObject({ status: 'DISPOSED', title: code });
     await nv.api.get(`/api/records/${code}/files/${rec.files[0].id}/content`, 410);
-    const b = (await cbl.api.get(`/api/disposals/${batch}`)).body;
+    const b = (await tp.api.get(`/api/disposals/${batch}`)).body;
     expect(b.status).toBe('COMPLETED');
     expect(b.certificate.no).toMatch(/^BB-/);
-    await cbl.api.get(`/api/disposals/${batch}/certificate`);
+    await tp.api.get(`/api/disposals/${batch}/certificate`);
 
     // Lịch sử hồ sơ đủ các bước; nhật ký toàn vẹn
     const actions = rec.history.map((h) => h.action);

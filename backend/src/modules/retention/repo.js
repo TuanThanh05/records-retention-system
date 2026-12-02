@@ -9,10 +9,11 @@ export async function alertRows(conn, departmentId) {
   return rows;
 }
 
-// Hồ sơ Hết hạn của mọi phòng kèm phong tỏa, đề xuất gia hạn đang chờ, lý do bị loại/rút gần nhất (5.3 CN10)
-export async function expiredRows(conn, f, { page, pageSize }) {
+// Hồ sơ Hết hạn của phòng (departmentId null = mọi phòng) kèm phong tỏa, đề xuất gia hạn đang chờ, lý do bị rút gần nhất
+export async function expiredRows(conn, f, { departmentId, page, pageSize }) {
   const where = ["r.status = 'EXPIRED'"];
   const params = [];
+  if (departmentId) { where.push('r.department_id = ?'); params.push(departmentId); }
   if (f.departmentCode) { where.push('d.code = ?'); params.push(f.departmentCode); }
   if (f.groupCode) { where.push('g.code = ?'); params.push(f.groupCode); }
   if (f.documentTypeCode) { where.push('t.code = ?'); params.push(f.documentTypeCode); }
@@ -28,8 +29,8 @@ export async function expiredRows(conn, f, { page, pageSize }) {
     `SELECT r.code, r.title, r.expiry_date, r.is_on_hold, r.is_disposal_eligible, d.code AS department_code,
             t.code AS type_code, t.name AS type_name, g.code AS group_code, l.code AS label_code, v.version_no,
             (SELECT e.code FROM extension_requests e WHERE e.record_id = r.id AND e.status = 'PENDING') AS pending_extension,
-            (SELECT x.exclusion_reason FROM disposal_batch_records x WHERE x.record_id = r.id AND x.item_status IN ('EXCLUDED','WITHDRAWN')
-              ORDER BY x.added_at DESC LIMIT 1) AS last_exclusion_reason,
+            (SELECT x.withdraw_reason FROM disposal_batch_records x WHERE x.record_id = r.id AND x.item_status = 'WITHDRAWN'
+              ORDER BY x.added_at DESC LIMIT 1) AS last_withdraw_reason,
             EXISTS (SELECT 1 FROM disposal_batch_records x WHERE x.record_id = r.id AND x.item_status = 'INCLUDED') AS in_batch
      ${from} ORDER BY r.expiry_date, r.code LIMIT ? OFFSET ?`, [...params, pageSize, (page - 1) * pageSize]);
   return { total: Number(total), rows };
@@ -38,7 +39,7 @@ export async function expiredRows(conn, f, { page, pageSize }) {
 // Khóa các hồ sơ theo mã kèm tình trạng gia hạn chờ duyệt và đợt hủy chưa kết thúc
 export async function lockForEligibility(conn, codes) {
   const [rows] = await conn.query(
-    `SELECT r.id, r.code, r.status, r.is_on_hold, r.is_disposal_eligible,
+    `SELECT r.id, r.code, r.status, r.department_id, r.is_on_hold, r.is_disposal_eligible,
             EXISTS (SELECT 1 FROM extension_requests e WHERE e.record_id = r.id AND e.status = 'PENDING') AS pending_extension,
             EXISTS (SELECT 1 FROM disposal_batch_records x WHERE x.record_id = r.id AND x.item_status = 'INCLUDED') AS in_batch
      FROM records r WHERE r.code IN (?) FOR UPDATE OF r`, [codes]);

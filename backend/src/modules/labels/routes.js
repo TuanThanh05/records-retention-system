@@ -5,7 +5,7 @@ import { validate } from '../../middlewares/validate.js';
 import * as s from './schema.js';
 import * as ctrl from './controller.js';
 
-// Nhóm API /api/labels: Cán bộ lưu trữ lập đề xuất (LABEL.PROPOSE), Giám đốc duyệt (LABEL.APPROVE), cả hai tra cứu (LABEL.VIEW)
+// Nhóm API /api/labels: Trưởng phòng lập đề xuất cho nhãn của phòng mình (LABEL.PROPOSE), Giám đốc duyệt (LABEL.APPROVE), tra cứu theo phạm vi (LABEL.VIEW)
 export const labelRoutes = Router();
 labelRoutes.use(authenticate());
 
