@@ -42,8 +42,8 @@ Gặp chỗ đặc tả không rõ hoặc thiếu API: **dừng lại và hỏi*
 | FE-04 | Danh mục (nhóm, loại tài liệu) và nhãn lưu trữ (đề xuất, duyệt, so sánh phiên bản) | `feature/fe-04-nhan` | FE-03 | Sẵn sàng | [x] 01/12 |
 | FE-05 | Cảnh báo hạn, đánh dấu hết hiệu lực, rà soát hết hạn, gia hạn, phong tỏa | `feature/fe-05-han` | FE-04 | Sẵn sàng | [x] 02/12 |
 | FE-06 | Đợt hủy: lập, duyệt cấp 1 / cấp 2, thu hồi, biên bản, xuất BM05 | `feature/fe-06-dot-huy` | FE-05 | Sẵn sàng | [x] 02/12 |
-| FE-07 | Nhật ký, kiểm tra toàn vẹn, điểm neo | `feature/fe-07-nhat-ky` | FE-01 | Sẵn sàng | [ ] |
-| FE-08 | Quản trị (phòng ban, tài khoản, vai trò, tham số, tác vụ, sao lưu) và thống kê | `feature/fe-08-quan-tri` | FE-01 | Phác thảo | [ ] |
+| FE-07 | Nhật ký, kiểm tra toàn vẹn, điểm neo | `feature/fe-07-nhat-ky` | FE-01 | Sẵn sàng | [x] 02/12 |
+| FE-08 | Quản trị (phòng ban, tài khoản, vai trò, tham số, tác vụ, sao lưu) và thống kê | `feature/fe-08-quan-tri` | FE-01 | Sẵn sàng | [ ] |
 
 "Phác thảo" nghĩa là mới có phạm vi. Đặc tả chi tiết sẽ được viết trước khi giao làm.
 
@@ -913,11 +913,106 @@ Kết quả: NGUYÊN VẸN                       ← class success
 
 ---
 
-### FE-08 (phác thảo)
+### FE-08 – Quản trị và thống kê
 
-| # | Phạm vi | API chính |
+**Mục tiêu:** Quản trị hệ thống quản lý phòng ban (BM20), tài khoản và vai trò (BM21), tham số hệ thống (BM22), theo dõi và chạy tay tác vụ định kỳ, sao lưu. Trưởng phòng, Cán bộ lưu trữ, Giám đốc xem thống kê hồ sơ (BM13).
+
+**API dùng** (chi tiết trong `danh-sach-api.md`, nhóm 2 API 5–23 và nhóm 12 API 101):
+- Phòng ban: `GET /admin/departments` → `{ items }` (mỗi phòng `{ code, name, status, parentCode, head: { id, fullName, email } | null, activeUsers, createdAt }`); `POST /admin/departments` (`{ code, name, parentCode? }`); `PATCH /admin/departments/{code}` (`name`, `parentCode`; chỉ trường đổi; `parentCode: null` là bỏ phòng cha); `POST …/{code}/deactivate`, `POST …/{code}/activate`.
+- Tài khoản: `GET /admin/users` (`q`, `departmentCode`, `status`, `role`, `page`); `POST /admin/users` (`{ email, fullName, departmentCode, roles }`) → `{ user, tempPassword }`; `PATCH /admin/users/{id}` (`fullName`, `departmentCode`; chỉ trường đổi); `POST …/{id}/lock`, `POST …/{id}/unlock`; `POST …/{id}/reset-password` → `{ tempPassword }`; `PUT /admin/users/{id}/roles` (`{ roles }`) → `{ userId, roles, changed }`.
+- Tham số: `GET /admin/settings` → `{ items }` (mỗi tham số `{ key, value, type, min, max, description, updatedAt, updatedBy }`, `type` là `INTEGER` / `STRING` / `DAY_MONTH` / `TIME`); `PATCH /admin/settings/{key}` (`{ value }`).
+- Tác vụ: `GET /admin/jobs/runs` (`jobName`, `page`; 20 dòng); `POST /admin/jobs/{job}/run` với `job` là `expiry-scan` / `disposal-execution` / `audit-anchor` → `{ runId, result, processedCount, errorCount, note }`.
+- Sao lưu: `GET /admin/backups` → `{ lastRun: { startedAt, finishedAt, result, note } | null, items: [{ name, sizeBytes, createdAt }] }`; `POST /admin/backups/run` (cùng dạng kết quả chạy tay).
+- Thống kê: `GET /reports/summary` (`from`, `to` dạng `YYYY-MM-DD`, chỉ ảnh hưởng chỉ tiêu gia hạn). Phạm vi do máy chủ quyết định: Trưởng phòng nhận `scope: 'DEPARTMENT'` (phòng mình); Cán bộ lưu trữ, Giám đốc nhận `scope: 'ALL'` kèm `byDepartment`, `batchesByStatus`, `disposedByYearAndDepartment`, `extensions`.
+
+**Quy tắc máy chủ giao diện cần biết** (lỗi 409 hoặc 403, hiện đúng `message` của máy chủ):
+- Không được khóa, đặt lại mật khẩu, đổi vai trò **của chính mình** (403 `SELF_ACTION_FORBIDDEN`). Giao diện ẩn ba nút này ở dòng của chính người đang đăng nhập (`user.email === me.email`).
+- Mỗi phòng chỉ một Trưởng phòng đang hoạt động; doanh nghiệp chỉ một Giám đốc; Quản trị hệ thống không kiêm Trưởng phòng, Cán bộ lưu trữ, Giám đốc. Tài khoản đang là Trưởng phòng không chuyển phòng được. Phòng còn tài khoản hoạt động thì không ngừng được.
+- **Trưởng phòng không gán ở màn phòng ban**: là tài khoản thuộc phòng đó có vai trò Trưởng phòng (gán ở tab Tài khoản). Cột Trưởng phòng ở bảng phòng ban chỉ để xem.
+- Khóa tài khoản, đặt lại mật khẩu, đổi vai trò đều làm tài khoản đó bị đăng xuất mọi phiên.
+
+**Chuẩn bị:**
+- Tạo `api/admin.js` và `api/reports.js`. Query key: `['admin', 'departments']`, `['admin', 'users', params]`, `['admin', 'settings']`, `['admin', 'jobs', params]`, `['admin', 'backups']`, `['reports', params]`. Sau mỗi thao tác ghi: invalidate key của tab đó (phòng ban ghi xong thì invalidate cả `['admin', 'users']`; tài khoản ghi xong thì invalidate cả `['admin', 'departments']` vì cột Trưởng phòng và số tài khoản đổi).
+- Thêm vào `utils/labels.js`: `DEPARTMENT_VN` (`ACTIVE` Hoạt động · `INACTIVE` Ngừng hoạt động), `RUN_TYPE_VN` (`SCHEDULED` Theo lịch · `MANUAL` Chạy tay).
+- `app/menu.js`: thay hai `menuEntry` của `/reports` và `/admin` bằng mục thật; sau đó xóa hàm `menuEntry` và `components/ComingSoon.jsx` nếu không còn chỗ nào dùng.
+- **Mật khẩu tạm** (tạo tài khoản, đặt lại mật khẩu): component `pages/admin/TempPasswordModal.jsx`. `Modal` không đóng khi bấm ra ngoài hoặc Esc (`maskClosable={false}`, `keyboard={false}`, không nút X); nội dung: email tài khoản, mật khẩu tạm bằng `MonoText` **hiện đủ** (không rút gọn) và nút "Sao chép"; `Alert` vàng "Mật khẩu chỉ hiện một lần. Giao trực tiếp cho người dùng; họ phải đổi mật khẩu ở lần đăng nhập đầu." Nút duy nhất "Tôi đã lưu mật khẩu" đóng modal và gọi `mutation.reset()` để xóa mật khẩu khỏi bộ nhớ của TanStack Query. **Không** đưa mật khẩu tạm vào query cache, URL, `console`, `localStorage`, thông báo `message`.
+
+**Route** (giống FE-07: mỗi tab một đường dẫn, component `pages/admin/AdminTabs.jsx` với PageHeader "Quản trị" và `Tabs` điều hướng, chỉ hiện tab có quyền):
+
+| Đường dẫn | Tab | Quyền |
 |---|---|---|
-| FE-08 | `/admin` (phòng ban, tài khoản kèm mật khẩu tạm hiện một lần, vai trò, tham số BM22, lịch sử tác vụ và nút chạy tay, sao lưu); `/reports` (BM13, thẻ số liệu và bảng theo phòng, đợt hủy theo trạng thái `batchesByStatus`) | `/admin/*`, `/reports/summary` |
+| `/admin` | Chuyển (`Navigate replace`) tới tab đầu tiên có quyền | một trong `ADMIN.*` |
+| `/admin/departments` | Phòng ban | `ADMIN.DEPARTMENTS` |
+| `/admin/users` | Tài khoản | `ADMIN.USERS` |
+| `/admin/settings` | Tham số | `ADMIN.SETTINGS` |
+| `/admin/jobs` | Tác vụ định kỳ | `ADMIN.JOBS` |
+| `/admin/backups` | Sao lưu | `ADMIN.BACKUP` |
+| `/reports` | Thống kê | `REPORT.VIEW` |
+
+**1. Phòng ban** (`/admin/departments`, BM20):
+- Nút "Thêm phòng ban" (primary). Bảng (không phân trang, `rowKey="code"`): Mã (`MonoText`), Tên, Phòng cha (`parentCode` hoặc "—"), Trưởng phòng (`head.fullName` và dòng nhỏ `head.email`; `null` thì chữ `textMuted` "Chưa có"), Tài khoản hoạt động (`activeUsers`), Trạng thái (`StatusTag` `DEPARTMENT_VN`), Ngày tạo, Thao tác.
+- Thêm (Modal): Mã (bắt buộc, tự in hoa, `^[A-Z0-9]{1,10}$`), Tên (1–150, bộ đếm), Phòng cha (Select tìm kiếm được, chỉ phòng `ACTIVE`, có `allowClear`). Gửi `parentCode` chỉ khi đã chọn. Lỗi 409 mã trùng hoặc 422 có `field`: gắn vào ô bằng `showFieldErrors`.
+- Sửa (Modal): Mã chỉ đọc; Tên; Phòng cha (Select phòng `ACTIVE` trừ chính nó; xóa chọn nghĩa là bỏ phòng cha). Gửi **chỉ trường đổi** (`parentCode: null` khi bỏ chọn phòng cha đang có); không đổi gì thì đóng, không gọi API.
+- Ngừng hoạt động (danger, khi `ACTIVE`): xác nhận "Ngừng phòng {name}? Không tạo được tài khoản mới vào phòng này."; Mở lại (khi `INACTIVE`): xác nhận. Lỗi 409 (còn tài khoản hoạt động, vòng lặp phòng cha) hiện `message`.
+- Dòng chữ `textMuted` dưới tiêu đề bảng: "Trưởng phòng là tài khoản của phòng có vai trò Trưởng phòng; gán ở tab Tài khoản."
+
+**2. Tài khoản** (`/admin/users`, BM21):
+- Lọc (`useListParams` khóa `q`, `departmentCode`, `status`, `role`): ô tìm theo tên hoặc email (lọc khi Enter hoặc rời ô, như FE-07), Select phòng ban (từ `GET /admin/departments`, hiện "{code} – {name}"), Select trạng thái (`ACCOUNT_VN`), Select vai trò (`ROLE_VN`). Nút "Tạo tài khoản" (primary).
+- Bảng phân trang phía máy chủ, `rowKey="id"`: Email, Họ tên, Phòng ban (`department.name`, dòng nhỏ mã), Vai trò (mỗi vai trò một `StatusTag` `ROLE_VN`), Trạng thái (`StatusTag` `ACCOUNT_VN`, `LOCKED` tông warning), Mật khẩu tạm (`mustChangePassword` thì `StatusTag tone="accent"` "Chưa đổi", không thì "—"), Đăng nhập gần nhất (`lastLoginAt` hoặc "Chưa đăng nhập"), Ngày tạo, Thao tác.
+- Thao tác mỗi dòng (nhóm nút nhỏ hoặc `Dropdown` "Thao tác"):
+
+| Nút | Điều kiện hiện | Hành động |
+|---|---|---|
+| Sửa | luôn | `Drawer` rộng 480: Email chỉ đọc; Họ tên (1–100); Phòng ban (Select phòng `ACTIVE`). Gửi `PATCH` chỉ trường đổi |
+| Vai trò | `can('ADMIN.ROLES')`, không phải mình | Modal `Checkbox.Group` 5 vai trò (`ROLE_VN`), bắt buộc ≥ 1. Chọn Quản trị hệ thống thì khóa ba ô Trưởng phòng, Cán bộ lưu trữ, Giám đốc và ngược lại (máy chủ vẫn kiểm). Ghi chú "Tài khoản sẽ bị đăng xuất mọi phiên". Gọi `PUT …/roles`; `changed === false` thì báo "Vai trò không thay đổi" |
+| Khóa | `ACTIVE`, không phải mình | Xác nhận "Khóa {email}? Tài khoản bị đăng xuất ngay và không đăng nhập được." |
+| Mở khóa | `LOCKED` | Xác nhận; gọi `…/unlock` |
+| Đặt lại mật khẩu | không phải mình | Xác nhận "Cấp mật khẩu tạm mới cho {email}? Mật khẩu cũ hết hiệu lực, mọi phiên bị đăng xuất."; thành công thì mở `TempPasswordModal` |
+
+- Tạo tài khoản (`Drawer` rộng 480): Email (bắt buộc, đúng định dạng, tự chữ thường), Họ tên (1–100), Phòng ban (Select phòng `ACTIVE`), Vai trò (`Checkbox.Group` như trên, mặc định chọn Nhân viên). Thành công: đóng Drawer, mở `TempPasswordModal` với `user.email` và `tempPassword`. Lỗi 409 (email trùng, phòng đã có Trưởng phòng…) và 422: hiện trong Drawer (`showFieldErrors` + `Alert`).
+
+**3. Tham số** (`/admin/settings`, BM22):
+- Bảng (`rowKey="key"`): Tham số (`description`, dòng nhỏ `MonoText` `key`), Giá trị hiện tại (đậm), Giới hạn (`INTEGER` có `min`/`max`: "{min}–{max}"; `DAY_MONTH`: "dd/mm"; `TIME`: "hh:mm"; `STRING`: "1–255 ký tự"), Sửa lần cuối (`formatDateTime(updatedAt)` và `updatedBy` hoặc "Khởi tạo"), Thao tác "Sửa".
+- Sửa (Modal "Sửa tham số {description}"): ô nhập theo `type`:
+  - `INTEGER`: `InputNumber` nguyên, `min`/`max` theo tham số; gửi số.
+  - `DAY_MONTH`: `Input` mẫu `^\d{2}/\d{2}$`, placeholder "31/12"; gửi chuỗi.
+  - `TIME`: `Input` mẫu `^([01]\d|2[0-3]):[0-5]\d$`, placeholder "00:00"; gửi chuỗi.
+  - `STRING`: `Input` 1–255, bộ đếm; gửi chuỗi đã trim.
+  Giá trị không đổi thì đóng, không gọi API. Lỗi 422 `field: 'value'` gắn vào ô. Ghi chú dưới ô: "Thay đổi có hiệu lực ngay và được ghi nhật ký; Giám đốc nhận thông báo."
+
+**4. Tác vụ định kỳ** (`/admin/jobs`):
+- Hàng 3 thẻ nhỏ, mỗi thẻ: tên (`JOB_VN`), một dòng mô tả, nút "Chạy ngay":
+  - Quét hạn (`expiry-scan`): "Chuyển hồ sơ quá hạn sang Hết hạn và gửi cảnh báo sắp hết hạn".
+  - Thực hiện hủy (`disposal-execution`): "Hủy các đợt đã phê duyệt và đã đến giờ hủy". Bấm thì xác nhận danger "Hủy ngay mọi đợt đã đến giờ hủy? Không hoàn tác được."
+  - Neo nhật ký (`audit-anchor`): "Chép mã băm bản ghi nhật ký mới nhất ra tệp neo".
+- Kết quả chạy tay: `SUCCESS` → `message.success`, `PARTIAL` / `SKIPPED` → `message.warning`, `FAILED` → `message.error`; nội dung "{JOB_VN[job]}: {JOB_VN[result]} – {note}". Sau đó invalidate `['admin', 'jobs']`, và thêm: quét hạn → `['retention']`, `['records']`, `['notifications']`; thực hiện hủy → `['disposals']`, `['records']`, `['retention']`; neo nhật ký → `['audit', 'anchors']`.
+- Bảng lịch sử (`useListParams` khóa `jobName`, phân trang máy chủ, `rowKey="id"`); Select lọc tác vụ gồm cả `BACKUP`: Lần (`id`), Tác vụ (`JOB_VN`), Kiểu chạy (`RUN_TYPE_VN`), Người chạy (`triggeredBy` hoặc "Hệ thống"), Bắt đầu, Thời gian chạy (giây từ `startedAt` tới `finishedAt`, 1 chữ số thập phân; chưa xong thì "Đang chạy"), Kết quả (`StatusTag` `JOB_VN`), Đã xử lý (`processedCount`), Lỗi (`errorCount`, > 0 thì chữ danger), Ghi chú (`note`, cắt ngắn, Tooltip).
+
+**5. Sao lưu** (`/admin/backups`):
+- Thẻ "Lần sao lưu gần nhất": Bắt đầu, Kết thúc, Kết quả (`StatusTag` `JOB_VN`), Ghi chú; `lastRun === null` thì "Chưa sao lưu lần nào". Nút "Sao lưu ngay" (primary, loading; xác nhận "Tạo bản sao lưu CSDL và kho file ngay bây giờ?"). Kết quả báo như tác vụ chạy tay; sau đó invalidate `['admin', 'backups']`, `['admin', 'jobs']`.
+- Bảng bản sao lưu đang giữ (`rowKey="name"`): Tên tệp (`MonoText` không rút gọn), Dung lượng (`formatBytes`), Thời điểm tạo. Dòng chữ `textMuted`: "Bản cũ quá số ngày giữ (tham số BACKUP_RETENTION_DAYS) tự xóa. Khôi phục làm bằng công cụ dòng lệnh trên máy chủ, không làm trên giao diện."
+
+**6. Thống kê** (`/reports`, BM13):
+- PageHeader "Thống kê"; mô tả: `scope === 'DEPARTMENT'` → "Phòng {department} · số liệu tại {formatDate(asOf)}"; `ALL` → "Toàn doanh nghiệp · số liệu tại {formatDate(asOf)}".
+- Hàng thẻ số (antd `Statistic` trong `Card`): Tổng hồ sơ (`total`), Đang phong tỏa (`onHold`), Hết hạn trong 30 ngày (`expiringIn30Days`), Hết hạn trong 90 ngày (`expiringIn90Days`), Chưa xác định hạn (`undetermined`).
+- Thẻ "Theo trạng thái": bảng 7 dòng theo thứ tự `byStatus` (`RECORD_VN`), cột Số hồ sơ và cột Tỷ lệ là thanh ngang tự vẽ bằng `div` (rộng = count / total, màu `colors.accent`, không dùng thư viện biểu đồ) kèm phần trăm 1 chữ số. `total === 0` thì `EmptyState`.
+- Thẻ "Theo nhóm hồ sơ" (`byGroup`: Mã, Tên, Số hồ sơ) và thẻ "Đã hủy theo năm" (`disposedByYear`: Năm, Số hồ sơ); rỗng thì `EmptyState`.
+- Chỉ khi `scope === 'ALL'`:
+  - Lọc kỳ `RangePicker` ngày (`useListParams` khóa `from`, `to`, dạng `YYYY-MM-DD`), nhãn "Kỳ tính gia hạn"; mặc định máy chủ lấy đầu năm đến hôm nay.
+  - Thẻ "Theo phòng ban" (`byDepartment`, `rowKey="code"`): Phòng (tên, dòng nhỏ mã), Tổng, Đang sử dụng, Lưu trữ, Hết hạn, Chờ duyệt hủy, Đã hủy (lấy từ `byStatus` của từng phòng), Phong tỏa, Hết hạn trong 30 ngày.
+  - Thẻ "Đợt hủy theo trạng thái" (`batchesByStatus`, tên `BATCH_VN`).
+  - Thẻ "Gia hạn {formatDate(from)} – {formatDate(to)}" (`extensions.period`): Đã duyệt, Đã từ chối, Đang chờ duyệt (hiện tại).
+  - Thẻ "Đã hủy theo năm và phòng ban": bảng chéo, hàng là năm, cột là mã phòng có dữ liệu, ô trống là 0 (dựng từ `disposedByYearAndDepartment`); rỗng thì `EmptyState`.
+- Lỗi 422 của kỳ (`from` > `to`): `Alert` đỏ với `message`.
+
+**Nghiệm thu FE-08:**
+1. **Quản trị hệ thống** mở Quản trị: tự chuyển tới tab Phòng ban. Thêm phòng `pt` tên "Phòng thử" có phòng cha KT: lưu thành `PT`. Thêm trùng mã báo lỗi ở ô Mã. Sửa tên: PATCH chỉ có `name`; bỏ phòng cha: PATCH chỉ có `parentCode: null`. Ngừng phòng KT (còn tài khoản): hiện lỗi máy chủ "Phòng ban còn … tài khoản đang hoạt động". Ngừng rồi mở lại phòng PT được.
+2. Tab Tài khoản: tạo tài khoản mới phòng PT vai trò Nhân viên → hộp mật khẩu tạm không đóng được bằng Esc hay bấm ra ngoài, sao chép được; đóng rồi không cách nào xem lại. Đăng nhập bằng tài khoản đó với mật khẩu tạm thì bị buộc đổi mật khẩu (FE-01). Gán thêm vai trò Trưởng phòng cho tài khoản này: tab Phòng ban cột Trưởng phòng của PT hiện tên. Gán Trưởng phòng cho tài khoản thứ hai cùng phòng: hiện lỗi "Phòng ban đã có Trưởng phòng đang hoạt động". Chọn Quản trị hệ thống thì ba ô vai trò kia bị khóa.
+3. Khóa tài khoản vừa tạo: trạng thái "Bị khóa", tài khoản đó không đăng nhập được; mở khóa lại được. Đặt lại mật khẩu: hiện mật khẩu tạm mới một lần. Ở dòng của chính `admin@congty.vn` không có nút Vai trò, Khóa, Đặt lại mật khẩu. Lọc theo vai trò, phòng ban, trạng thái, từ khóa đúng và giữ trên URL.
+4. Tab Tham số: sửa `DISPOSAL_WAIT_DAYS` thành 40 bị chặn ở ô (giới hạn 1–30); thành 5 lưu được, cột Sửa lần cuối hiện `admin@congty.vn`. `FISCAL_YEAR_END` nhập `31/13` báo lỗi của máy chủ ở ô; `JOB_RUN_TIME` nhập `25:00` bị chặn. Trả các giá trị về như cũ.
+5. Tab Tác vụ: chạy Quét hạn và Neo nhật ký: có thông báo kết quả, lịch sử có dòng mới "Chạy tay" với người chạy `admin@congty.vn`; lọc theo tác vụ đúng. Thực hiện hủy phải qua xác nhận. Tab Sao lưu: Sao lưu ngay → lần gần nhất và danh sách cập nhật (kết quả thất bại do môi trường thì hiện đúng ghi chú của máy chủ).
+6. **Thống kê:** Trưởng phòng KT thấy "Phòng KT", không có bộ lọc kỳ, không có bảng theo phòng. Giám đốc và Cán bộ lưu trữ thấy "Toàn doanh nghiệp", đủ các thẻ; tổng các dòng "Theo trạng thái" bằng Tổng hồ sơ; đổi kỳ thì thẻ Gia hạn đổi tiêu đề và số. Nhân viên không có menu Thống kê; mọi vai trò khác Quản trị không có menu Quản trị, gõ thẳng `/admin/users` thấy 403.
+7. Bản build (`vite preview`) không trang trắng, không lỗi console ở mọi tab; không còn trang "Đang xây dựng" nào trong menu.
 
 ## 5. Nhật ký quyết định
 
@@ -934,3 +1029,6 @@ Kết quả: NGUYÊN VẸN                       ← class success
 | 01/12/2026 | Bỏ bản HTML thuần (`feature/fe-giao-dien`), chỉ giữ làm tham khảo; không merge | Báo cáo ghi React |
 | 02/12/2026 | Nhật ký chia 3 tab, mỗi tab một đường dẫn (`/audit`, `/audit/integrity`, `/audit/anchors`) | Bộ lọc và số trang của từng tab giữ riêng trên URL, không lẫn nhau |
 | 02/12/2026 | Tab Nhật ký không tự làm mới và không bị invalidate sau thao tác khác | Mỗi lần đọc nhật ký máy chủ ghi thêm một dòng `AUDIT_VIEW`; tự làm mới sẽ làm phình nhật ký |
+| 02/12/2026 | Ô lọc dạng gõ chữ chỉ áp dụng khi nhấn Enter hoặc rời ô (Nhật ký, Tài khoản) | Mỗi lần đọc nhật ký sinh một dòng `AUDIT_VIEW`; lọc theo từng phím làm phình nhật ký (lỗi tìm thấy khi review FE-07) |
+| 02/12/2026 | Mật khẩu tạm chỉ hiện trong một hộp thoại không tự đóng, xóa khỏi bộ nhớ khi đóng | Máy chủ chỉ trả mật khẩu tạm một lần; không để lộ qua cache, URL hay thông báo |
+| 02/12/2026 | Biểu đồ ở Thống kê vẽ bằng thanh `div`, không thêm thư viện | Bảng 1.3 của báo cáo không có thư viện biểu đồ; số liệu ít, bảng kèm thanh tỷ lệ là đủ |
