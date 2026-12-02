@@ -352,7 +352,7 @@ Cột **File** tính từ `frontend/src/`, ví dụ `api/client.js`, `pages/reco
 | `StatusTag` | `components/StatusTag.jsx` | Hiển thị nhãn trạng thái với màu và dấu nhận diện thành công | TuanThanh05 | 01/12/2026 |
 | `TerminalPanel` | `components/TerminalPanel.jsx` | Trình bày kết quả kiểm tra trên nền tối với phông chữ đơn cách | TuanThanh05 | 01/12/2026 |
 | `AppLayout` | `layouts/AppLayout.jsx` | Hiển thị đầu trang, tài khoản và thanh điều hướng theo quyền hiện hành | TuanThanh05 | 01/12/2026 |
-| `ChangePassword` | `pages/auth/ChangePassword.jsx` | Hiển thị biểu mẫu đổi mật khẩu và kiểm tra các ràng buộc của tài khoản | TuanThanh05 | 01/12/2026 |
+| `ChangePassword` | `pages/auth/ChangePassword.jsx` | Căn giữa biểu mẫu đổi mật khẩu và kiểm tra các ràng buộc của tài khoản | TuanThanh05 | 02/12/2026 |
 | `submitPassword` | `pages/auth/ChangePassword.jsx` | Cập nhật mật khẩu và làm mới phiên trước khi vào ứng dụng | TuanThanh05 | 01/12/2026 |
 | `validatePassword` | `pages/auth/ChangePassword.jsx` | Kiểm tra mật khẩu mới với email và mật khẩu hiện tại | TuanThanh05 | 01/12/2026 |
 | `validateConfirmation` | `pages/auth/ChangePassword.jsx` | Kiểm tra xác nhận có khớp mật khẩu mới | TuanThanh05 | 01/12/2026 |
@@ -428,7 +428,7 @@ Cột **File** tính từ `frontend/src/`, ví dụ `api/client.js`, `pages/reco
 | `getProposal` | `api/labels.js` | Lấy nội dung, so sánh và cảnh báo của đề xuất | TuanThanh05 | 01/12/2026 |
 | `saveProposal` | `api/labels.js` | Lưu nháp mới hoặc cập nhật các trường đã đổi của đề xuất | TuanThanh05 | 01/12/2026 |
 | `transitionProposal` | `api/labels.js` | Gửi, rút, phê duyệt hoặc từ chối đề xuất nhãn | TuanThanh05 | 01/12/2026 |
-| `QueryTable` | `components/QueryTable.jsx` | Hiển thị bảng dữ liệu cùng trạng thái tải, lỗi, rỗng, phân trang, chọn và mở rộng dòng | TuanThanh05 | 02/12/2026 |
+| `QueryTable` | `components/QueryTable.jsx` | Hiển thị bảng dữ liệu cùng trạng thái tải, lỗi, rỗng, phân trang, chọn và mở rộng dòng, tùy chỉnh chiều rộng cuộn | TuanThanh05 | 02/12/2026 |
 | `CatalogEditor` | `pages/catalog/Catalog.jsx` | Nhập thông tin nhóm hoặc loại tài liệu và chỉ cập nhật những trường đã đổi | TuanThanh05 | 01/12/2026 |
 | `submit` | `pages/catalog/Catalog.jsx` | Loại các trường chỉ đọc hoặc không thay đổi khỏi yêu cầu lưu | TuanThanh05 | 01/12/2026 |
 | `Catalog` | `pages/catalog/Catalog.jsx` | Quản lý danh mục của phòng hoặc xem danh mục mọi phòng theo quyền | TuanThanh05 | 02/12/2026 |
@@ -553,7 +553,7 @@ Cột **File** tính từ `frontend/src/`, ví dụ `api/client.js`, `pages/reco
 | `editUser` | `api/admin.js` | Sửa thông tin tài khoản | TuanThanh05 | 02/12/2026 |
 | `setUserLocked` | `api/admin.js` | Khóa hoặc mở khóa tài khoản | TuanThanh05 | 02/12/2026 |
 | `resetPassword` | `api/admin.js` | Cấp mật khẩu tạm mới cho tài khoản | TuanThanh05 | 02/12/2026 |
-| `setUserRoles` | `api/admin.js` | Gán các vai trò của tài khoản | TuanThanh05 | 02/12/2026 |
+| `setUserRole` | `api/admin.js` | Đổi vai trò duy nhất của tài khoản | TuanThanh05 | 02/12/2026 |
 | `listSettings` | `api/admin.js` | Lấy danh sách tham số | TuanThanh05 | 02/12/2026 |
 | `editSetting` | `api/admin.js` | Thay đổi giá trị tham số | TuanThanh05 | 02/12/2026 |
 | `listRuns` | `api/admin.js` | Lấy lịch sử chạy tác vụ | TuanThanh05 | 02/12/2026 |
@@ -576,8 +576,7 @@ Cột **File** tính từ `frontend/src/`, ví dụ `api/client.js`, `pages/reco
 | `submit` | `pages/admin/Settings.jsx` | Chỉ gọi API khi giá trị sau chuẩn hóa đã thay đổi | TuanThanh05 | 02/12/2026 |
 | `Settings` | `pages/admin/Settings.jsx` | Liệt kê tham số và mở hộp thoại sửa giá trị | TuanThanh05 | 02/12/2026 |
 | `TempPasswordModal` | `pages/admin/TempPasswordModal.jsx` | Hiển thị mật khẩu tạm một lần đến khi người quản trị xác nhận đã lưu | TuanThanh05 | 02/12/2026 |
-| `RolePicker` | `pages/admin/UserForm.jsx` | Chặn kiêm nhiệm Quản trị hệ thống với Trưởng phòng hoặc Giám đốc | TuanThanh05 | 02/12/2026 |
-| `UserForm` | `pages/admin/UserForm.jsx` | Nhập thông tin tài khoản hoặc gán vai trò với cùng quy tắc kiểm tra | TuanThanh05 | 02/12/2026 |
+| `UserForm` | `pages/admin/UserForm.jsx` | Tạo, sửa tài khoản và chọn một vai trò với quy tắc phòng ban tương ứng | TuanThanh05 | 02/12/2026 |
 | `submit` | `pages/admin/UserForm.jsx` | Bỏ các trường chưa sửa và giữ vai trò ngoài yêu cầu cập nhật thông tin | TuanThanh05 | 02/12/2026 |
 | `saveUser` | `pages/admin/Users.jsx` | Gửi thao tác quản trị tương ứng với lựa chọn trên dòng tài khoản | TuanThanh05 | 02/12/2026 |
 | `Users` | `pages/admin/Users.jsx` | Tra cứu tài khoản và thực hiện các thao tác được cấp quyền | TuanThanh05 | 02/12/2026 |

@@ -48,6 +48,6 @@ export function AuditLogs() {
       value={params.result} onChange={(result) => filter({ result })} />
   </Space>
     {query.data && <p style={{ color: colors.textMuted }}>Đang xem từ {formatDateTime(query.data.from)} đến {formatDateTime(query.data.to)}</p>}
-    <QueryTable query={query} rows={query.data?.items ?? []} rowKey="seq" columns={columns}
-      pagination={pagination(query.data)} expandable={{ expandedRowRender: logDetails }} /></>
+    <div className="audit-table"><QueryTable scrollWidth="var(--audit-table-width, max-content)" query={query} rows={query.data?.items ?? []} rowKey="seq" columns={columns}
+      pagination={pagination(query.data)} expandable={{ expandedRowRender: logDetails }} /></div></>
 }

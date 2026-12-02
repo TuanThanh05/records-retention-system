@@ -15,11 +15,16 @@ button { font: inherit; }
 .topbar strong { font-weight: 700; font-size: 18px; }
 .sidebar { border-right: 1px solid #E4E4E7; padding-top: 16px; }
 .sidebar .ant-menu { border: 0; }
-.content { max-width: 1200px; min-width: 0; padding: 32px 40px; }
+.content { flex: 1; min-width: 0; padding: 32px 40px; }
 .page-heading { display: flex; gap: 24px; align-items: center; justify-content: space-between; margin-bottom: 24px; }
 .page-heading h1 { margin: 0; font-size: 32px; font-weight: 600; letter-spacing: -.02em; }
 .page-heading p, .login-intro p { font-size: 16px; color: #5B5B66; margin: 8px 0 0; }
-.password-form { max-width: 480px; }
+.password-screen { display: grid; place-items: center; min-height: calc(100vh - 64px - 64px); }
+.password-form { width: min(100%, 480px); min-width: 0; }
+@media (min-width: 1440px) {
+  .audit-table { --audit-table-width: 100%; overflow-wrap: anywhere; }
+  .audit-table .mono { max-width: 100%; overflow-wrap: anywhere; }
+}
 .login-screen {
   min-height: 100vh; padding: 48px max(24px, calc((100vw - 1040px) / 2));
   display: grid; grid-template-columns: 1.2fr 1fr; align-content: center; align-items: center; gap: 64px;

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Alert, App, Button, Form, Select, Space } from 'antd'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { createUser, editUser, listUsers, resetPassword, setUserLocked, setUserRoles } from '../../api/admin'
+import { createUser, editUser, listUsers, resetPassword, setUserLocked, setUserRole } from '../../api/admin'
 import { useAuth } from '../../auth/AuthProvider'
 import { QueryTable } from '../../components/QueryTable'
 import { StatusTag } from '../../components/StatusTag'
@@ -19,7 +19,7 @@ function saveUser({ action, id, body }) {
   switch (action) {
     case 'create': return createUser(body)
     case 'edit': return editUser(id, body)
-    case 'roles': return setUserRoles(id, body.roles)
+    case 'roles': return setUserRole(id, body.role)
     case 'reset': return resetPassword(id)
     case 'lock': return setUserLocked(id, true)
     case 'unlock': return setUserLocked(id, false)
@@ -71,7 +71,7 @@ export function Users() {
     { title: 'Ngày tạo', dataIndex: 'createdAt', render: formatDateTime },
     { title: 'Thao tác', key: 'actions', render: (_, row) => <Space wrap>
       <Button size="small" onClick={() => open('edit', row)}>Sửa</Button>
-      {can('ADMIN.ROLES') && row.email !== me.email && <Button size="small" onClick={() => open('roles', row)}>Vai trò</Button>}
+      {can('ADMIN.ROLES') && row.email !== me.email && !row.roles.includes('DIRECTOR') && <Button size="small" onClick={() => open('roles', row)}>Vai trò</Button>}
       {row.status === 'ACTIVE' && row.email !== me.email && <Button danger size="small" onClick={() => confirm('lock', row)}>Khóa</Button>}
       {row.status === 'LOCKED' && <Button size="small" onClick={() => confirm('unlock', row)}>Mở khóa</Button>}
       {row.email !== me.email && <Button size="small" onClick={() => confirm('reset', row)}>Đặt lại mật khẩu</Button>}

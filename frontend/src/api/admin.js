@@ -45,9 +45,9 @@ export async function resetPassword(id) {
   return (await client.post('/admin/users/' + encodeURIComponent(id) + '/reset-password')).data
 }
 
-// Gán các vai trò của tài khoản.
-export async function setUserRoles(id, roles) {
-  return (await client.put('/admin/users/' + encodeURIComponent(id) + '/roles', { roles })).data
+// Đổi vai trò duy nhất của tài khoản.
+export async function setUserRole(id, role) {
+  return (await client.put('/admin/users/' + encodeURIComponent(id) + '/roles', { role })).data
 }
 
 // Lấy danh sách tham số.
