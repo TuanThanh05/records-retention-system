@@ -5,13 +5,13 @@ Tài liệu gốc của phần giao diện React: chia việc, đặc tả từn
 | Tài liệu | Dùng để |
 |---|---|
 | [`../quy-uoc-code.md`](../quy-uoc-code.md) | Quy ước code, công nghệ được dùng, phong cách giao diện (token màu, phông, thành phần) |
-| [`danh-sach-api.md`](danh-sach-api.md) | Đường dẫn, tham số, trường gửi lên và ví dụ trả về của **102 API**. Không dùng API nào ngoài danh sách |
+| [`danh-sach-api.md`](danh-sach-api.md) | Đường dẫn, tham số, trường gửi lên và ví dụ trả về của **98 API**. Không dùng API nào ngoài danh sách |
 | [`man-hinh-theo-vai-tro.md`](man-hinh-theo-vai-tro.md) | Ma trận quyền, màn hình của từng vai trò |
 | [`huong-dan-frontend.md`](huong-dan-frontend.md) | Chạy backend trên máy, tạo tài khoản thử, quy ước dữ liệu, bảng mã lỗi, tên tiếng Việt của mã trạng thái |
 
 ## 1. Cách làm mỗi phần việc
 
-Nhánh tích hợp **`frontend`**: mọi phần việc FE merge vào đây trước. Khi xong cả FE-01…FE-08 và nghiệm thu toàn bộ, mở một Pull Request duy nhất `frontend` → `main`. Backend có sửa gì trên `main` thì merge `main` vào `frontend` để cập nhật.
+Nhánh tích hợp **`frontend`** (dùng cho FE-01…FE-08, đã merge vào `main` 02/12): mọi phần việc FE merge vào đây trước. Khi xong cả FE-01…FE-08 và nghiệm thu toàn bộ, mở một Pull Request duy nhất `frontend` → `main`. Backend có sửa gì trên `main` thì merge `main` vào `frontend` để cập nhật.
 
 1. Đặc tả của phần việc được viết ở mục 4 trước khi bắt đầu. Trong đặc tả ghi trạng thái **Sẵn sàng**.
 2. Làm trên nhánh `feature/fe-<số>-<tên>`, tạo từ `frontend` mới nhất. Chỉ sửa trong `frontend/` và phần Frontend của `docs/danh-sach-ham.md`.
@@ -44,6 +44,7 @@ Gặp chỗ đặc tả không rõ hoặc thiếu API: **dừng lại và hỏi*
 | FE-06 | Đợt hủy: lập, duyệt cấp 1 / cấp 2, thu hồi, biên bản, xuất BM05 | `feature/fe-06-dot-huy` | FE-05 | Sẵn sàng | [x] 02/12 |
 | FE-07 | Nhật ký, kiểm tra toàn vẹn, điểm neo | `feature/fe-07-nhat-ky` | FE-01 | Sẵn sàng | [x] 02/12 |
 | FE-08 | Quản trị (phòng ban, tài khoản, vai trò, tham số, tác vụ, sao lưu) và thống kê | `feature/fe-08-quan-tri` | FE-01 | Sẵn sàng | [x] 02/12 |
+| FE-09 | Bỏ vai trò Cán bộ lưu trữ: đợt hủy một cấp, hàng chờ của Giám đốc, danh mục và nhãn theo phòng, 4 vai trò | `feature/fe-09-bo-cblt` | FE-08, `feature/be-bo-cblt` | Sẵn sàng | [ ] |
 
 "Phác thảo" nghĩa là mới có phạm vi. Đặc tả chi tiết sẽ được viết trước khi giao làm.
 
@@ -1014,6 +1015,95 @@ Kết quả: NGUYÊN VẸN                       ← class success
 6. **Thống kê:** Trưởng phòng KT thấy "Phòng KT", không có bộ lọc kỳ, không có bảng theo phòng. Giám đốc và Cán bộ lưu trữ thấy "Toàn doanh nghiệp", đủ các thẻ; tổng các dòng "Theo trạng thái" bằng Tổng hồ sơ; đổi kỳ thì thẻ Gia hạn đổi tiêu đề và số. Nhân viên không có menu Thống kê; mọi vai trò khác Quản trị không có menu Quản trị, gõ thẳng `/admin/users` thấy 403.
 7. Bản build (`vite preview`) không trang trắng, không lỗi console ở mọi tab; không còn trang "Đang xây dựng" nào trong menu.
 
+### FE-09 – Bỏ vai trò Cán bộ lưu trữ
+
+**Mục tiêu:** Sửa giao diện theo backend đã bỏ Cán bộ lưu trữ (`docs/thay-doi-bo-cblt.md`, mục 5b và 6). Trưởng phòng quản lý danh mục, đề xuất nhãn, rà soát hết hạn và lập đợt hủy **của phòng mình**. Giám đốc là người duyệt duy nhất của đợt hủy (một cấp), duyệt yêu cầu lưu trữ của hồ sơ do Trưởng phòng tạo, và xem danh mục, nhãn của mọi phòng.
+
+**Nhánh:** `feature/fe-09-bo-cblt`, tạo từ `main` **sau khi** `feature/be-bo-cblt` đã merge. Pull Request vào thẳng `main` (nhánh `frontend` đã xong việc). Khi đặc tả FE-03 → FE-08 nói khác FE-09 thì theo FE-09.
+
+**Trước khi làm:** chạy lại CSDL (`docker compose down -v && docker compose up -d`, rồi `npm run init-admin`) vì cấu trúc bảng đã đổi. Dùng tài khoản Quản trị tạo các tài khoản thử: phòng KT (1 Trưởng phòng, 1 Nhân viên), phòng NS (1 Trưởng phòng), 1 Giám đốc. **Không** tạo dữ liệu bằng SQL hay sửa backend.
+
+**API dùng:** chỉ những API có trong `danh-sach-api.md` (nay còn **98 API**). Không còn API nào sau đây; giao diện không được gọi:
+`POST /disposals/{code}/approve-level-1`, `…/return-level-1`, `…/approve-level-2`, `…/return-level-2`, `…/exclusions`, `…/exclusions/remove`.
+
+**1. `utils/labels.js`**
+- `ROLE_VN`: xóa `RECORDS_OFFICER`.
+- `BATCH_VN`: xóa `PENDING_LEVEL_1`, `PENDING_LEVEL_2`; thêm `PENDING_APPROVAL: 'Chờ phê duyệt'` (đặt sau `DRAFT`).
+- `BATCH_ITEM_VN`: xóa `EXCLUDED`.
+- `TONES`: xóa `PENDING_LEVEL_1`, `PENDING_LEVEL_2`; thêm `PENDING_APPROVAL: 'accent'`.
+- `DISPOSAL_ACTION_VN`: xóa `DISPOSAL_EXCLUSION_REQUEST`, `DISPOSAL_EXCLUSION_CANCEL` và bốn mục `…_L1`, `…_L2`; thêm `DISPOSAL_BATCH_APPROVE: 'Phê duyệt hủy'`, `DISPOSAL_BATCH_RETURN: 'Trả lại'`.
+
+**2. `app/menu.js`**
+- Hàng chờ duyệt: `anyOf: ['RECORD.APPROVE_ARCHIVE', 'DISPOSAL.APPROVE']`.
+- Danh mục: `anyOf: ['CATALOG.MANAGE', 'LABEL.VIEW']` (Giám đốc vào được để xem; `GET /catalog/*` cho phép `LABEL.VIEW`).
+- Các mục khác giữ nguyên; menu tự đúng theo quyền mới (Trưởng phòng có thêm Rà soát hết hạn, Danh mục, Nhãn lưu trữ).
+
+**3. Hàng chờ duyệt** (`pages/approvals/ApprovalQueue.jsx`)
+- Xóa thẻ `disposals` (Đợt hủy chờ duyệt cấp 1).
+- Thay thẻ `disposalsLevel2` bằng: trường `disposalsPending`, tiêu đề "Đợt hủy chờ phê duyệt", quyền `DISPOSAL.APPROVE`, cột Mã đợt, Phòng ban, Số hồ sơ, Ngày gửi (`submitted`), Chờ.
+- Thẻ "Yêu cầu lưu trữ" giữ nguyên. Với Giám đốc, thẻ này chứa hồ sơ do Trưởng phòng tạo (máy chủ tính).
+
+**4. Rà soát hết hạn** (`pages/retention/Expired.jsx`)
+- Chỉ Trưởng phòng có quyền; máy chủ chỉ trả hồ sơ phòng mình. Xóa ô "Mã phòng ban", xóa `departmentCode` khỏi `useListParams`, xóa cột Phòng ban.
+- Mô tả PageHeader: "Hồ sơ Hết hạn của phòng {me.department.name}". Chú thích hàm: bỏ chữ "mọi phòng ban".
+- Cột "Lần loại trước" đổi thành "Lần rút khỏi đợt trước", `dataIndex: 'lastWithdrawReason'`.
+
+**5. Đợt hủy**
+- `EligiblePicker.jsx`: bỏ prop `departmentCode`; tham số gọi `GET /retention/expired` chỉ còn `{ eligibleOnly: true, page }`.
+- `DisposalCreate.jsx`: xóa ô Mã phòng ban, nút "Tải hồ sơ", state `department`, `onValuesChange`, `loadDepartment`, `SelectionPlaceholder`. PageHeader mô tả "Phòng {me.department.name}". `EligiblePicker` hiện ngay. Gửi `{ reason, recordCodes }`.
+- `DisposalActions.jsx` (`EditFields`): `EligiblePicker` không truyền `departmentCode`.
+- `DisposalDetail.jsx`:
+  - `steps = ['DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'COMPLETED']`.
+  - Xóa cột "Đề nghị loại", biến `head`, cột Thao tác từng hồ sơ; `DisposalActions` không còn prop `head`.
+  - Thẻ Thông tin: thay hai dòng "Duyệt cấp 1", "Duyệt cấp 2" bằng một dòng "Phê duyệt" = `approvalText(batch.approval)` ("{approver} lúc {approvedAt}" · ý kiến; `null` thì "—"). Sửa chú thích của `approvalText`.
+  - Thẻ hồ sơ bị bớt: tiêu đề "Hồ sơ đã rút khỏi đợt" (máy chủ chỉ trả `WITHDRAWN`).
+- `DisposalActions.jsx`:
+
+| Ai | Điều kiện | Nút | Hành động |
+|---|---|---|---|
+| Người lập | `can('DISPOSAL.MANAGE')`, `createdBy === me.email`, `DRAFT` | Sửa · Gửi duyệt (primary) · Hủy bỏ đợt (danger) | Như cũ. Lời xác nhận gửi: "Gửi đợt cho Giám đốc phê duyệt?" |
+| Giám đốc | `can('DISPOSAL.APPROVE')`, `PENDING_APPROVAL` | Phê duyệt hủy (primary) · Trả lại | `approve`: `Alert` cảnh báo số ngày chờ như cũ, ô Ý kiến tùy chọn, ô xác nhận "Tôi hiểu hồ sơ sẽ bị hủy vĩnh viễn"; gửi `{ comment? }`. `return`: lý do 10–500; gửi `{ reason }` |
+| Giám đốc | `can('DISPOSAL.REVOKE')`, `APPROVED`, chưa `startedAt` | Thu hồi quyết định hủy (danger) | Như cũ; chữ ô xác nhận: "Tôi xác nhận thu hồi; đợt về Nháp và phải gửi duyệt lại" |
+
+  Xóa mọi nhánh `exclusions`, `exclusions/remove`, `approve-level-*`, `return-level-*` trong `titles`, `ActionFields`, `actionBody`. Khóa `titles` mới: `approve: 'Phê duyệt hủy'`, `return: 'Trả lại'`. Điều kiện nút OK bị khóa đến khi tick xác nhận: `action === 'approve' || action === 'revoke'`.
+- `DisposalList.jsx`: giữ nguyên (ô lọc phòng hiện khi `scopeOf('DISPOSAL.VIEW') === 'ALL'`, nay chỉ Giám đốc). Select trạng thái tự đổi theo `BATCH_VN`.
+
+**6. Danh mục** (`pages/catalog/Catalog.jsx`)
+- Quyền ghi: `const manage = can('CATALOG.MANAGE')`. Không có `manage` thì ẩn nút "Thêm nhóm" / "Thêm loại tài liệu" và cột Thao tác.
+- Giám đốc (`scopeOf('LABEL.VIEW') === 'ALL'` và không có `manage`): thêm cột "Phòng ban" (`department.name`, dòng nhỏ `MonoText` `department.code`) ở cả hai tab, đặt sau cột Tên.
+- PageHeader mô tả: có `manage` → "Nhóm hồ sơ và loại tài liệu của phòng {me.department.name}"; Giám đốc → "Nhóm hồ sơ và loại tài liệu của mọi phòng (chỉ xem)".
+- Form thêm nhóm, thêm loại tài liệu: **không** có ô chọn phòng; máy chủ lấy phòng của người đăng nhập. Select Nhóm của loại tài liệu dùng `groups` máy chủ trả (đã lọc phòng mình).
+
+**7. Nhãn lưu trữ** (`pages/labels/`)
+- `LabelList.jsx`: khi `scopeOf('LABEL.VIEW') === 'ALL'` thêm cột "Phòng ban": tab Nhãn sau cột Nhóm (`department.name`, dòng nhỏ `MonoText` `department.code`; ở danh sách nhãn `department` là đối tượng `{ code, name }`); tab Đề xuất sau cột Tên nhãn (`MonoText` `department`; ở đề xuất `department` là **mã phòng**, chuỗi). Trưởng phòng không có cột này.
+- `ProposalDetail.jsx`: thêm mục "Phòng ban" (`MonoText` `department`, mã phòng) vào `Descriptions` "Nội dung đề xuất".
+- `ProposalCreate.jsx`, `LabelDetail.jsx`: không đổi. Danh sách nhóm do máy chủ lọc theo phòng; mở nhãn hoặc đề xuất của phòng khác máy chủ trả 404 và trang đã hiện "Không tìm thấy".
+
+**8. Hồ sơ** (`pages/records/RecordForm.jsx`): chữ khi không có loại tài liệu đổi thành "Phòng chưa có loại tài liệu nào được gắn nhãn – liên hệ Trưởng phòng".
+
+**9. Quản trị → Tài khoản** (`pages/admin/UserForm.jsx`): `professionalRoles = ['DEPARTMENT_HEAD', 'DIRECTOR']`. Checkbox vai trò còn 4 ô (lấy từ `ROLE_VN`). Sửa chú thích liên quan.
+
+**10. Tài liệu**
+- `docs/danh-sach-ham.md`, phần Frontend: cập nhật mô tả các hàm đã đổi, xóa hàm đã bỏ (`SelectionPlaceholder`, `loadDepartment`…).
+- Không sửa tài liệu khác (Claude đã cập nhật `man-hinh-theo-vai-tro.md` và các mục trên).
+
+**Tự kiểm bằng lệnh:** trong `frontend/src` lệnh sau không ra dòng nào:
+```
+grep -rnE "RECORDS_OFFICER|LEVEL_1|LEVEL_2|level1|level2|exclusion|Exclusion|disposalsLevel2|PENDING_LEVEL|lastExclusionReason|EXCLUDED|Cán bộ lưu trữ|cấp 1|cấp 2" .
+```
+
+**Nghiệm thu FE-09:**
+1. **Trưởng phòng KT** đăng nhập: menu có Hàng chờ duyệt, Hồ sơ, Cảnh báo hạn, Rà soát hết hạn, Gia hạn, Đợt hủy, Danh mục, Nhãn lưu trữ, Thống kê. Danh mục: thêm nhóm `NS1`, loại tài liệu `HD1` vào nhóm đó; không có ô chọn phòng; mô tả ghi phòng KT.
+2. Trưởng phòng KT lập đề xuất nhãn cho nhóm `NS1` và gửi. **Giám đốc** thấy đề xuất trong Hàng chờ duyệt, phê duyệt được; cột Phòng ban hiện "KT" ở Nhãn lưu trữ và Danh mục. Giám đốc vào Danh mục chỉ xem: không có nút Thêm, Sửa, Ngừng.
+3. **Trưởng phòng NS** mở Danh mục, Nhãn: không thấy nhóm `NS1`, nhãn của KT. Gõ thẳng URL nhãn của KT: trang "Không tìm thấy". Nhân viên phòng NS tạo hồ sơ: không có loại `HD1`.
+4. Nhân viên KT tạo hồ sơ loại `HD1` và gửi: Trưởng phòng KT duyệt. Trưởng phòng KT tự tạo hồ sơ và gửi: hồ sơ **không** có trong hàng chờ của Trưởng phòng KT mà có trong thẻ "Yêu cầu lưu trữ" của **Giám đốc**; Giám đốc duyệt được ở chi tiết hồ sơ.
+5. Rà soát hết hạn (cần hồ sơ đã Hết hạn: đặt nhãn thời hạn ngắn, chạy tay Quét hạn ở Quản trị → Tác vụ): không có ô Mã phòng ban, không có cột Phòng ban; đánh dấu đủ điều kiện hủy được.
+6. Trưởng phòng KT lập đợt: không có ô mã phòng, chọn hồ sơ ngay; Lưu nháp gửi đúng `{ reason, recordCodes }`. Gửi duyệt: lời xác nhận nói "Giám đốc". Steps có 4 bước, đang ở "Chờ phê duyệt". Trưởng phòng KT không thấy nút Phê duyệt.
+7. **Giám đốc**: Hàng chờ duyệt có thẻ "Đợt hủy chờ phê duyệt" với đợt vừa gửi. Trả lại với lý do: đợt về Nháp, Trưởng phòng KT thấy Alert "Đợt bị trả lại: …". Gửi lại, Giám đốc phê duyệt (phải tick xác nhận): thẻ Thông tin có dòng "Phê duyệt" ghi email Giám đốc, đếm ngược giờ hủy hiện; Lịch sử ghi "Phê duyệt hủy". Thu hồi: đợt về Nháp.
+8. Trưởng phòng NS mở URL đợt của KT: trang "Không tìm thấy đợt hủy". Giám đốc lọc danh sách đợt theo mã phòng được.
+9. Quản trị → Tài khoản: ô vai trò còn 4; chọn Quản trị hệ thống thì khóa Trưởng phòng và Giám đốc. Bộ lọc vai trò còn 4 lựa chọn.
+10. Lệnh `grep` ở trên không ra dòng nào; build, lint qua; bản build không trang trắng, không lỗi console ở mọi trang đã sửa, với cả 4 vai trò.
+
 ## 5. Nhật ký quyết định
 
 | Ngày | Quyết định | Lý do |
@@ -1033,3 +1123,5 @@ Kết quả: NGUYÊN VẸN                       ← class success
 | 02/12/2026 | Mật khẩu tạm chỉ hiện trong một hộp thoại không tự đóng, xóa khỏi bộ nhớ khi đóng | Máy chủ chỉ trả mật khẩu tạm một lần; không để lộ qua cache, URL hay thông báo |
 | 02/12/2026 | Biểu đồ ở Thống kê vẽ bằng thanh `div`, không thêm thư viện | Bảng 1.3 của báo cáo không có thư viện biểu đồ; số liệu ít, bảng kèm thanh tỷ lệ là đủ |
 | 02/12/2026 | Xong FE-01 → FE-08; kiểm toàn bộ nhánh `frontend` trên bản build với backend thật (5 vai trò, mọi mục menu và tab, không lỗi console) rồi merge `frontend` vào `main` | Hết việc giao diện theo kế hoạch |
+| 02/12/2026 | Bỏ vai trò Cán bộ lưu trữ; giao diện sửa ở FE-09, làm từ `main`, PR vào thẳng `main` | Backend đã đổi ở `feature/be-bo-cblt` (`docs/thay-doi-bo-cblt.md`); nhánh `frontend` đã xong việc |
+| 02/12/2026 | Giám đốc vào Danh mục ở chế độ chỉ xem; Rà soát hết hạn và Lập đợt không còn ô mã phòng | Giám đốc có `LABEL.VIEW` (được đọc danh mục), không có `CATALOG.MANAGE`; Trưởng phòng chỉ làm việc với phòng mình nên máy chủ tự lọc |

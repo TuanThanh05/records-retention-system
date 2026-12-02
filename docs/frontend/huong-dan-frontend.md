@@ -4,7 +4,7 @@ Tài liệu cho người làm giao diện React. Backend (Node + Express + MySQL
 
 1. **File này**: cách chạy backend trên máy, cách gọi API, các quy ước chung.
 2. [`man-hinh-theo-vai-tro.md`](man-hinh-theo-vai-tro.md): mỗi vai trò có màn hình nào, làm được gì.
-3. [`danh-sach-api.md`](danh-sach-api.md): 102 API, mỗi API ghi tham số, dữ liệu gửi lên và ví dụ trả về.
+3. [`danh-sach-api.md`](danh-sach-api.md): 98 API, mỗi API ghi tham số, dữ liệu gửi lên và ví dụ trả về.
 4. [`ke-hoach-frontend.md`](ke-hoach-frontend.md) và [`../quy-uoc-code.md`](../quy-uoc-code.md): chia việc FE-01…FE-08, đặc tả từng phần việc, công nghệ và phong cách giao diện.
 5. Khi cần thử API: Swagger `http://localhost:3000/api/docs` hoặc [`../api.http`](../api.http) (REST Client trong VS Code).
 
