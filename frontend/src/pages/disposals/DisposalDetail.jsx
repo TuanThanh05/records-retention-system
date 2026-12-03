@@ -13,7 +13,7 @@ import { StatusTag } from '../../components/StatusTag'
 import { codeColumn, recordTitleColumn } from '../../components/recordColumns'
 import { BATCH_ITEM_VN, BATCH_VN, DISPOSAL_ACTION_VN, toneOf } from '../../utils/labels'
 import { fileError } from '../../utils/fileError'
-import { formatDate, formatDateTime, formatDuration } from '../../utils/format'
+import { formatDate, formatDateTime, formatDateTimeSeconds, formatDuration, formatSecondsLeft } from '../../utils/format'
 import { colors } from '../../styles/theme'
 import { documentTypeColumn, expiryColumn, labelColumn } from './EligiblePicker'
 import { DisposalActions, DisposalDialog } from './DisposalActions'
@@ -26,15 +26,17 @@ const recordColumns = [removedColumns[0], recordTitleColumn, documentTypeColumn,
   { title: 'Kết quả hủy', dataIndex: 'disposedAt', render: (at, row) => at ? formatDateTime(at) : row.attemptCount > 0 ?
     <span style={{ color: colors.danger }}>Lỗi {row.attemptCount} lần: {row.lastError}</span> : '—' }]
 
-// Cập nhật thời gian còn lại mỗi phút trong khi chờ hệ thống hủy.
+// Cập nhật thời gian còn lại trong khi chờ hệ thống hủy: mỗi giây khi còn dưới 5 phút (chế độ demo), còn lại mỗi phút.
 function DisposalCountdown({ scheduledAt }) {
   const [now, setNow] = useState(Date.now)
+  const seconds = Math.ceil((Date.parse(scheduledAt) - now) / 1000)
+  const fast = seconds < 300
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 60000)
+    const timer = setInterval(() => setNow(Date.now()), fast ? 1000 : 60000)
     return () => clearInterval(timer)
-  }, [])
-  const minutes = Math.ceil((Date.parse(scheduledAt) - now) / 60000)
-  return <Alert type="info" title={'Hệ thống sẽ hủy lúc ' + formatDateTime(scheduledAt) + ' · còn ' + formatDuration(minutes)} />
+  }, [fast])
+  const left = fast ? formatSecondsLeft(seconds) : formatDuration(Math.ceil(seconds / 60))
+  return <Alert type="info" title={'Hệ thống sẽ hủy lúc ' + (fast ? formatDateTimeSeconds(scheduledAt) : formatDateTime(scheduledAt)) + ' · còn ' + left} />
 }
 
 // Ghép thông tin người duyệt, thời điểm và ý kiến của Giám đốc.

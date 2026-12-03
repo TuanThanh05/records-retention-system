@@ -1,3 +1,5 @@
+import { pool } from '../../config/database.js';
+import { isDemoMode } from '../../core/demo.js';
 import * as service from './service.js';
 import { actorFromReq } from '../../core/tx.js';
 import { setSessionCookie, clearSessionCookie } from '../../core/session.js';
@@ -24,7 +26,7 @@ export async function changePassword(req, res) {
   res.json({ mustChangePassword: false, sessionExpiresAt: out.expiresAt });
 }
 
-// GET /api/auth/me
-export function me(req, res) {
-  res.json(service.toMe(req.user));
+// GET /api/auth/me (kèm cờ chế độ demo để giao diện hiện thêm đơn vị giây)
+export async function me(req, res) {
+  res.json({ ...service.toMe(req.user), demoMode: await isDemoMode(pool) });
 }

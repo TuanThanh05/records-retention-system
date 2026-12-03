@@ -167,6 +167,7 @@ CREATE TABLE label_versions (
   label_name VARCHAR(150) NOT NULL COMMENT 'Tên nhãn tại phiên bản này',
   retention_type ENUM('FIXED','PERMANENT') NOT NULL COMMENT 'Có thời hạn / Vĩnh viễn',
   retention_years SMALLINT UNSIGNED NULL COMMENT 'T (1..100)',
+  retention_seconds MEDIUMINT UNSIGNED NULL COMMENT 'Chế độ demo: thời hạn tính bằng giây (1..86400), thay cho T năm; mốc tính phải là ngày lưu trữ',
   start_trigger ENUM('ARCHIVED_DATE','FISCAL_YEAR_END','EVENT_END') NULL COMMENT 'Mốc tính',
   event_name VARCHAR(100) NULL COMMENT 'Bắt buộc khi mốc tính là kết thúc sự kiện',
   warning_days SMALLINT UNSIGNED NULL COMMENT 'N (1..365)',
@@ -190,8 +191,10 @@ CREATE TABLE label_versions (
   UNIQUE KEY uq_label_versions_one_open (label_id, open_flag) COMMENT 'Mỗi nhãn tối đa 1 đề xuất đang Nháp/Chờ duyệt',
   KEY idx_label_versions_status (status),
   CONSTRAINT ck_label_versions_retention CHECK (
-    (retention_type = 'PERMANENT' AND retention_years IS NULL AND start_trigger IS NULL AND warning_days IS NULL)
-    OR (retention_type = 'FIXED' AND retention_years BETWEEN 1 AND 100 AND start_trigger IS NOT NULL AND warning_days BETWEEN 1 AND 365)),
+    (retention_type = 'PERMANENT' AND retention_years IS NULL AND retention_seconds IS NULL AND start_trigger IS NULL AND warning_days IS NULL)
+    OR (retention_type = 'FIXED' AND start_trigger IS NOT NULL AND warning_days BETWEEN 1 AND 365
+        AND ((retention_years BETWEEN 1 AND 100 AND retention_seconds IS NULL)
+          OR (retention_years IS NULL AND retention_seconds BETWEEN 1 AND 86400 AND start_trigger = 'ARCHIVED_DATE')))),
   CONSTRAINT ck_label_versions_event CHECK ((start_trigger = 'EVENT_END') = (event_name IS NOT NULL)
     OR (start_trigger IS NULL AND event_name IS NULL)),
   CONSTRAINT ck_label_versions_reason CHECK (CHAR_LENGTH(proposal_reason) >= 10),
@@ -268,6 +271,7 @@ CREATE TABLE records (
   label_version_id BIGINT UNSIGNED NULL COMMENT 'Phiên bản nhãn gắn lúc duyệt; không đổi',
   retention_start_date DATE NULL COMMENT 'Mốc tính',
   expiry_date DATE NULL COMMENT 'NULL: vĩnh viễn hoặc chưa xác định',
+  expires_at DATETIME(3) NULL COMMENT 'Chế độ demo: thời điểm hết hạn (UTC) của hồ sơ gắn nhãn tính theo giây; expiry_date là ngày (giờ VN) của thời điểm này',
   is_warned BOOLEAN NOT NULL DEFAULT FALSE COMMENT 'Đã gửi cảnh báo sắp hết hạn',
   ended_marked_by BIGINT UNSIGNED NULL COMMENT 'Trưởng phòng đánh dấu hết hiệu lực',
   ended_marked_at DATETIME(3) NULL,
@@ -289,6 +293,7 @@ CREATE TABLE records (
   CONSTRAINT ck_records_approved CHECK (status IN ('IN_USE','PENDING_ARCHIVE','CANCELLED')
     OR (label_version_id IS NOT NULL AND archive_approved_by IS NOT NULL AND archive_approved_at IS NOT NULL)),
   CONSTRAINT ck_records_has_expiry CHECK (status NOT IN ('EXPIRED','PENDING_DISPOSAL','DISPOSED') OR expiry_date IS NOT NULL),
+  CONSTRAINT ck_records_expires_at CHECK (expires_at IS NULL OR expiry_date IS NOT NULL),
   CONSTRAINT ck_records_hold CHECK (NOT is_on_hold OR status IN ('ARCHIVED','EXPIRED','PENDING_DISPOSAL')),
   CONSTRAINT ck_records_eligible CHECK (NOT is_disposal_eligible
     OR (status IN ('EXPIRED','PENDING_DISPOSAL','DISPOSED') AND NOT is_on_hold AND eligible_marked_by IS NOT NULL)),
@@ -919,7 +924,8 @@ BEGIN
   IF OLD.status <> 'DRAFT' AND (
     NEW.label_id <> OLD.label_id OR NEW.version_no <> OLD.version_no OR NEW.proposal_type <> OLD.proposal_type
     OR NEW.label_name <> OLD.label_name OR NEW.retention_type <> OLD.retention_type
-    OR NOT (NEW.retention_years <=> OLD.retention_years) OR NOT (NEW.start_trigger <=> OLD.start_trigger)
+    OR NOT (NEW.retention_years <=> OLD.retention_years) OR NOT (NEW.retention_seconds <=> OLD.retention_seconds)
+    OR NOT (NEW.start_trigger <=> OLD.start_trigger)
     OR NOT (NEW.event_name <=> OLD.event_name) OR NOT (NEW.warning_days <=> OLD.warning_days)
     OR NEW.contains_personal_data <> OLD.contains_personal_data OR NEW.legal_basis <> OLD.legal_basis
     OR NEW.proposal_reason <> OLD.proposal_reason OR NEW.created_by <> OLD.created_by) THEN
@@ -973,7 +979,7 @@ END$$
 
 CREATE TRIGGER trg_records_insert BEFORE INSERT ON records FOR EACH ROW
 BEGIN
-  IF NEW.status <> 'IN_USE' OR NEW.label_version_id IS NOT NULL OR NEW.expiry_date IS NOT NULL
+  IF NEW.status <> 'IN_USE' OR NEW.label_version_id IS NOT NULL OR NEW.expiry_date IS NOT NULL OR NEW.expires_at IS NOT NULL
      OR NEW.is_on_hold OR NEW.is_disposal_eligible THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Ho so moi phai o trang thai Dang su dung';
   END IF;
@@ -1087,8 +1093,17 @@ BEGIN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Ho so ve Luu tru chi qua gia han';
   END IF;
 
-  -- 9. Lưu trữ -> Hết hạn: chỉ khi đã đến hạn
-  IF OLD.status = 'ARCHIVED' AND NEW.status = 'EXPIRED' AND (NEW.expiry_date IS NULL OR NEW.expiry_date > fn_today_vn()) THEN
+  -- 8b. Thời điểm hết hạn theo giây (chế độ demo): chỉ đặt khi duyệt lưu trữ, chỉ xóa khi gia hạn
+  IF NOT (NEW.expires_at <=> OLD.expires_at) THEN
+    IF NOT ((OLD.expires_at IS NULL AND OLD.status = 'PENDING_ARCHIVE' AND NEW.status = 'ARCHIVED')
+            OR (NEW.expires_at IS NULL AND OLD.status = 'EXPIRED' AND NEW.status = 'ARCHIVED')) THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Thoi diem het han chi dat khi duyet va chi xoa khi gia han';
+    END IF;
+  END IF;
+
+  -- 9. Lưu trữ -> Hết hạn: chỉ khi đã đến hạn (theo giây nếu có thời điểm hết hạn)
+  IF OLD.status = 'ARCHIVED' AND NEW.status = 'EXPIRED' AND (NEW.expiry_date IS NULL OR NEW.expiry_date > fn_today_vn()
+     OR NEW.expires_at > UTC_TIMESTAMP(3)) THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Ho so chua den han';
   END IF;
 
@@ -1470,6 +1485,8 @@ INSERT INTO system_settings (setting_key, value, value_type, min_value, max_valu
   ('COMPANY_NAME', 'Công ty TNHH Mẫu', 'STRING', NULL, NULL, 'Tên doanh nghiệp in trên biên bản hủy'),
   ('FISCAL_YEAR_END', '31/12', 'DAY_MONTH', NULL, NULL, 'Ngày kết thúc năm tài chính (dd/mm)'),
   ('DISPOSAL_WAIT_DAYS', '3', 'INTEGER', 1, 30, 'Số ngày chờ từ khi Giám đốc phê duyệt đến khi hủy'),
+  ('DEMO_MODE', '0', 'INTEGER', 0, 1, 'Chế độ demo: 1 = cho nhãn tính thời hạn theo giây và thời gian chờ hủy theo giây; 0 = chỉ theo năm, ngày'),
+  ('DISPOSAL_WAIT_SECONDS', '60', 'INTEGER', 10, 3600, 'Chế độ demo: số giây chờ từ khi Giám đốc phê duyệt đến khi hủy'),
   ('MAX_EXTENSION_YEARS', '5', 'INTEGER', 1, 10, 'Ngày hết hạn mới tối đa = hôm nay + N năm'),
   ('JOB_RUN_TIME', '00:00', 'TIME', NULL, NULL, 'Giờ chạy tác vụ định kỳ (giờ Việt Nam)'),
   ('MAX_FAILED_LOGINS', '5', 'INTEGER', 3, 10, 'Số lần đăng nhập sai liên tiếp trước khi tạm khóa'),

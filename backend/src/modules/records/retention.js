@@ -1,3 +1,5 @@
+import { todayVN } from '../../core/time.js';
+
 // Cộng n năm vào ngày 'YYYY-MM-DD'; 29/02 sang năm không nhuận thì lấy 28/02 (5.1 chức năng 7)
 export function addYears(dateStr, years) {
   const [y, m, d] = dateStr.split('-').map(Number);
@@ -14,10 +16,15 @@ export function fiscalYearEndFor(documentDate, fiscalYearEnd) {
   return documentDate <= candidate ? candidate : `${y + 1}${candidate.slice(4)}`;
 }
 
-// Tính mốc và ngày hết hạn theo nhãn: kind = DATE | PERMANENT | UNDETERMINED
-export function computeExpiry(label, { archivedDate, documentDate, eventEndDate, fiscalYearEnd }) {
+// Tính mốc và ngày hết hạn theo nhãn: kind = DATE | PERMANENT | UNDETERMINED.
+// Nhãn tính theo giây (chế độ demo): hết hạn tại thời điểm now + T giây (expiresAt, UTC); expiryDate là ngày theo giờ VN
+export function computeExpiry(label, { archivedDate, documentDate, eventEndDate, fiscalYearEnd, now = new Date() }) {
   if (!label) return { kind: 'UNDETERMINED', startDate: null, expiryDate: null };
   if (label.retentionType === 'PERMANENT') return { kind: 'PERMANENT', startDate: null, expiryDate: null };
+  if (label.retentionSeconds != null) {
+    const expiresAt = new Date(now.getTime() + Number(label.retentionSeconds) * 1000);
+    return { kind: 'DATE', startDate: archivedDate, expiryDate: todayVN(expiresAt), expiresAt, seconds: Number(label.retentionSeconds) };
+  }
   let startDate = null;
   if (label.startTrigger === 'ARCHIVED_DATE') startDate = archivedDate;
   else if (label.startTrigger === 'FISCAL_YEAR_END') startDate = fiscalYearEndFor(documentDate, fiscalYearEnd);

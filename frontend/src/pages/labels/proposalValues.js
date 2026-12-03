@@ -1,6 +1,7 @@
 export const FIELD_NAMES = {
   proposalType: 'Loại đề xuất', labelCode: 'Mã nhãn', groupCode: 'Nhóm hồ sơ', labelName: 'Tên nhãn',
-  legalBasis: 'Căn cứ pháp lý', retentionType: 'Kiểu thời hạn', retentionYears: 'Thời hạn T (năm)',
+  legalBasis: 'Căn cứ pháp lý', retentionType: 'Kiểu thời hạn', retentionUnit: 'Đơn vị thời hạn', retentionYears: 'Thời hạn T (năm)',
+  retentionSeconds: 'Thời hạn T (giây)',
   startTrigger: 'Mốc tính', eventName: 'Tên sự kiện', warningDays: 'Số ngày cảnh báo trước N',
   containsPersonalData: 'Có dữ liệu cá nhân', documentTypeCodes: 'Loại tài liệu áp dụng', proposalReason: 'Lý do đề xuất',
 }
@@ -10,6 +11,7 @@ export function versionValues(version) {
   const values = {}
   for (const name of Object.keys(FIELD_NAMES)) values[name] = version[name]
   values.documentTypeCodes = version.documentTypes
+  values.retentionUnit = version.retentionSeconds != null ? 'SECOND' : 'YEAR'
   return values
 }
 
@@ -24,8 +26,11 @@ export function proposalBody(values) {
   }
   if (proposalType === 'CREATE') body.groupCode = groupCode
   const fixed = values.retentionType === 'FIXED'
+  // Đơn vị giây chỉ có ở chế độ demo; mốc tính luôn là ngày lưu trữ
+  const bySeconds = fixed && values.retentionUnit === 'SECOND'
   return { ...body, labelName: values.labelName?.trim(), legalBasis, retentionType: values.retentionType,
-    retentionYears: fixed ? values.retentionYears : null, startTrigger: fixed ? values.startTrigger : null,
+    retentionYears: fixed && !bySeconds ? values.retentionYears : null, retentionSeconds: bySeconds ? values.retentionSeconds : null,
+    startTrigger: bySeconds ? 'ARCHIVED_DATE' : fixed ? values.startTrigger : null,
     eventName: fixed && values.startTrigger === 'EVENT_END' ? values.eventName?.trim() : null,
     warningDays: fixed ? values.warningDays : null, containsPersonalData: values.containsPersonalData,
     documentTypeCodes: values.documentTypeCodes }

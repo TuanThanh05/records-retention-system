@@ -20,7 +20,7 @@ function toGroup(r) {
 export function toType(r) {
   const label = r.label_code ? {
     code: r.label_code, versionNo: r.label_version_no, name: r.label_name, retentionType: r.retention_type,
-    retentionYears: r.retention_years, startTrigger: r.start_trigger, eventName: r.event_name,
+    retentionYears: r.retention_years, retentionSeconds: r.retention_seconds ?? null, startTrigger: r.start_trigger, eventName: r.event_name,
     warningDays: r.warning_days, containsPersonalData: Boolean(Number(r.contains_personal_data)),
   } : null;
   return {

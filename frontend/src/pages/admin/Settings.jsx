@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Alert, Button, Form, Input, InputNumber, Modal } from 'antd'
+import { Alert, App, Button, Card, Form, Input, InputNumber, Modal, Space, Switch } from 'antd'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { editSetting, listSettings } from '../../api/admin'
 import { MonoText } from '../../components/MonoText'
@@ -37,11 +37,45 @@ function SettingForm({ row, close }) {
     </Form></Modal>
 }
 
+// Tham số của chế độ demo: tách khỏi bảng chung, số giây chờ chỉ hiện khi đang bật
+const DEMO_KEYS = ['DEMO_MODE', 'DISPOSAL_WAIT_SECONDS']
+
+// Bật / tắt chế độ demo: bật thì nhãn được tính thời hạn theo giây và đợt hủy chờ theo giây.
+function DemoMode({ items, onEdit }) {
+  const cache = useQueryClient()
+  const { modal, message } = App.useApp()
+  const mode = items.find((s) => s.key === 'DEMO_MODE')
+  const wait = items.find((s) => s.key === 'DISPOSAL_WAIT_SECONDS')
+  const toggle = useMutation({ mutationFn: (on) => editSetting('DEMO_MODE', on ? 1 : 0),
+    onSuccess: () => Promise.all([cache.invalidateQueries({ queryKey: ['admin', 'settings'] }), cache.invalidateQueries({ queryKey: ['me'] })]),
+    onError: (e) => message.error(e.details?.[0]?.message ?? e.message) })
+  if (!mode) return null
+  const on = mode.value === 1
+  function change(next) {
+    modal.confirm({ title: next ? 'Bật chế độ demo?' : 'Tắt chế độ demo?', okText: next ? 'Bật' : 'Tắt', cancelText: 'Đóng',
+      content: next ? 'Trưởng phòng sẽ chọn được thời hạn nhãn theo giây; đợt hủy được phê duyệt sẽ chờ theo số giây bên dưới thay vì theo ngày. Chỉ dùng khi demo.'
+        : 'Thời hạn nhãn chỉ còn theo năm, thời gian chờ hủy theo ngày. Hồ sơ đã gắn nhãn theo giây vẫn giữ thời điểm hết hạn cũ.',
+      onOk: () => toggle.mutateAsync(next) })
+  }
+  return <Card size="small" title="Chế độ demo" style={{ marginBottom: 16 }}
+    extra={<Switch checked={on} loading={toggle.isPending} onChange={change} checkedChildren="Bật" unCheckedChildren="Tắt" />}>
+    {on ? <Space orientation="vertical" style={{ width: '100%' }}>
+      <Alert type="warning" title="Đang bật chế độ demo: thời hạn và thời gian chờ hủy có thể tính theo giây" />
+      {wait && <Space>
+        <span>{wait.description}: <strong>{wait.value} giây</strong> (giới hạn {wait.min}–{wait.max})</span>
+        <Button size="small" onClick={() => onEdit(wait)}>Sửa</Button>
+      </Space>}
+    </Space> : <span>Đang tắt: thời hạn nhãn chỉ theo năm, thời gian chờ hủy theo ngày.</span>}
+  </Card>
+}
+
 // Liệt kê tham số và mở hộp thoại sửa giá trị.
 export function Settings() {
   const [edit, setEdit] = useState(null)
   const query = useQuery({ queryKey: ['admin', 'settings'], queryFn: ({ signal }) => listSettings(signal) })
-  return <><QueryTable query={query} rows={query.data?.items ?? []} rowKey="key" columns={[
+  const items = query.data?.items ?? []
+  return <><DemoMode items={items} onEdit={setEdit} />
+    <QueryTable query={query} rows={items.filter((s) => !DEMO_KEYS.includes(s.key))} rowKey="key" columns={[
     { title: 'Tham số', dataIndex: 'description', render: (v, r) => <>{v}<br /><MonoText>{r.key}</MonoText></> },
     { title: 'Giá trị hiện tại', dataIndex: 'value', render: (v) => <strong>{v}</strong> },
     { title: 'Giới hạn', dataIndex: 'type', render: (v, r) => v === 'INTEGER' ? r.min + '–' + r.max : limits[v] },

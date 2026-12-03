@@ -19,6 +19,11 @@ export function formatDateTime(iso) {
   return iso ? dayjs(iso).tz('Asia/Ho_Chi_Minh').format('HH:mm DD/MM/YYYY') : '—'
 }
 
+// Hiển thị thời điểm đến từng giây (hồ sơ tính hạn theo giây ở chế độ demo).
+export function formatDateTimeSeconds(iso) {
+  return iso ? dayjs(iso).tz('Asia/Ho_Chi_Minh').format('HH:mm:ss DD/MM/YYYY') : '—'
+}
+
 // Hiển thị dung lượng theo đơn vị phù hợp.
 export function formatBytes(bytes) {
   if (!Number.isFinite(bytes) || bytes < 0) return '—'
@@ -35,6 +40,12 @@ export function formatBytes(bytes) {
 // Hiển thị thời gian tương đối của thông báo.
 export function fromNow(iso) {
   return dayjs(iso).fromNow()
+}
+
+// Hiển thị thời gian còn lại theo giây khi dưới 1 phút (chế độ demo).
+export function formatSecondsLeft(seconds) {
+  if (seconds <= 0) return 'Sắp đến giờ'
+  return seconds < 60 ? seconds + ' giây' : formatDuration(Math.ceil(seconds / 60))
 }
 
 // Hiển thị thời gian còn lại trước giờ hủy theo ngày, giờ hoặc phút.
@@ -54,6 +65,7 @@ export function retentionText(label) {
     ARCHIVED_DATE: 'ngày đưa vào lưu trữ', FISCAL_YEAR_END: 'cuối năm tài chính',
     EVENT_END: 'kết thúc sự kiện (' + label.eventName + ')',
   }
+  if (label.retentionSeconds != null) return label.retentionSeconds + ' giây – tính từ lúc duyệt lưu trữ (chế độ demo)'
   return label.retentionYears + ' năm – tính từ ' + triggers[label.startTrigger]
 }
 

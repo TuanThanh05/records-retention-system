@@ -3,6 +3,7 @@ import { withTx } from '../../core/tx.js';
 import { AppError } from '../../core/errors.js';
 import { notifyRole, notifyUsers } from '../../core/notify.js';
 import * as repo from './repo.js';
+import { isDemoMode } from '../../core/demo.js';
 
 const DEFAULT_WARNING_DAYS = 30;
 const parseJson = (v) => (typeof v === 'string' ? JSON.parse(v) : v);
@@ -14,7 +15,7 @@ const viewDepartment = (user, scope) => (scope === 'ALL' ? null : user.departmen
 
 // Tên hiển thị các trường khi so sánh phiên bản
 const FIELD_LABELS = {
-  labelName: 'Tên nhãn', retentionType: 'Kiểu thời hạn', retentionYears: 'Thời hạn T (năm)', startTrigger: 'Mốc tính',
+  labelName: 'Tên nhãn', retentionType: 'Kiểu thời hạn', retentionYears: 'Thời hạn T (năm)', retentionSeconds: 'Thời hạn T (giây, chế độ demo)', startTrigger: 'Mốc tính',
   eventName: 'Tên sự kiện', warningDays: 'Số ngày cảnh báo N', containsPersonalData: 'Có chứa dữ liệu cá nhân',
   legalBasis: 'Căn cứ pháp lý', documentTypes: 'Loại tài liệu áp dụng',
 };
@@ -24,6 +25,7 @@ function toVersion(v, types) {
   return {
     id: String(v.id), labelCode: v.label_code, groupCode: v.group_code, department: v.department_code, versionNo: v.version_no, proposalType: v.proposal_type,
     status: v.status, labelName: v.label_name, retentionType: v.retention_type, retentionYears: v.retention_years,
+    retentionSeconds: v.retention_seconds ?? null,
     startTrigger: v.start_trigger, eventName: v.event_name, warningDays: v.warning_days,
     containsPersonalData: Boolean(Number(v.contains_personal_data)), legalBasis: v.legal_basis, proposalReason: v.proposal_reason,
     documentTypes: types ?? parseJson(v.document_types) ?? [],
@@ -36,21 +38,33 @@ function toVersion(v, types) {
 
 // Chuẩn hóa luật lưu trữ: Vĩnh viễn thì bỏ T/mốc/N; có thời hạn thì N mặc định 30; không theo sự kiện thì bỏ tên sự kiện
 function normalizeRules(d) {
-  if (d.retentionType === 'PERMANENT') return { ...d, retentionYears: null, startTrigger: null, eventName: null, warningDays: null };
+  if (d.retentionType === 'PERMANENT') return { ...d, retentionYears: null, retentionSeconds: null, startTrigger: null, eventName: null, warningDays: null };
+  const bySeconds = d.retentionSeconds != null;
   return {
     ...d,
+    retentionYears: bySeconds ? null : d.retentionYears,
+    retentionSeconds: bySeconds ? d.retentionSeconds : null,
     warningDays: d.warningDays ?? DEFAULT_WARNING_DAYS,
     eventName: d.startTrigger === 'EVENT_END' ? (d.eventName?.trim() || null) : null,
   };
 }
 
-// Kiểm tra ràng buộc liên trường của BM02 phần B; trả về danh sách lỗi
-export function checkRules(d) {
+// Kiểm tra ràng buộc liên trường của BM02 phần B; trả về danh sách lỗi.
+// Thời hạn theo giây chỉ dùng khi bật chế độ demo (demo = true), mốc tính phải là ngày lưu trữ
+export function checkRules(d, { demo = false } = {}) {
   const e = [];
-  if (d.retentionType === 'FIXED') {
+  if (d.retentionType === 'FIXED' && d.retentionSeconds != null) {
+    if (!demo) e.push({ field: 'retentionSeconds', message: 'Thời hạn theo giây chỉ dùng khi Quản trị bật chế độ demo' });
+    else if (!Number.isInteger(d.retentionSeconds) || d.retentionSeconds < 1 || d.retentionSeconds > 86400) {
+      e.push({ field: 'retentionSeconds', message: 'Thời hạn T là số nguyên từ 1 đến 86.400 giây' });
+    }
+    if (d.startTrigger && d.startTrigger !== 'ARCHIVED_DATE') e.push({ field: 'startTrigger', message: 'Thời hạn theo giây thì mốc tính phải là ngày lưu trữ' });
+  } else if (d.retentionType === 'FIXED') {
     if (!Number.isInteger(d.retentionYears) || d.retentionYears < 1 || d.retentionYears > 100) {
       e.push({ field: 'retentionYears', message: 'Thời hạn T là số nguyên từ 1 đến 100 năm' });
     }
+  }
+  if (d.retentionType === 'FIXED') {
     if (!d.startTrigger) e.push({ field: 'startTrigger', message: 'Có thời hạn thì bắt buộc chọn mốc tính' });
     if (!Number.isInteger(d.warningDays) || d.warningDays < 1 || d.warningDays > 365) {
       e.push({ field: 'warningDays', message: 'Số ngày cảnh báo N từ 1 đến 365' });
@@ -58,6 +72,11 @@ export function checkRules(d) {
     if (d.startTrigger === 'EVENT_END' && !d.eventName) e.push({ field: 'eventName', message: 'Mốc tính Kết thúc sự kiện thì bắt buộc nhập tên sự kiện' });
   }
   return e;
+}
+
+// Kiểm tra luật có xét chế độ demo (chỉ đọc tham số khi luật dùng thời hạn theo giây)
+async function ruleErrorsOf(conn, d) {
+  return checkRules(d, { demo: d.retentionSeconds != null && await isDemoMode(conn) });
 }
 
 // Kiểm tra danh sách loại tài liệu: tồn tại, đang sử dụng, cùng nhóm nhãn, không nằm trong đề xuất khác chưa xử lý
@@ -91,7 +110,7 @@ async function revalidate(conn, v) {
     return [];
   }
   const rules = normalizeRules(fromRow(v));
-  const ruleErrors = checkRules(rules);
+  const ruleErrors = await ruleErrorsOf(conn, rules);
   if (ruleErrors.length) throw AppError.unprocessable('Luật lưu trữ không hợp lệ', ruleErrors);
   const types = await repo.getVersionTypes(conn, v.id);
   await checkTypes(conn, types.map((t) => t.code), v.group_id, v.id);
@@ -101,8 +120,8 @@ async function revalidate(conn, v) {
 // Đọc các trường luật từ dòng label_versions
 function fromRow(v) {
   return {
-    labelName: v.label_name, retentionType: v.retention_type, retentionYears: v.retention_years, startTrigger: v.start_trigger,
-    eventName: v.event_name, warningDays: v.warning_days, containsPersonalData: Boolean(Number(v.contains_personal_data)),
+    labelName: v.label_name, retentionType: v.retention_type, retentionYears: v.retention_years, retentionSeconds: v.retention_seconds ?? null,
+    startTrigger: v.start_trigger, eventName: v.event_name, warningDays: v.warning_days, containsPersonalData: Boolean(Number(v.contains_personal_data)),
     legalBasis: v.legal_basis, proposalReason: v.proposal_reason,
   };
 }
@@ -126,7 +145,7 @@ export async function createProposal(actor, user, body) {
       const [[g]] = await conn.query('SELECT id, status, department_id FROM record_groups WHERE code = ?', [body.groupCode]);
       if (!g || g.status !== 'ACTIVE' || !sameId(g.department_id, user.departmentId)) throw AppError.unprocessable('Nhóm hồ sơ không tồn tại hoặc đã ngừng sử dụng', [{ field: 'groupCode', message: `Không có nhóm đang sử dụng mã ${body.groupCode}` }]);
       rules = normalizeRules(body);
-      const ruleErrors = checkRules(rules);
+      const ruleErrors = await ruleErrorsOf(conn, rules);
       if (ruleErrors.length) throw AppError.unprocessable('Luật lưu trữ không hợp lệ', ruleErrors);
       typeRows = await checkTypes(conn, body.documentTypeCodes, g.id, null);
       const id = await repo.insertLabel(conn, { code: body.labelCode, name: body.labelName, groupId: g.id, createdBy: actor.userId });
@@ -139,7 +158,7 @@ export async function createProposal(actor, user, body) {
       if (!active) throw AppError.conflict('Nhãn chưa có phiên bản hiệu lực');
       if (body.proposalType === 'UPDATE') {
         rules = normalizeRules(body);
-        const ruleErrors = checkRules(rules);
+        const ruleErrors = await ruleErrorsOf(conn, rules);
         if (ruleErrors.length) throw AppError.unprocessable('Luật lưu trữ không hợp lệ', ruleErrors);
         typeRows = await checkTypes(conn, body.documentTypeCodes, label.group_id, null);
       } else {
@@ -175,7 +194,7 @@ export async function updateProposal(actor, id, changes) {
 
     const { documentTypeCodes, ...ruleChanges } = changes;
     const merged = normalizeRules({ ...fromRow(v), ...ruleChanges });
-    const ruleErrors = checkRules(merged);
+    const ruleErrors = await ruleErrorsOf(conn, merged);
     if (ruleErrors.length) throw AppError.unprocessable('Luật lưu trữ không hợp lệ', ruleErrors);
     await repo.updateVersionFields(conn, id, merged);
 
@@ -229,10 +248,16 @@ export async function withdrawProposal(actor, id) {
 
 // ---------- So sánh, cảnh báo rút ngắn (5.4 chức năng 4) ----------
 
+// Thời hạn quy ra giây để so sánh (năm tính 365 ngày; thời hạn theo giây chỉ có ở chế độ demo)
+const periodSeconds = (v) => (v.retention_seconds != null ? Number(v.retention_seconds) : Number(v.retention_years) * 365 * 86400);
+// Thời hạn dạng chữ: "Vĩnh viễn", "10 năm", "30 giây"
+const periodText = (v) => (v.retention_type === 'PERMANENT' ? 'Vĩnh viễn'
+  : v.retention_seconds != null ? `${v.retention_seconds} giây` : `${v.retention_years} năm`);
+
 // a có thời hạn dài hơn b không (Vĩnh viễn dài nhất)
 function isLonger(a, b) {
   if (a.retention_type === 'PERMANENT') return b.retention_type === 'FIXED';
-  return b.retention_type === 'FIXED' && a.retention_years > b.retention_years;
+  return b.retention_type === 'FIXED' && periodSeconds(a) > periodSeconds(b);
 }
 
 // So sánh từng trường giữa hai phiên bản; trả về các trường khác nhau (giá trị cũ, mới)
@@ -255,8 +280,7 @@ async function shorteningWarnings(conn, v, typeRows, active) {
   if (active && v.proposal_type === 'UPDATE') {
     if (isLonger(active, v)) {
       warnings.push({ code: 'SHORTENED_PERIOD', message: 'Rút ngắn thời hạn: thời hạn mới ngắn hơn phiên bản đang hiệu lực',
-        old: active.retention_type === 'PERMANENT' ? 'Vĩnh viễn' : `${active.retention_years} năm`,
-        new: v.retention_type === 'PERMANENT' ? 'Vĩnh viễn' : `${v.retention_years} năm`,
+        old: periodText(active), new: periodText(v),
         affectedRecords: await repo.countStoredRecordsOfTypes(conn, typeIds) });
     }
     if (active.retention_type === 'FIXED' && v.retention_type === 'FIXED' && active.start_trigger !== v.start_trigger) {
@@ -268,7 +292,7 @@ async function shorteningWarnings(conn, v, typeRows, active) {
   if (moved.length) {
     warnings.push({ code: 'TYPE_MOVED_FROM_LONGER', message: 'Rút ngắn thời hạn: loại tài liệu được chuyển từ nhãn có thời hạn dài hơn',
       types: moved.map((m) => ({ documentType: m.type_code, fromLabel: m.label_code,
-        fromPeriod: m.retention_type === 'PERMANENT' ? 'Vĩnh viễn' : `${m.retention_years} năm` })),
+        fromPeriod: periodText(m) })),
       affectedRecords: await repo.countStoredRecordsOfTypes(conn, moved.map((m) => m.type_id)) });
   }
   return warnings;
@@ -356,7 +380,7 @@ export async function listLabels(user, scope) {
   return (await repo.listLabels(viewDepartment(user, scope))).map((r) => ({
     code: r.code, name: r.name, group: { code: r.group_code, name: r.group_name }, department: { code: r.department_code, name: r.department_name },
     active: r.active_id ? {
-      versionNo: r.active_no, retentionType: r.retention_type, retentionYears: r.retention_years, startTrigger: r.start_trigger,
+      versionNo: r.active_no, retentionType: r.retention_type, retentionYears: r.retention_years, retentionSeconds: r.retention_seconds ?? null, startTrigger: r.start_trigger,
       eventName: r.event_name, warningDays: r.warning_days, containsPersonalData: Boolean(Number(r.contains_personal_data)),
       effectiveAt: r.effective_at,
     } : null,

@@ -3,6 +3,7 @@ import { withTx } from '../../core/tx.js';
 import { AppError } from '../../core/errors.js';
 import { todayVN } from '../../core/time.js';
 import { getSettings } from '../../core/settings.js';
+import { isDemoMode } from '../../core/demo.js';
 import { notifyRole, notifyUsers, notifyDepartmentHead } from '../../core/notify.js';
 import { computeExpiry } from './retention.js';
 import * as repo from './repo.js';
@@ -109,15 +110,21 @@ export async function approveRecord(actor, user, code) {
     await requireApprover(conn, user, r);
     const t = await typeOf(conn, r);
     if (t.status !== 'ACTIVE' || !t.label_version_id) throw AppError.conflict(`Loại tài liệu ${t.code} không còn nhãn đang hiệu lực; chưa duyệt được`);
+    if (t.retention_seconds != null && !(await isDemoMode(conn))) {
+      throw AppError.conflict(`Nhãn ${t.label_code} tính thời hạn theo giây, chỉ dùng khi bật chế độ demo`);
+    }
     const { FISCAL_YEAR_END } = await getSettings(conn, ['FISCAL_YEAR_END']);
-    const exp = computeExpiry({ retentionType: t.retention_type, retentionYears: t.retention_years, startTrigger: t.start_trigger },
+    const exp = computeExpiry({ retentionType: t.retention_type, retentionYears: t.retention_years, retentionSeconds: t.retention_seconds,
+      startTrigger: t.start_trigger },
       { archivedDate: todayVN(), documentDate: r.document_date, eventEndDate: r.event_end_date, fiscalYearEnd: FISCAL_YEAR_END });
     await repo.setRecordStatus(conn, r.id, 'ARCHIVED', {
       label_version_id: t.label_version_id, retention_start_date: exp.startDate, expiry_date: exp.expiryDate,
+      ...(exp.expiresAt && { expires_at: exp.expiresAt }),
       archive_approved_by: user.id, archive_approved_at: 'NOW',
     });
     await audit({ action: 'RECORD_ARCHIVE_APPROVE', objectType: 'RECORD', objectCode: code, details: {
       label: t.label_code, labelVersionNo: t.version_no, expiryKind: exp.kind, retentionStartDate: exp.startDate, expiryDate: exp.expiryDate,
+      ...(exp.expiresAt && { expiresAt: exp.expiresAt.toISOString(), demoMode: true }),
     } });
     await notifyUsers(conn, [r.created_by], { type: 'REVIEW_RESULT', objectType: 'RECORD', objectCode: code,
       message: `Hồ sơ ${code} đã được duyệt lưu trữ` });

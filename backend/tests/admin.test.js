@@ -309,9 +309,10 @@ describe('Tham số hệ thống (BM22)', () => {
     await api().patch('/api/admin/settings/BACKUP_RETENTION_DAYS', { value: 30 });
   });
 
-  it('liệt kê đủ 11 tham số kèm khoảng cho phép', async () => {
+  it('liệt kê đủ 13 tham số kèm khoảng cho phép', async () => {
     const r = await api().get('/api/admin/settings');
-    expect(r.body.items).toHaveLength(11);
+    expect(r.body.items).toHaveLength(13);
+    expect(r.body.items.find((s) => s.key === 'DEMO_MODE')).toMatchObject({ type: 'INTEGER', value: 0, min: 0, max: 1 });
     expect(r.body.items.find((s) => s.key === 'DISPOSAL_WAIT_DAYS')).toMatchObject({ type: 'INTEGER', min: 1, max: 30 });
   });
 

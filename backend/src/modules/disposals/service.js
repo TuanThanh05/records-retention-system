@@ -4,6 +4,7 @@ import { AppError } from '../../core/errors.js';
 import { nextCode } from '../../core/codes.js';
 import { formatDateVN, formatDateTimeVN } from '../../core/time.js';
 import { getSettings } from '../../core/settings.js';
+import { isDemoMode } from '../../core/demo.js';
 import { notifyUsers, notifyRole, notifyDepartmentHead, departmentHeads } from '../../core/notify.js';
 import { certificateOf } from '../certificates/service.js';
 import { exportTable } from '../../core/exporter.js';
@@ -182,17 +183,19 @@ async function notifyCreatorAndHead(conn, b, payload) {
   if (head !== String(b.created_by)) await notifyDepartmentHead(conn, b.department_id, payload);
 }
 
-// Phê duyệt đợt: thời điểm hủy dự kiến = lúc duyệt + DISPOSAL_WAIT_DAYS
+// Phê duyệt đợt: thời điểm hủy dự kiến = lúc duyệt + DISPOSAL_WAIT_DAYS ngày (chế độ demo: + DISPOSAL_WAIT_SECONDS giây)
 export async function approveBatch(actor, user, code, { comment }) {
   await withTx(actor, async ({ conn, audit }) => {
     const b = await lockDirector(conn, user, code, 'PENDING_APPROVAL');
-    const { DISPOSAL_WAIT_DAYS } = await getSettings(conn, ['DISPOSAL_WAIT_DAYS']);
+    const demo = await isDemoMode(conn);
+    const { DISPOSAL_WAIT_DAYS, DISPOSAL_WAIT_SECONDS } = await getSettings(conn, ['DISPOSAL_WAIT_DAYS', 'DISPOSAL_WAIT_SECONDS']);
     await conn.query(
       `UPDATE disposal_batches SET status = 'APPROVED', approver_id = ?, approved_at = UTC_TIMESTAMP(3), approval_comment = ?,
-         scheduled_at = UTC_TIMESTAMP(3) + INTERVAL ? DAY WHERE id = ?`, [user.id, comment ?? null, DISPOSAL_WAIT_DAYS, b.id]);
+         scheduled_at = UTC_TIMESTAMP(3) + INTERVAL ? ${demo ? 'SECOND' : 'DAY'} WHERE id = ?`,
+      [user.id, comment ?? null, demo ? DISPOSAL_WAIT_SECONDS : DISPOSAL_WAIT_DAYS, b.id]);
     const [[{ scheduled_at: at }]] = await conn.query('SELECT scheduled_at FROM disposal_batches WHERE id = ?', [b.id]);
     await audit({ action: 'DISPOSAL_BATCH_APPROVE', objectType: 'DISPOSAL_BATCH', objectCode: code,
-      details: { comment: comment ?? null, scheduledAt: at, waitDays: DISPOSAL_WAIT_DAYS } });
+      details: { comment: comment ?? null, scheduledAt: at, ...(demo ? { waitSeconds: DISPOSAL_WAIT_SECONDS, demoMode: true } : { waitDays: DISPOSAL_WAIT_DAYS }) } });
     const vn = new Date(new Date(at).getTime() + 7 * 3600_000).toISOString();
     await notifyCreatorAndHead(conn, b, { type: 'REVIEW_RESULT', objectType: 'DISPOSAL_BATCH', objectCode: code,
       message: `Đợt hủy ${code} đã được phê duyệt; dự kiến thực hiện hủy ${vn.slice(11, 16)} ngày ${formatDateVN(vn.slice(0, 10))}` });

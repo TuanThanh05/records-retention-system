@@ -4,7 +4,7 @@
 export async function findTypeWithLabel(conn, code) {
   const [[row]] = await conn.query(
     `SELECT t.id, t.code, t.name, t.status, g.code AS group_code, g.name AS group_name, g.department_id,
-            v.id AS label_version_id, l.code AS label_code, v.version_no, v.label_name, v.retention_type, v.retention_years,
+            v.id AS label_version_id, l.code AS label_code, v.version_no, v.label_name, v.retention_type, v.retention_years, v.retention_seconds,
             v.start_trigger, v.event_name, v.warning_days, v.contains_personal_data
      FROM document_types t JOIN record_groups g ON g.id = t.group_id
      LEFT JOIN label_versions v ON v.id = t.current_label_version_id AND v.status = 'ACTIVE'
@@ -45,6 +45,7 @@ export async function getRecordDetail(conn, code) {
             COALESCE(av.version_no, cv.version_no) AS lv_version_no, COALESCE(av.label_name, cv.label_name) AS lv_label_name,
             COALESCE(av.retention_type, cv.retention_type) AS lv_retention_type,
             COALESCE(av.retention_years, cv.retention_years) AS lv_retention_years,
+            IF(av.id IS NOT NULL, av.retention_seconds, cv.retention_seconds) AS lv_retention_seconds,
             COALESCE(av.start_trigger, cv.start_trigger) AS lv_start_trigger, COALESCE(av.event_name, cv.event_name) AS lv_event_name,
             COALESCE(av.contains_personal_data, cv.contains_personal_data) AS lv_personal, (av.id IS NOT NULL) AS lv_applied
      FROM records r JOIN document_types t ON t.id = r.document_type_id JOIN record_groups g ON g.id = t.group_id
@@ -229,7 +230,7 @@ export async function searchRecords(conn, { scopeSql, scopeParams, filters, sort
   const order = { createdAt: 'r.created_at', expiryDate: 'r.expiry_date', code: 'r.code' }[sort.by];
   const [[{ total }]] = await conn.query(`SELECT COUNT(*) AS total ${from} ${whereSql}`, params);
   const [rows] = await conn.query(
-    `SELECT r.code, r.title, r.status, r.validity, r.is_on_hold, r.document_date, r.expiry_date, r.created_at, r.label_version_id,
+    `SELECT r.code, r.title, r.status, r.validity, r.is_on_hold, r.document_date, r.expiry_date, r.expires_at, r.created_at, r.label_version_id,
             v.retention_type, t.code AS type_code, t.name AS type_name, g.code AS group_code, g.name AS group_name,
             d.code AS department_code, u.email AS created_by_email, l.code AS label_code, v.version_no AS label_version_no
      ${from} ${whereSql} ORDER BY ${order} ${sort.dir === 'asc' ? 'ASC' : 'DESC'}, r.id DESC LIMIT ? OFFSET ?`,

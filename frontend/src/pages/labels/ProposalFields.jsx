@@ -1,6 +1,7 @@
 import { Alert, Form, Input, InputNumber, Radio, Select, Switch } from 'antd'
 import { useQuery } from '@tanstack/react-query'
 import { listDocumentTypes } from '../../api/catalog'
+import { useAuth } from '../../auth/AuthProvider'
 import { LABEL_VN } from '../../utils/labels'
 import { FIELD_NAMES } from './proposalValues'
 
@@ -10,6 +11,11 @@ const required = { required: true, message: 'Vui lòng nhập hoặc chọn giá
 export function RuleFields({ form, groupCode, labelCode }) {
   const retention = Form.useWatch('retentionType', form)
   const trigger = Form.useWatch('startTrigger', form)
+  const unit = Form.useWatch('retentionUnit', form)
+  const { me } = useAuth()
+  // Chế độ demo (Quản trị bật): cho chọn thêm đơn vị giây; đề xuất cũ đang theo giây vẫn hiện để sửa về năm
+  const showUnit = me?.demoMode || unit === 'SECOND'
+  const bySeconds = unit === 'SECOND'
   const params = { groupCode, status: 'ACTIVE' }
   const types = useQuery({ queryKey: ['catalog', 'types', params], enabled: !!groupCode,
     queryFn: ({ signal }) => listDocumentTypes(params, signal) })
@@ -25,11 +31,19 @@ export function RuleFields({ form, groupCode, labelCode }) {
       }} options={['FIXED','PERMANENT'].map((value) => ({ value, label: LABEL_VN[value] }))} />
     </Form.Item>
     {retention === 'FIXED' && <>
-      <Form.Item name="retentionYears" label={FIELD_NAMES.retentionYears} rules={[{ ...required, type: 'integer', min: 1, max: 100, message: 'Nhập số năm từ 1 đến 100' }]}>
-        <InputNumber min={1} max={100} precision={0} /></Form.Item>
+      {showUnit && <Form.Item name="retentionUnit" label={FIELD_NAMES.retentionUnit}
+        extra={bySeconds ? 'Chế độ demo: hồ sơ hết hạn sau T giây kể từ lúc được duyệt lưu trữ' : undefined}>
+        <Radio.Group onChange={(e) => { if (e.target.value === 'SECOND') form.setFieldValue('startTrigger', 'ARCHIVED_DATE') }}
+          options={[{ value: 'YEAR', label: 'Năm' }, { value: 'SECOND', label: 'Giây (chế độ demo)', disabled: !me?.demoMode }]} />
+      </Form.Item>}
+      {bySeconds
+        ? <Form.Item name="retentionSeconds" label={FIELD_NAMES.retentionSeconds} rules={[{ ...required, type: 'integer', min: 1, max: 86400, message: 'Nhập số giây từ 1 đến 86.400' }]}>
+          <InputNumber min={1} max={86400} precision={0} /></Form.Item>
+        : <Form.Item name="retentionYears" label={FIELD_NAMES.retentionYears} rules={[{ ...required, type: 'integer', min: 1, max: 100, message: 'Nhập số năm từ 1 đến 100' }]}>
+          <InputNumber min={1} max={100} precision={0} /></Form.Item>}
       <Form.Item name="startTrigger" label="Mốc tính" rules={[required]}>
-        <Select options={['ARCHIVED_DATE','FISCAL_YEAR_END','EVENT_END'].map((value) => ({ value, label: LABEL_VN[value] }))} /></Form.Item>
-      {trigger === 'EVENT_END' && <Form.Item name="eventName" label="Tên sự kiện" rules={[{ ...required, whitespace: true }]}>
+        <Select disabled={bySeconds} options={['ARCHIVED_DATE','FISCAL_YEAR_END','EVENT_END'].map((value) => ({ value, label: LABEL_VN[value] }))} /></Form.Item>
+      {!bySeconds && trigger === 'EVENT_END' && <Form.Item name="eventName" label="Tên sự kiện" rules={[{ ...required, whitespace: true }]}>
         <Input maxLength={100} /></Form.Item>}
       <Form.Item name="warningDays" label={FIELD_NAMES.warningDays} rules={[{ ...required, type: 'integer', min: 1, max: 365, message: 'Nhập số ngày từ 1 đến 365' }]}>
         <InputNumber min={1} max={365} precision={0} /></Form.Item>
