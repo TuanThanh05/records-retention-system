@@ -127,7 +127,7 @@ describe('Job quét hạn (QT3.1 nhánh B)', () => {
     await tick();
     const [[{ n }]] = await pool.query(
       `SELECT COUNT(*) AS n FROM job_runs WHERE job_name = 'EXPIRY_SCAN' AND run_type = 'SCHEDULED' AND result <> 'SKIPPED'
-         AND started_at >= TIMESTAMP(?) - INTERVAL 7 HOUR`, [today]);
+         AND (note IS NULL OR note NOT LIKE 'Chế độ demo%') AND started_at >= TIMESTAMP(?) - INTERVAL 7 HOUR`, [today]);
     expect(Number(n)).toBe(1);
   });
 

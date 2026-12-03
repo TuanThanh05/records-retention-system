@@ -12,7 +12,7 @@ import { ProposalError, RuleFields, ReasonFields } from './ProposalFields'
 import { FIELD_NAMES, proposalBody, versionValues } from './proposalValues'
 
 const TYPES = ['CREATE','UPDATE','DEACTIVATE']
-const DEFAULT_RULES = { retentionType: 'FIXED', warningDays: 30, containsPersonalData: false, documentTypeCodes: [] }
+const DEFAULT_RULES = { retentionType: 'FIXED', retentionUnit: 'YEAR', warningDays: 30, containsPersonalData: false, documentTypeCodes: [] }
 const identityFields = ['proposalType','labelCode','groupCode']
 const reasonFields = ['legalBasis','proposalReason']
 
@@ -92,7 +92,7 @@ export function ProposalCreate() {
       </section>
       {!deactivate && <section hidden={step !== 1}><RuleFields form={form} groupCode={create ? values.groupCode : active?.groupCode} labelCode={code} /></section>}
       <section hidden={step !== 2}><ReasonFields legalRequired={!deactivate} />
-        <Descriptions title="Tóm tắt đề xuất" column={{ xs: 1, sm: 2 }} items={Object.entries(summary).map(([name, value]) => ({
+        <Descriptions title="Tóm tắt đề xuất" column={{ xs: 1, sm: 2 }} items={Object.entries(summary).filter(([name, value]) => name !== 'retentionSeconds' || value != null).map(([name, value]) => ({
           key: name, label: FIELD_NAMES[name], children: name === 'proposalType' ? PROPOSAL_VN[value] : displayValue(value),
         }))} /></section>
       <ProposalError error={save.error} />

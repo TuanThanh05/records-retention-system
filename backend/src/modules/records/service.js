@@ -80,7 +80,8 @@ function checkDates(type, { documentDate, eventEndDate }) {
 function labelRule(row, prefix = '') {
   const get = (k) => row[`${prefix}${k}`];
   if (!get('retention_type')) return null;
-  return { retentionType: get('retention_type'), retentionYears: get('retention_years'), startTrigger: get('start_trigger') };
+  return { retentionType: get('retention_type'), retentionYears: get('retention_years'), retentionSeconds: get('retention_seconds') ?? null,
+    startTrigger: get('start_trigger') };
 }
 
 // Hạn lưu trữ dự kiến (5.1 chức năng 7) cho một loại tài liệu và các ngày khai báo
@@ -96,7 +97,7 @@ export async function previewExpiry(user, { documentTypeCode, documentDate, even
   const t = await requireUsableType(pool, documentTypeCode, user.departmentId);
   return {
     label: { code: t.label_code, versionNo: t.version_no, name: t.label_name, retentionType: t.retention_type,
-      retentionYears: t.retention_years, startTrigger: t.start_trigger, eventName: t.event_name },
+      retentionYears: t.retention_years, retentionSeconds: t.retention_seconds ?? null, startTrigger: t.start_trigger, eventName: t.event_name },
     expected: await expectedExpiry(pool, labelRule(t), { documentDate, eventEndDate }),
   };
 }
@@ -192,7 +193,7 @@ export async function loadRecordDetail(conn, code) {
   let expiry;
   if (d.label_version_id) {
     expiry = d.lv_retention_type === 'PERMANENT' ? { kind: 'PERMANENT', startDate: null, expiryDate: null }
-      : d.expiry_date ? { kind: 'DATE', startDate: d.retention_start_date, expiryDate: d.expiry_date }
+      : d.expiry_date ? { kind: 'DATE', startDate: d.retention_start_date, expiryDate: d.expiry_date, expiresAt: d.expires_at ?? null }
         : { kind: 'UNDETERMINED', startDate: null, expiryDate: null };
     expiry.official = true;
   } else {
@@ -358,7 +359,7 @@ export async function searchRecords(user, scope, q) {
       code: r.code, title: r.title, status: r.status, validity: r.validity, isOnHold: Boolean(Number(r.is_on_hold)),
       documentDate: r.document_date, createdAt: r.created_at,
       expiry: !r.label_version_id ? null : r.retention_type === 'PERMANENT' ? { kind: 'PERMANENT' }
-        : r.expiry_date ? { kind: 'DATE', expiryDate: r.expiry_date } : { kind: 'UNDETERMINED' },
+        : r.expiry_date ? { kind: 'DATE', expiryDate: r.expiry_date, expiresAt: r.expires_at ?? null } : { kind: 'UNDETERMINED' },
       documentType: { code: r.type_code, name: r.type_name }, group: { code: r.group_code, name: r.group_name },
       department: r.department_code, createdBy: r.created_by_email,
       label: r.label_code ? { code: r.label_code, versionNo: r.label_version_no } : null,

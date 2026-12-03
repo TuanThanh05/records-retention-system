@@ -34,7 +34,7 @@ export async function reviewExtension(conn, id, { status, reviewedBy, comment })
 
 // Hồ sơ về Lưu trữ với ngày hết hạn mới, xóa dấu đã cảnh báo
 export async function applyExtension(conn, recordId, newExpiryDate) {
-  await conn.query("UPDATE records SET status = 'ARCHIVED', expiry_date = ?, is_warned = FALSE WHERE id = ?", [newExpiryDate, recordId]);
+  await conn.query("UPDATE records SET status = 'ARCHIVED', expiry_date = ?, expires_at = NULL, is_warned = FALSE WHERE id = ?", [newExpiryDate, recordId]);
 }
 
 // Danh sách đề xuất có lọc; departmentId khác null thì chỉ phòng đó

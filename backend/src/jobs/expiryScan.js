@@ -5,23 +5,37 @@ import { logger } from '../core/logger.js';
 import { notifyUsers, notifyDepartmentHead } from '../core/notify.js';
 import { runJob } from './runner.js';
 
+// Ghi chú đầu dòng job_runs của lần quét do chế độ demo gọi (không tính là lần quét hằng ngày)
+export const DEMO_NOTE = 'Chế độ demo';
+
 // Quét hạn hằng ngày (QT3.1 nhánh B): đến hạn → Hết hạn; còn ≤ N ngày và chưa cảnh báo → cảnh báo; gửi thông báo tổng hợp
-export function runExpiryScan({ runType = 'SCHEDULED', triggeredBy = null } = {}) {
-  return runJob('EXPIRY_SCAN', { runType, triggeredBy }, () => scan(todayVN()));
+export function runExpiryScan({ runType = 'SCHEDULED', triggeredBy = null, demo = false } = {}) {
+  return runJob('EXPIRY_SCAN', { runType, triggeredBy }, async () => {
+    const out = await scan(todayVN());
+    return demo ? { ...out, note: `${DEMO_NOTE}; ${out.note}` } : out;
+  });
 }
+
+// Điều kiện "đã đến hạn": theo ngày; hồ sơ gắn nhãn tính theo giây (chế độ demo) thì theo thời điểm hết hạn
+const DUE = `status = 'ARCHIVED' AND expiry_date IS NOT NULL AND expiry_date <= ? AND (expires_at IS NULL OR expires_at <= UTC_TIMESTAMP(3))`;
 
 // Hồ sơ Lưu trữ đã đến hạn (hồ sơ phong tỏa vẫn chuyển Hết hạn; phong tỏa chỉ chặn hủy)
 async function dueRecords(today) {
-  const [rows] = await pool.query(
-    `SELECT id, code FROM records WHERE status = 'ARCHIVED' AND expiry_date IS NOT NULL AND expiry_date <= ? ORDER BY expiry_date, id`, [today]);
+  const [rows] = await pool.query(`SELECT id, code FROM records WHERE ${DUE} ORDER BY expiry_date, id`, [today]);
   return rows;
+}
+
+// Có hồ sơ tính hạn theo giây đã đến hạn không (bộ hẹn giờ gọi mỗi lần chạy khi bật chế độ demo)
+export async function hasDueDemoRecords(now = new Date()) {
+  const [[row]] = await pool.query(`SELECT COUNT(*) AS n FROM records WHERE expires_at IS NOT NULL AND ${DUE}`, [todayVN(now)]);
+  return Number(row.n) > 0;
 }
 
 // Hồ sơ Lưu trữ còn không quá N ngày (N = số ngày cảnh báo của phiên bản nhãn) và chưa được cảnh báo
 async function warnRecords(today) {
   const [rows] = await pool.query(
     `SELECT r.id, r.code FROM records r JOIN label_versions v ON v.id = r.label_version_id
-     WHERE r.status = 'ARCHIVED' AND NOT r.is_warned AND r.expiry_date > ? AND DATEDIFF(r.expiry_date, ?) <= v.warning_days
+     WHERE r.status = 'ARCHIVED' AND NOT r.is_warned AND r.expires_at IS NULL AND r.expiry_date > ? AND DATEDIFF(r.expiry_date, ?) <= v.warning_days
      ORDER BY r.expiry_date, r.id`, [today, today]);
   return rows;
 }
@@ -52,9 +66,9 @@ async function scan(today) {
     const [[r]] = await conn.query(
       `SELECT r.*, d.code AS department_code FROM records r JOIN departments d ON d.id = r.department_id
        WHERE r.id = ? FOR UPDATE OF r`, [id]);
-    if (r.status !== 'ARCHIVED' || !r.expiry_date || r.expiry_date > today) return false;
+    if (r.status !== 'ARCHIVED' || !r.expiry_date || r.expiry_date > today || (r.expires_at && new Date(r.expires_at) > new Date())) return false;
     await conn.query("UPDATE records SET status = 'EXPIRED' WHERE id = ?", [id]);
-    await audit({ action: 'RECORD_EXPIRE', objectType: 'RECORD', objectCode: r.code, details: { expiryDate: r.expiry_date, isOnHold: Boolean(Number(r.is_on_hold)) } });
+    await audit({ action: 'RECORD_EXPIRE', objectType: 'RECORD', objectCode: r.code, details: { expiryDate: r.expiry_date, ...(r.expires_at && { expiresAt: r.expires_at }), isOnHold: Boolean(Number(r.is_on_hold)) } });
     await notifyUsers(conn, [r.created_by], { type: 'EXPIRY_WARNING', objectType: 'RECORD', objectCode: r.code,
       message: `Hồ sơ ${r.code} đã hết hạn lưu trữ ngày ${formatDateVN(r.expiry_date)}` });
     tally(r, 'expired');

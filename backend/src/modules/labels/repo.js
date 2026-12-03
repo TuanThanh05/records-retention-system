@@ -47,10 +47,10 @@ export async function nextVersionNo(conn, labelId) {
 // Thêm phiên bản ở trạng thái Nháp
 export async function insertVersion(conn, d) {
   const [res] = await conn.query(
-    `INSERT INTO label_versions (label_id, version_no, proposal_type, label_name, retention_type, retention_years, start_trigger,
+    `INSERT INTO label_versions (label_id, version_no, proposal_type, label_name, retention_type, retention_years, retention_seconds, start_trigger,
        event_name, warning_days, contains_personal_data, legal_basis, proposal_reason, created_by)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [d.labelId, d.versionNo, d.proposalType, d.labelName, d.retentionType, d.retentionYears, d.startTrigger, d.eventName,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [d.labelId, d.versionNo, d.proposalType, d.labelName, d.retentionType, d.retentionYears, d.retentionSeconds ?? null, d.startTrigger, d.eventName,
       d.warningDays, d.containsPersonalData, d.legalBasis, d.proposalReason, d.createdBy]);
   return String(res.insertId);
 }
@@ -70,9 +70,9 @@ export async function getVersionByNo(conn, labelId, versionNo) {
 // Lưu các trường luật của phiên bản Nháp
 export async function updateVersionFields(conn, id, d) {
   await conn.query(
-    `UPDATE label_versions SET label_name = ?, retention_type = ?, retention_years = ?, start_trigger = ?, event_name = ?,
+    `UPDATE label_versions SET label_name = ?, retention_type = ?, retention_years = ?, retention_seconds = ?, start_trigger = ?, event_name = ?,
        warning_days = ?, contains_personal_data = ?, legal_basis = ?, proposal_reason = ? WHERE id = ?`,
-    [d.labelName, d.retentionType, d.retentionYears, d.startTrigger, d.eventName, d.warningDays, d.containsPersonalData,
+    [d.labelName, d.retentionType, d.retentionYears, d.retentionSeconds ?? null, d.startTrigger, d.eventName, d.warningDays, d.containsPersonalData,
       d.legalBasis, d.proposalReason, id]);
 }
 
@@ -147,7 +147,7 @@ export async function currentVersionsOfTypes(conn, typeIds) {
   if (!typeIds.length) return [];
   const [rows] = await conn.query(
     `SELECT t.id AS type_id, t.code AS type_code, v.id AS version_id, v.label_id, l.code AS label_code,
-            v.retention_type, v.retention_years
+            v.retention_type, v.retention_years, v.retention_seconds
      FROM document_types t JOIN label_versions v ON v.id = t.current_label_version_id AND v.status = 'ACTIVE'
      JOIN retention_labels l ON l.id = v.label_id WHERE t.id IN (?)`, [typeIds]);
   return rows;
@@ -165,7 +165,7 @@ export async function countStoredRecordsOfTypes(conn, typeIds) {
 export async function listLabels(departmentId) {
   const [rows] = await pool.query(
     `SELECT l.id, l.code, l.name, g.code AS group_code, g.name AS group_name, d.code AS department_code, d.name AS department_name,
-            v.id AS active_id, v.version_no AS active_no, v.retention_type, v.retention_years, v.start_trigger, v.event_name,
+            v.id AS active_id, v.version_no AS active_no, v.retention_type, v.retention_years, v.retention_seconds, v.start_trigger, v.event_name,
             v.warning_days, v.contains_personal_data, v.effective_at,
             o.id AS open_id, o.version_no AS open_no, o.status AS open_status, o.proposal_type AS open_type,
             (SELECT JSON_ARRAYAGG(t.code) FROM document_types t WHERE t.current_label_version_id = v.id) AS document_types

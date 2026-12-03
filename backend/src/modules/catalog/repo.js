@@ -48,7 +48,7 @@ export async function countActiveLabelsInGroup(conn, groupId) {
 
 const TYPE_COLUMNS = `t.code, t.name, t.description, t.status, t.created_at, g.code AS group_code, g.name AS group_name,
   g.department_id, d.code AS department_code, d.name AS department_name,
-  l.code AS label_code, v.version_no AS label_version_no, v.label_name, v.retention_type, v.retention_years,
+  l.code AS label_code, v.version_no AS label_version_no, v.label_name, v.retention_type, v.retention_years, v.retention_seconds,
   v.start_trigger, v.event_name, v.warning_days, v.contains_personal_data`;
 const TYPE_FROM = `FROM document_types t JOIN record_groups g ON g.id = t.group_id JOIN departments d ON d.id = g.department_id
   LEFT JOIN label_versions v ON v.id = t.current_label_version_id AND v.status = 'ACTIVE'

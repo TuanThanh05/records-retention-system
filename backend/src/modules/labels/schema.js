@@ -9,6 +9,7 @@ const ruleFields = {
   legalBasis: z.string().trim().min(1).max(1000),
   retentionType: z.enum(['FIXED', 'PERMANENT']),
   retentionYears: z.number().int().nullish(),
+  retentionSeconds: z.number().int().nullish(), // chỉ khi bật chế độ demo
   startTrigger: z.enum(['ARCHIVED_DATE', 'FISCAL_YEAR_END', 'EVENT_END']).nullish(),
   eventName: z.string().trim().max(100).nullish(),
   warningDays: z.number().int().nullish(),

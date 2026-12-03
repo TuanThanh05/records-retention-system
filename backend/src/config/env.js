@@ -26,6 +26,8 @@ const schema = z.object({
   BACKUP_DB_USER: z.string().default('backup_retention'),
   BACKUP_DB_PASSWORD: z.string().optional(),
   MYSQLDUMP_PATH: z.string().default('mysqldump'),
+  // Cho phép bật chế độ demo (tham số DEMO_MODE). Mặc định: được bật khi không phải production
+  ALLOW_DEMO_MODE: bool.optional(),
 }).refine((v) => !v.BACKUP_KEY_BASE64 || v.BACKUP_KEY_BASE64 !== v.MASTER_KEY_BASE64, {
   path: ['BACKUP_KEY_BASE64'], message: 'Khóa sao lưu phải khác khóa chủ',
 });
@@ -40,4 +42,5 @@ export const env = {
   ...parsed.data,
   corsOrigins: parsed.data.CORS_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean),
   backupEnabled: Boolean(parsed.data.BACKUP_KEY_BASE64 && parsed.data.BACKUP_DB_PASSWORD),
+  allowDemoMode: parsed.data.ALLOW_DEMO_MODE ?? parsed.data.NODE_ENV !== 'production',
 };

@@ -1,4 +1,5 @@
 import { pool } from '../../config/database.js';
+import { env } from '../../config/env.js';
 import { withTx } from '../../core/tx.js';
 import { AppError } from '../../core/errors.js';
 import { notifyRole, notifyUsers } from '../../core/notify.js';
@@ -325,6 +326,9 @@ export async function updateSetting(actor, key, { value }) {
     if (!s) throw AppError.notFound('Không có tham số này');
     const err = checkSettingValue(s, value);
     if (err) throw AppError.unprocessable('Giá trị tham số không hợp lệ', [{ field: 'value', message: err }]);
+    if (key === 'DEMO_MODE' && value === '1' && !env.allowDemoMode) {
+      throw AppError.unprocessable('Môi trường này không cho bật chế độ demo', [{ field: 'value', message: 'Đặt ALLOW_DEMO_MODE=true trong backend/.env nếu thật sự cần' }]);
+    }
     if (s.value !== value) {
       await repo.updateSetting(conn, key, value, actor.userId);
       await audit({ action: 'SETTING_UPDATE', objectType: 'SETTING', objectCode: key, details: { old: s.value, new: value } });
