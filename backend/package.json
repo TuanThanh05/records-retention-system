@@ -8,6 +8,7 @@
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
     "init-admin": "node scripts/init-admin.js",
+    "seed": "node scripts/seed-demo.js",
     "docs:openapi": "node scripts/export-openapi.js",
     "restore-backup": "node scripts/restore-backup.js"
   },
